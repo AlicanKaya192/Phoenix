@@ -2,10 +2,7 @@ import type { ReactNode } from "react";
 import { Simge } from "../ortak/Simge";
 import { useKilitler } from "../politika/kilitler";
 import type { VaultSettings } from "../protokol/uretilen/VaultSettings";
-import type { VaultVersion } from "../protokol/uretilen/VaultVersion";
 import type { VaultWay } from "../protokol/uretilen/VaultWay";
-import { useTarihMetni } from "../uygulama/tarihMetni";
-import { klasoru, notAdi } from "../vault/agac";
 import { useVaultMetinleri } from "../vault/metinler";
 import { GevsetildiIsareti } from "./GevsetildiIsareti";
 import { ObsidianBaglama, type ObsidianBaglantisi } from "./ObsidianBaglama";
@@ -193,65 +190,6 @@ export function VaultSayfasi({
       ) : (
         <p className="help">{a.yeniOturumda}</p>
       )}
-    </>
-  );
-}
-
-interface CopKutusuProps {
-  surumler: readonly VaultVersion[];
-  onGeriGetir?: (surum: VaultVersion) => void;
-  onGeri?: () => void;
-  bekliyor?: boolean;
-  /** What came back last. */
-  geriGelen?: string | null;
-  hata?: ReactNode;
-  simdi: Date;
-}
-
-/** Every note removed or written over, the last one first. */
-export function CopKutusu({
-  surumler,
-  onGeriGetir,
-  onGeri,
-  bekliyor = false,
-  geriGelen = null,
-  hata,
-  simdi,
-}: CopKutusuProps) {
-  const m = useVaultMetinleri();
-  const tarih = useTarihMetni(simdi);
-  return (
-    <>
-      <button type="button" className="lnk ay-geri" onClick={onGeri}>
-        <span className="ay-geri-ok">
-          <Simge ad="arrow" boyut={13} />
-        </span>
-        {m.vault}
-      </button>
-      {hata}
-      <p className="help" role="status">
-        {geriGelen === null ? m.copAciklama : m.geriGeldi(notAdi(geriGelen))}
-      </p>
-      <Grup baslik={m.copKutusu}>
-        {surumler.length === 0 && <p className="ay-bos">{m.copBos}</p>}
-        {surumler.map((surum) => {
-          const neden = surum.reason === "removed" ? m.silindi : m.uzerineYazildi;
-          const ne = [klasoru(surum.path), neden, tarih(surum.at_ms)].filter(Boolean).join(" · ");
-          return (
-            <Satir key={surum.id} ad={notAdi(surum.path)} aciklama={ne}>
-              <button
-                type="button"
-                className="btn2"
-                disabled={bekliyor}
-                aria-label={`${m.geriGetir}: ${notAdi(surum.path)}, ${ne}`}
-                onClick={() => onGeriGetir?.(surum)}
-              >
-                {m.geriGetir}
-              </button>
-            </Satir>
-          );
-        })}
-      </Grup>
     </>
   );
 }

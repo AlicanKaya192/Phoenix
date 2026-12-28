@@ -82,8 +82,13 @@ export const ptBR: VaultMetinleri = {
   kapat: "Fechar",
 
   copKutusu: "Lixeira",
-  copAciklama:
-    "Versões apagadas e substituídas são mantidas; o Phoenix não apaga nenhuma por conta própria.",
+  copAciklama: "Versões apagadas e substituídas ficam aqui até você apagá-las.",
+  copuBosalt: "Esvaziar a lixeira",
+  kaliciSil: "Apagar de vez",
+  copBosaltSoru: (sayi) =>
+    `Apagar de vez tudo o que está na lixeira (${s(sayi)})? Não dá para recuperar.`,
+  copSilSoru: (ad) => `Apagar “${ad}” de vez? Não dá para recuperar.`,
+  kaliciSilindi: (sayi) => `Apagado de vez: ${s(sayi)}.`,
   copBos: "A lixeira está vazia.",
   geriGetir: "Restaurar",
   silindi: "apagada",

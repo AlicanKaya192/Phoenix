@@ -195,6 +195,11 @@ export class SahteVault {
         }
         return { type: "vault_restore", path: surum?.path ?? null };
       }
+      case "delete_vault_versions": {
+        const { ids } = istek.params;
+        this.cop.splice(0, this.cop.length, ...this.cop.filter(({ id }) => !ids.includes(id)));
+        return { type: "accepted" };
+      }
       case "list_obsidian_vaults":
         return { type: "obsidian_vaults", folders: this.obsidian };
       case "look_over_vault_carry":

@@ -202,8 +202,8 @@ pub struct VaultFolderRemoval {
     pub stays: bool,
 }
 
-/// A note as it was before it was removed or written over. Phoenix never
-/// removes one by itself.
+/// A note as it was before it was removed or written over. It is kept until
+/// the user deletes it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct VaultVersion {

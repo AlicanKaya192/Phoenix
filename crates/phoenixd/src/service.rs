@@ -1000,6 +1000,10 @@ impl<L: AgentLauncher> CoreService<L> {
                 .at_vault(move |door| Ok(door.open()?.restore(&id)?))
                 .await
                 .map(|path| ResponseBody::VaultRestore { path }),
+            Request::DeleteVaultVersions { ids } => self
+                .at_vault(move |door| Ok(door.open()?.delete_versions(&ids)?))
+                .await
+                .map(|()| ResponseBody::Accepted),
             Request::LookOverVaultCarry { way, folder } => {
                 let kept = self.not_for_notes();
                 self.at_vault(move |door| door.look_over_carry(way, Path::new(&folder), &kept))

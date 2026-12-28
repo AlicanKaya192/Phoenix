@@ -140,6 +140,34 @@ describe("the vault's settings", () => {
     expect(await anahtar(KULLAN)).toBeTruthy();
   });
 
+  it("empty the trash for good, one version or all of them, and only when asked twice", async () => {
+    const vault = new SahteVault();
+    for (const id of ["3", "2", "1"]) {
+      vault.cop.push({ id, path: `not ${id}.md`, at_ms: Date.now(), reason: "removed" });
+    }
+    const silinen = () => vault.gonderilen("delete_vault_versions").map(({ params }) => params.ids);
+    ac(vault);
+    await userEvent.click(await screen.findByRole("button", { name: /Çöp kutusu/ }));
+
+    await userEvent.click(await screen.findByRole("button", { name: /^Kalıcı olarak sil: not 2/ }));
+    expect(screen.getByRole("alertdialog").textContent).toContain("“not 2”");
+    expect(document.activeElement?.textContent).toBe("İptal");
+    await userEvent.click(screen.getByRole("button", { name: "İptal" }));
+    expect(silinen()).toEqual([]);
+
+    await userEvent.click(screen.getByRole("button", { name: /^Kalıcı olarak sil: not 2/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Kalıcı olarak sil" }));
+    expect(await screen.findByText("Kalıcı olarak silindi: 1.")).toBeTruthy();
+    expect(screen.queryByText("not 2")).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Çöp kutusunu boşalt" }));
+    expect(screen.getByRole("alertdialog").textContent).toContain("2 sürümün");
+    await userEvent.click(screen.getByRole("button", { name: "Kalıcı olarak sil" }));
+    expect(await screen.findByText("Çöp kutusu boş.")).toBeTruthy();
+    expect(silinen()).toEqual([["2"], ["3", "1"]]);
+    expect(screen.queryByRole("button", { name: "Çöp kutusunu boşalt" })).toBeNull();
+  });
+
   it("make a vault of Obsidian's their own, closed to agents, and let go of it again", async () => {
     const vault = new SahteVault();
     vault.ayar = { ...ACIK_AYAR, on: false, agents_read: true, agents_write: true };

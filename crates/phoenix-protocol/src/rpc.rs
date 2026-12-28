@@ -770,6 +770,10 @@ pub enum Request {
     RestoreVaultVersion {
         id: String,
     },
+    /// Deletes these for good; nothing brings them back.
+    DeleteVaultVersions {
+        ids: Vec<String>,
+    },
     /// What [`Request::CarryVault`] would do now. Changes nothing.
     LookOverVaultCarry {
         way: VaultWay,

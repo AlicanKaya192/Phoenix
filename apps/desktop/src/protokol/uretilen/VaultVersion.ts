@@ -2,7 +2,7 @@
 import type { VaultVersionReason } from "./VaultVersionReason";
 
 /**
- * A note as it was before it was removed or written over. Phoenix never
- * removes one by itself.
+ * A note as it was before it was removed or written over. It is kept until
+ * the user deletes it.
  */
 export type VaultVersion = { id: string, path: string, at_ms: number, reason: VaultVersionReason, };

@@ -378,6 +378,14 @@ impl Vault {
         self.trash.list()
     }
 
+    /// Deletes these versions for good. One that another program holds does
+    /// not keep the others; what went wrong is told in the end.
+    pub fn delete_versions(&self, ids: &[String]) -> Result<(), VaultError> {
+        let _changing = self.change();
+        let tried: Vec<_> = ids.iter().map(|id| self.trash.delete(id)).collect();
+        tried.into_iter().collect()
+    }
+
     /// Puts a version back where it was and says where that is. What stands
     /// there now goes to the trash, and the version stays in it too.
     pub fn restore(&self, id: &str) -> Result<Option<String>, VaultError> {

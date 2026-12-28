@@ -83,7 +83,13 @@ export const fr: VaultMetinleri = {
 
   copKutusu: "Corbeille",
   copAciklama:
-    "Les versions supprimées ou remplacées sont gardées ; Phoenix n’en supprime aucune de lui-même.",
+    "Les versions supprimées ou remplacées sont gardées ici tant que tu ne les supprimes pas.",
+  copuBosalt: "Vider la corbeille",
+  kaliciSil: "Supprimer définitivement",
+  copBosaltSoru: (sayi) =>
+    `Supprimer définitivement tout le contenu de la corbeille (${s(sayi)}) ? C’est irréversible.`,
+  copSilSoru: (ad) => `Supprimer définitivement « ${ad} » ? C’est irréversible.`,
+  kaliciSilindi: (sayi) => `Supprimé définitivement : ${s(sayi)}.`,
   copBos: "La corbeille est vide.",
   geriGetir: "Restaurer",
   silindi: "supprimée",

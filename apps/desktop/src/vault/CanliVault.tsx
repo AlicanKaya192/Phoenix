@@ -9,6 +9,7 @@ import type { VaultHit } from "../protokol/uretilen/VaultHit";
 import type { VaultNote } from "../protokol/uretilen/VaultNote";
 import type { VaultStructure } from "../protokol/uretilen/VaultStructure";
 import { klasoru, notAdi } from "./agac";
+import { CanliCopKutusu } from "./CopKutusu";
 import { useVaultMetinleri } from "./metinler";
 import { Bildirim, NotEkrani } from "./NotEkrani";
 import type { SilinenSatir } from "./notMenusu";
@@ -74,6 +75,7 @@ export function CanliVault({
   const liste = durum.durum === "hazir" ? durum.liste : null;
   const [sekme, setSekme] = useState<VaultSekmesi>(ilkNot === null ? "harita" : "notlar");
   const [acikYol, setAcikYol] = useState(ilkNot);
+  const [copAcik, setCopAcik] = useState(false);
   // `null` is a note that cannot be read; `undefined`, one that was not read yet.
   const [not, setNot] = useState<VaultNote | null | undefined>(undefined);
   const [taslak, setTaslak] = useState<Taslak | null>(null);
@@ -136,9 +138,13 @@ export function CanliVault({
     }
   };
   useCikis(cikis, koru);
+  const sekmeyeGec = (yeni: VaultSekmesi) => {
+    setCopAcik(false);
+    setSekme(yeni);
+  };
   const ac = (yol: string) => {
     setBildiri(null);
-    setSekme("notlar");
+    sekmeyeGec("notlar");
     if (yol !== acikYol) {
       setNot(undefined);
       setAcikYol(yol);
@@ -372,7 +378,14 @@ export function CanliVault({
   });
 
   const sohbeteDon = () => koru(onSohbeteDon);
-  const sekmeler = <VaultSekmeleri secili={sekme} onSec={setSekme} onSohbeteDon={sohbeteDon} />;
+  const copuAc = () =>
+    koru(() => {
+      setBildiri(null);
+      // In a narrow window the map hides the list, and with it the way here.
+      setSekme("notlar");
+      setCopAcik(true);
+    });
+  const sekmeler = <VaultSekmeleri secili={sekme} onSec={sekmeyeGec} onSohbeteDon={sohbeteDon} />;
 
   if (!liste) {
     return (
@@ -413,9 +426,12 @@ export function CanliVault({
         eylemler={
           bildiri.geriGetir &&
           bildiri.geriGetir.length > 0 && (
-            <IkincilDugme onClick={() => void geriGetir(bildiri.geriGetir ?? [])}>
-              {m.geriGetir}
-            </IkincilDugme>
+            <>
+              <IkincilDugme onClick={copuAc}>{m.copKutusu}</IkincilDugme>
+              <IkincilDugme onClick={() => void geriGetir(bildiri.geriGetir ?? [])}>
+                {m.geriGetir}
+              </IkincilDugme>
+            </>
           )
         }
       >
@@ -445,11 +461,26 @@ export function CanliVault({
           onOlustur={(ad) => void olustur(ad)}
           onSec={sec}
           onSil={sil}
+          onCopKutusu={() => (copAcik ? setCopAcik(false) : copuAc())}
           onSohbeteDon={sohbeteDon}
         />
       }
     >
-      {sekme === "harita" ? (
+      {copAcik ? (
+        <>
+          <header className="top vlt-top" {...surukleme}>
+            {sekmeler}
+          </header>
+          <div className="sbody vlt-cop">
+            <CanliCopKutusu
+              cekirdek={cekirdek}
+              onGeri={() => setCopAcik(false)}
+              onDegisti={() => void yenile()}
+              simdi={simdi}
+            />
+          </div>
+        </>
+      ) : sekme === "harita" ? (
         <>
           <VaultHaritasi
             notlar={liste.notes}

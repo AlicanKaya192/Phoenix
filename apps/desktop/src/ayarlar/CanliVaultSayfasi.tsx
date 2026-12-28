@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { IstekHatasi, type Istemci } from "../protokol/istemci";
 import type { VaultSettings } from "../protokol/uretilen/VaultSettings";
-import type { VaultVersion } from "../protokol/uretilen/VaultVersion";
 import type { VaultWay } from "../protokol/uretilen/VaultWay";
+import { CanliCopKutusu } from "../vault/CopKutusu";
 import { useVaultMetinleri } from "../vault/metinler";
 import { ObsidianPenceresi } from "../vault/ObsidianPenceresi";
 import { KayitHatasi } from "./GuvenlikSayfasi";
 import { useAyarMetinleri } from "./metinler";
 import { neden } from "./neden";
-import { CopKutusu, VaultSayfasi } from "./VaultSayfasi";
+import { VaultSayfasi } from "./VaultSayfasi";
 
 interface CanliVaultSayfasiProps {
   cekirdek: Pick<Istemci, "istek">;
@@ -34,8 +34,7 @@ export function CanliVaultSayfasi({
   const m = useAyarMetinleri();
   const v = useVaultMetinleri();
   const [ayar, setAyar] = useState<{ ayar: VaultSettings; klasor: string } | null>(null);
-  const [surumler, setSurumler] = useState<VaultVersion[] | null>(null);
-  const [geriGelen, setGeriGelen] = useState<string | null>(null);
+  const [copAcik, setCopAcik] = useState(false);
   const [yon, setYon] = useState<VaultWay | null>(null);
   const [obsidianVaultlari, setObsidianVaultlari] = useState<readonly string[]>([]);
   const [bekliyor, setBekliyor] = useState(false);
@@ -111,42 +110,12 @@ export function CanliVaultSayfasi({
     }
   };
 
-  const surumleriOku = async () => {
-    const cevap = await cekirdek.istek({ method: "list_vault_versions" });
-    if (cevap.type === "vault_versions") {
-      setSurumler(cevap.versions);
-    }
-  };
-
-  const geriGetir = ({ id }: VaultVersion) =>
-    dene(v.yapilamadi, async () => {
-      const cevap = await cekirdek.istek({ method: "restore_vault_version", params: { id } });
-      if (cevap.type === "vault_restore") {
-        setGeriGelen(cevap.path);
-      }
-      await surumleriOku();
-    });
-
   const hataKarti = hata && <KayitHatasi baslik={hata.baslik} neden={hata.neden} />;
   if (!ayar) {
     return hataKarti;
   }
-  if (surumler) {
-    return (
-      <CopKutusu
-        surumler={surumler}
-        onGeriGetir={(surum) => void geriGetir(surum)}
-        onGeri={() => {
-          setSurumler(null);
-          setGeriGelen(null);
-          setHata(null);
-        }}
-        bekliyor={bekliyor}
-        geriGelen={geriGelen}
-        hata={hataKarti}
-        simdi={simdi()}
-      />
-    );
+  if (copAcik) {
+    return <CanliCopKutusu cekirdek={cekirdek} onGeri={() => setCopAcik(false)} simdi={simdi} />;
   }
   return (
     <>
@@ -156,7 +125,7 @@ export function CanliVaultSayfasi({
         onAyar={(yeni) => void kaydet(yeni)}
         onKlasorSec={() => void klasorDegistir()}
         onVaultAc={ayar.ayar.on ? onVaultAc : undefined}
-        onCopKutusu={ayar.ayar.on ? () => void dene(m.okunamadi, surumleriOku) : undefined}
+        onCopKutusu={ayar.ayar.on ? () => setCopAcik(true) : undefined}
         obsidian={{
           vaultlar: obsidianVaultlari,
           onBagla: (yol) => void bagla(yol),

@@ -82,7 +82,13 @@ export const ja: VaultMetinleri = {
   kapat: "閉じる",
 
   copKutusu: "ゴミ箱",
-  copAciklama: "削除した版と上書きした版は保存されます。Phoenix が自動で消すことはありません。",
+  copAciklama: "削除した版と上書きした版は、自分で消すまでここに残ります。",
+  copuBosalt: "ゴミ箱を空にする",
+  kaliciSil: "完全に削除",
+  copBosaltSoru: (sayi) =>
+    `ゴミ箱の中身（${s(sayi)}件）をすべて完全に削除しますか？元に戻せません。`,
+  copSilSoru: (ad) => `「${ad}」を完全に削除しますか？元に戻せません。`,
+  kaliciSilindi: (sayi) => `完全に削除しました：${s(sayi)}件。`,
   copBos: "ゴミ箱は空です。",
   geriGetir: "元に戻す",
   silindi: "削除",

@@ -173,6 +173,9 @@ fn about_notes() -> Vec<Request> {
         Request::RestoreVaultVersion {
             id: "1-0".to_owned(),
         },
+        Request::DeleteVaultVersions {
+            ids: vec!["1-0".to_owned()],
+        },
         Request::LookOverVaultCarry {
             way: VaultWay::In,
             folder: path(),
@@ -227,7 +230,7 @@ async fn while_it_is_off_every_request_about_notes_is_refused() {
         }
     }
 
-    assert_eq!(asked, 20);
+    assert_eq!(asked, 22);
     assert_eq!(
         fs::read_to_string(bench.folder().join("a.md")).expect("the note is there"),
         "not"
@@ -312,9 +315,15 @@ async fn notes_are_written_listed_searched_removed_and_brought_back() {
     };
     let listed = bench.ask(Request::ListVaultVersions).await;
     assert!(matches!(listed, Ok(ResponseBody::VaultVersions { versions }) if versions.len() == 1));
-    let restored = bench.ask(Request::RestoreVaultVersion { id }).await;
+    let restored = bench
+        .ask(Request::RestoreVaultVersion { id: id.clone() })
+        .await;
 
     assert!(matches!(restored, Ok(ResponseBody::VaultRestore { path: Some(at) }) if at == path));
+    let deleted = bench.ask(Request::DeleteVaultVersions { ids: vec![id] });
+    assert!(matches!(deleted.await, Ok(ResponseBody::Accepted)));
+    let listed = bench.ask(Request::ListVaultVersions).await;
+    assert!(matches!(listed, Ok(ResponseBody::VaultVersions { versions }) if versions.is_empty()));
     let listing = bench.ask(Request::ListVaultNotes).await;
     assert!(
         matches!(listing, Ok(ResponseBody::VaultNotes { listing }) if listing.notes.len() == 1)

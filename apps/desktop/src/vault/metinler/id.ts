@@ -82,8 +82,13 @@ export const id: VaultMetinleri = {
   kapat: "Tutup",
 
   copKutusu: "Tempat sampah",
-  copAciklama:
-    "Versi yang dihapus dan ditimpa tetap disimpan; Phoenix tidak pernah menghapusnya sendiri.",
+  copAciklama: "Versi yang dihapus dan ditimpa disimpan di sini sampai kamu menghapusnya.",
+  copuBosalt: "Kosongkan tempat sampah",
+  kaliciSil: "Hapus permanen",
+  copBosaltSoru: (sayi) =>
+    `Hapus permanen semua isi tempat sampah (${s(sayi)})? Tidak bisa dikembalikan.`,
+  copSilSoru: (ad) => `Hapus “${ad}” secara permanen? Tidak bisa dikembalikan.`,
+  kaliciSilindi: (sayi) => `Dihapus permanen: ${s(sayi)}.`,
   copBos: "Tempat sampah kosong.",
   geriGetir: "Pulihkan",
   silindi: "dihapus",

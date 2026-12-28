@@ -36,6 +36,8 @@ export interface VaultKenariProps {
   onOlustur: (ad: string) => void;
   onSec: (yol: string) => void;
   onSil?: (satir: SilinenSatir) => void;
+  /** Opens the trash, or goes back from it. */
+  onCopKutusu?: () => void;
   onSohbeteDon?: () => void;
   /** The design's line about the last sync, which this version does not have. */
   esitleme?: ReactNode;
@@ -110,6 +112,7 @@ export function VaultKenari({
   onOlustur,
   onSec,
   onSil,
+  onCopKutusu,
   onSohbeteDon,
   esitleme,
 }: VaultKenariProps) {
@@ -117,6 +120,7 @@ export function VaultKenari({
   return (
     <aside className="side" aria-label={m.vault}>
       <KenarBasligi>
+        {onCopKutusu && <SimgeDugmesi simge="cop" etiket={m.copKutusu} onClick={onCopKutusu} />}
         <SimgeDugmesi
           simge="plus"
           kalinlik={2}

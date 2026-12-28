@@ -77,7 +77,13 @@ export const ko: VaultMetinleri = {
   kapat: "닫기",
 
   copKutusu: "휴지통",
-  copAciklama: "삭제하거나 덮어쓴 버전은 보관됩니다. Phoenix가 스스로 지우는 일은 없습니다.",
+  copAciklama: "삭제하거나 덮어쓴 버전은 직접 지울 때까지 여기에 보관됩니다.",
+  copuBosalt: "휴지통 비우기",
+  kaliciSil: "영구 삭제",
+  copBosaltSoru: (sayi) =>
+    `휴지통에 있는 항목 ${s(sayi)}개를 모두 영구 삭제할까요? 되돌릴 수 없습니다.`,
+  copSilSoru: (ad) => `“${ad}”을(를) 영구 삭제할까요? 되돌릴 수 없습니다.`,
+  kaliciSilindi: (sayi) => `영구 삭제됨: ${s(sayi)}개.`,
   copBos: "휴지통이 비어 있습니다.",
   geriGetir: "복원",
   silindi: "삭제됨",

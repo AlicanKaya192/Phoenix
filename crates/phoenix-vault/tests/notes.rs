@@ -403,6 +403,49 @@ fn removed_and_overwritten_versions_come_back() {
 }
 
 #[test]
+fn deleted_version_is_gone_for_good_and_the_others_stay() {
+    let bench = bench("cop-bosalt");
+    for path in ["a.md", "b.md", "c.md"] {
+        bench.put(path, path);
+        let version = bench.version(path);
+        bench.vault.remove(path, &version).expect("removed");
+    }
+    let listed = || bench.vault.versions().expect("listed");
+    let [c, b, a] = &listed()[..] else {
+        panic!("three versions are in the trash");
+    };
+
+    let ids = [c.id.clone(), "9-9".to_owned(), a.id.clone()];
+    bench.vault.delete_versions(&ids).expect("deleted");
+
+    assert_eq!(listed(), std::slice::from_ref(b));
+    assert_eq!(bench.vault.restore(&a.id).expect("answered"), None);
+    let left = fs::read_dir(bench.folder.join(".phoenix/trash")).expect("the trash is there");
+    assert_eq!(left.count(), 2, "a note and its label");
+}
+
+#[test]
+fn deleting_touches_nothing_but_versions() {
+    let bench = bench("cop-disi");
+    bench.put("a.md", "x");
+    for name in ["b.md", "trash/baska.md", "trash/baska.json", "trash/0-1.md"] {
+        bench.put(&format!(".phoenix/{name}"), "x");
+    }
+
+    let ids = ["../b", "../../a", "baska", "0-1", ""].map(str::to_owned);
+    bench.vault.delete_versions(&ids).expect("answered");
+
+    for name in [
+        "a.md",
+        ".phoenix/b.md",
+        ".phoenix/trash/baska.md",
+        ".phoenix/trash/0-1.md",
+    ] {
+        assert_eq!(bench.on_disk(name), "x", "{name}");
+    }
+}
+
+#[test]
 fn version_id_names_nothing_but_a_version() {
     let bench = bench("cop-kimlik");
     bench.put("a.md", "x");

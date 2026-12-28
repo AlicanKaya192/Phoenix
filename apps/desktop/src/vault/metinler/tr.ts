@@ -76,7 +76,14 @@ export const tr = {
   kapat: "Kapat",
 
   copKutusu: "Çöp kutusu",
-  copAciklama: "Silinen ve üzerine yazılan sürümler saklanır; Phoenix hiçbirini kendisi silmez.",
+  copAciklama:
+    "Silinen ve üzerine yazılan sürümler burada saklanır; sen silmedikçe hiçbiri gitmez.",
+  copuBosalt: "Çöp kutusunu boşalt",
+  kaliciSil: "Kalıcı olarak sil",
+  copBosaltSoru: (sayi: number) =>
+    `Çöp kutusundaki ${s(sayi)} sürümün hepsi kalıcı olarak silinsin mi? Geri getirilemez.`,
+  copSilSoru: (ad: string) => `“${ad}” kalıcı olarak silinsin mi? Geri getirilemez.`,
+  kaliciSilindi: (sayi: number) => `Kalıcı olarak silindi: ${s(sayi)}.`,
   copBos: "Çöp kutusu boş.",
   geriGetir: "Geri getir",
   silindi: "silindi",

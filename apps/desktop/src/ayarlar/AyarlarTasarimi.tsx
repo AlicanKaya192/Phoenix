@@ -30,6 +30,7 @@ import { SesliBaglami } from "../sesli/SesliSaglayici";
 import { ORNEK_SESLI, ORNEK_YAZILI } from "../sesli/SesliTasarimi";
 import { ORNEK_CEKIRDEK } from "../sorulanModel/ornekModeller";
 import { TetikTasarimi } from "../tetik/TetikTasarimi";
+import { CopKutusu } from "../vault/CopKutusu";
 import { ObsidianPenceresi } from "../vault/ObsidianPenceresi";
 import * as ornekVault from "../vault/ornekVault";
 import { WebSayfasi } from "../webSayfasi/WebSayfasi";
@@ -52,7 +53,7 @@ import { HesaplarSayfasi } from "./HesaplarSayfasi";
 import { KomutKurallari } from "./KomutKurallari";
 import * as ornek from "./ornekVeri";
 import { useAyarDizini } from "./useAyarDizini";
-import { CopKutusu, VaultSayfasi } from "./VaultSayfasi";
+import { VaultSayfasi } from "./VaultSayfasi";
 
 const ETKISIZ = () => {};
 

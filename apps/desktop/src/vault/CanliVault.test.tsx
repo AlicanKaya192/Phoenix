@@ -427,6 +427,26 @@ describe("removing", () => {
     expect(screen.getByRole("heading", { name: "Rust ile yazılır" })).toBeTruthy();
   });
 
+  it("leads from what was removed to the trash, and back to the notes", async () => {
+    const vault = doluVault();
+    ac(vault);
+    await sagTikla("17 Aralık.md");
+    await menuden("Çöp kutusuna taşı");
+    await screen.findByText("“17 Aralık” çöp kutusuna taşındı.");
+    await userEvent.click(screen.getAllByRole("button", { name: "Çöp kutusu" })[1] as Element);
+
+    await userEvent.click(await screen.findByRole("button", { name: /^Geri getir: 17 Aralık/ }));
+    expect(await screen.findByText("“17 Aralık” geri geldi.")).toBeTruthy();
+    expect(vault.dosyalar.has(GUNLUK)).toBe(true);
+    await notuAc();
+    expect(screen.queryByRole("region", { name: "Çöp kutusu" })).toBeNull();
+    // The bin above the list opens it as well, and closes it.
+    await bas("Çöp kutusu");
+    expect(await screen.findByRole("region", { name: "Çöp kutusu" })).toBeTruthy();
+    await bas("Çöp kutusu");
+    expect(screen.getByRole("heading", { name: "Rust ile yazılır" })).toBeTruthy();
+  });
+
   it("removes a whole folder with the Delete key and brings all of it back", async () => {
     const vault = doluVault();
     vault.disaridanYaz("günlük/18 Aralık.md", "Ertesi gün.");

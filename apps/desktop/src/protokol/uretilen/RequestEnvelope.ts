@@ -253,7 +253,7 @@ seq: number, } } | { "method": "list_sessions" } | { "method": "search_sessions"
 /**
  * The version the text was made from; `None` for a new note.
  */
-based_on: string | null, } } | { "method": "remove_vault_note", "params": { path: string, version: string, } } | { "method": "remove_vault_folder", "params": { path: string, } } | { "method": "list_vault_versions" } | { "method": "restore_vault_version", "params": { id: string, } } | { "method": "look_over_vault_carry", "params": { way: VaultWay, folder: string, } } | { "method": "carry_vault", "params": { way: VaultWay, folder: string, } } | { "method": "list_obsidian_vaults" } | { "method": "list_library" } | { "method": "open_library_file", "params": { id: string, } } | { "method": "preview_library_file", "params": { id: string, text: string, 
+based_on: string | null, } } | { "method": "remove_vault_note", "params": { path: string, version: string, } } | { "method": "remove_vault_folder", "params": { path: string, } } | { "method": "list_vault_versions" } | { "method": "restore_vault_version", "params": { id: string, } } | { "method": "delete_vault_versions", "params": { ids: Array<string>, } } | { "method": "look_over_vault_carry", "params": { way: VaultWay, folder: string, } } | { "method": "carry_vault", "params": { way: VaultWay, folder: string, } } | { "method": "list_obsidian_vaults" } | { "method": "list_library" } | { "method": "open_library_file", "params": { id: string, } } | { "method": "preview_library_file", "params": { id: string, text: string, 
 /**
  * The version the text was made from.
  */

@@ -246,6 +246,43 @@
   padding-left: 16px;
 }
 
+/* The trash, as wide as a page of the settings is comfortable to read. */
+.vlt-cop {
+  padding-top: 20px;
+}
+
+.vlt-cop > * {
+  width: 100%;
+  max-width: 860px;
+  margin-inline: auto;
+}
+
+.vlt-cop > .ay-geri {
+  width: auto;
+  margin-inline: 0;
+}
+
+/* Asked before anything is gone for good. */
+.cop-soru {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;
+  background: color-mix(in srgb, var(--err) 9%, transparent);
+}
+
+/* Its colour follows the box's round corners. */
+.sgbox:has(.cop-soru) {
+  overflow: hidden;
+}
+
+.cop-soru > p {
+  flex: 1 1 260px;
+  margin: 0;
+  text-wrap: pretty;
+}
+
 /* One line above the note: what happened. */
 .vlt-bildirim {
   display: flex;

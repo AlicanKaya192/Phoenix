@@ -74,7 +74,12 @@ export const zh: VaultMetinleri = {
   kapat: "关闭",
 
   copKutusu: "回收站",
-  copAciklama: "已删除和被覆盖的版本都会保留；Phoenix 不会自行删除其中任何一个。",
+  copAciklama: "已删除和被覆盖的版本会保留在这里，直到你把它们删除。",
+  copuBosalt: "清空回收站",
+  kaliciSil: "永久删除",
+  copBosaltSoru: (sayi) => `要永久删除回收站里的全部 ${s(sayi)} 项吗？此操作无法撤销。`,
+  copSilSoru: (ad) => `要永久删除“${ad}”吗？此操作无法撤销。`,
+  kaliciSilindi: (sayi) => `已永久删除：${s(sayi)} 项。`,
   copBos: "回收站是空的。",
   geriGetir: "恢复",
   silindi: "已删除",

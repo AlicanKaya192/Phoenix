@@ -1,5 +1,5 @@
-//! What was removed or written over. Nothing here ever deletes a version:
-//! only the user does, in the folder itself.
+//! What was removed or written over. A version is kept until the user
+//! deletes it.
 
 use crate::files::Root;
 use crate::vault::VaultError;
@@ -68,6 +68,17 @@ impl Trash {
             return Ok(None);
         };
         Ok(Some((version, fs::read(self.content(id))?)))
+    }
+
+    /// Deletes one version for good; one that is not there is no error.
+    pub fn delete(&self, id: &str) -> Result<(), VaultError> {
+        if !self.is_there()? || self.version(id).is_none() {
+            return Ok(());
+        }
+        // Without its note a label names nothing, so it goes last.
+        fs::remove_file(self.content(id))?;
+        fs::remove_file(self.label_file(id))?;
+        Ok(())
     }
 
     fn version(&self, id: &str) -> Option<VaultVersion> {
