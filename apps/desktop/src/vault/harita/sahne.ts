@@ -1,5 +1,6 @@
 import { ara, sinirla, TAU } from "../../oda/harita/geometri";
 import { KareDongusu } from "../../oda/harita/hareket";
+import type { BeyinVerisi } from "./beyin/beyin";
 import { Cizici, ciziciKur } from "./cizici";
 import {
   type Aday,
@@ -9,17 +10,24 @@ import {
   type Kutu,
   kenarNoktasi,
 } from "./etiket";
-import {
-  BAKIS,
-  EGIM_SINIRI,
-  GORUNUMLER,
-  type Gorunum,
-  type Izdusum,
-  Kamera,
-  type KameraDurumu,
-  sigdir,
-} from "./kamera";
+import { BAKIS, EGIM_SINIRI, type Gorunum, type Izdusum, Kamera, sigdir } from "./kamera";
 import { type VaultRenkleri, vaultRenkleri, yazili } from "./renkler";
+import {
+  boyuIzle,
+  boyut,
+  daire,
+  denetimde,
+  dinle,
+  dogru,
+  ipucunuKoy,
+  koy,
+  type Nokta,
+  ogeYap,
+  TIK_KAYMASI,
+  TIK_YARICAPI,
+  temayiIzle,
+  yondekiNot,
+} from "./sayfa";
 import { Taneler, VURGU, yumusat } from "./taneler";
 import type { HaritaVerisi } from "./veri";
 
@@ -29,8 +37,6 @@ export interface SahneOgeleri {
   /** The grains, and the lines and rings over them. */
   tuval: HTMLCanvasElement;
   ustTuval: HTMLCanvasElement;
-  /** Holds a `data-sis` for each group, a soft light behind it. */
-  sisler: HTMLElement;
   /** Holds a `data-kume` for each group, a `data-bant` for each band and one `data-merkez`. */
   etiketler: HTMLElement;
 }
@@ -46,31 +52,41 @@ export interface SahneGirdisi {
   hareketKapali: boolean;
   /** What the pointer's label says about a note. */
   ipucu: (not: number) => string;
+  /** What a folder's balloon is called. */
+  klasorAdi: (kume: number, yol: string | null, derinlik: number) => string;
 }
 
 export interface SahneOlaylari {
   onSec: (not: number | null) => void;
-  onKume: (kume: number) => void;
+  /** Opens the note. */
+  onAc: (not: number) => void;
+  onKume: (kume: number | null) => void;
   /** How many groups have a name there is no room for. */
   onSigmayan: (sayi: number) => void;
 }
 
+/** A living part of the vault's map; it draws frame by frame, without React. */
+export interface HaritaSahnesi {
+  /** Whether this computer can draw it at all. */
+  readonly cizebilir: boolean;
+  guncelle(girdi: SahneGirdisi, olaylar: SahneOlaylari): void;
+  yakinlas(kat: number): void;
+  sifirla(): void;
+  /** The note an arrow leads to from the chosen one. */
+  komsu(yonX: number, yonY: number): number | null;
+  kapat(): void;
+}
+
 const YEDEK_SAHNE = { w: 860, h: 640 };
-const YEDEK_HARF = 6.4;
 const EN_COK_DPR = 1.5;
 const NOT_ETIKETI = 12;
 const KOMSU_ADI = 6;
 const ESLESEN_ADI = 8;
-const KUME_BASINA_AD = 2;
-const EN_COK_AD = 10;
-const AZ_NOT = 100;
 const SALINIM_SN = 36;
-const GECIS_SN = 1.25;
+/** The brain comes in this long. */
+const BEYIN_SN = 0.9;
 const ISIN_SN = 0.24;
-const YAKINLIK_SINIRI = [1, 3.2] as const;
-/** Farther than this from every note, a press is on nothing. */
-const TIK_YARICAPI = 12;
-const TIK_KAYMASI = 4;
+const YAKINLIK_SINIRI = [1, 4] as const;
 const YONLER: readonly (readonly [number, number])[] = [
   [0, -1],
   [0, 1],
@@ -95,20 +111,8 @@ interface AdEtiketi {
 
 const kesir = (x: number) => x - Math.floor(x);
 
-function boyut(oge: HTMLElement): { w: number; h: number } {
-  return {
-    w: oge.offsetWidth || (oge.textContent?.length ?? 0) * YEDEK_HARF + 14,
-    h: oge.offsetHeight || 20,
-  };
-}
-
-function koy(oge: HTMLElement, x: number, y: number): void {
-  oge.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
-  oge.classList.remove("yok");
-}
-
-/** The living part of the vault's map; it draws frame by frame, without React. */
-export class VaultSahnesi {
+/** The ring: the notes by their age, and the brain they are kept in. */
+export class VaultSahnesi implements HaritaSahnesi {
   readonly #ogeler: SahneOgeleri;
   readonly #gl: WebGLRenderingContext | null;
   readonly #ust: CanvasRenderingContext2D | null;
@@ -124,24 +128,21 @@ export class VaultSahnesi {
   #engeller: Kutu[] = [];
 
   #zaman = 3.7;
-  /** Where the camera's own slow sway is, and how far the groups have turned. */
+  /** Where the camera's own slow sway is. */
   #evre = 0;
-  #donme = 0;
   /** What the user added to the camera, and where that is going. */
   #bakis = { donus: 0, egim: 0, yakinlik: 1 };
   #hedefBakis = { donus: 0, egim: 0, yakinlik: 1 };
   #kayma = { x: 0, y: 0 };
 
-  #onceki: Gorunum;
-  #gecis = 1;
-  #gecisBasi: Float32Array | null = null;
-  #agirliklar: Record<Gorunum, number> = { kume: 0, halka: 0, duzlem: 0 };
+  #beyin: BeyinVerisi | null = null;
+  #beyinAlfa = 0;
+  #kapali = false;
   #isin = 1;
   #tanelerDegisti = true;
 
   #kamera: Kamera | null = null;
   #ustunde: number | null = null;
-  #fareIcinde = false;
   #surukleme: Surukleme | null = null;
   #kumeOgeleri: { oge: HTMLElement; w: number; h: number }[] = [];
   #adOgeleri: HTMLElement[] = [];
@@ -154,15 +155,13 @@ export class VaultSahnesi {
     this.#ogeler = ogeler;
     this.#girdi = girdi;
     this.#olaylar = olaylar;
-    this.#onceki = girdi.gorunum;
-    this.#agirliklar[girdi.gorunum] = 1;
     this.#renkler = vaultRenkleri(ogeler.sahne);
-    this.#taneler = new Taneler(girdi.veri, girdi.gorunum, this.#renkler);
+    this.#taneler = new Taneler(girdi.veri, this.#renkler);
     this.#gl = ciziciKur(ogeler.tuval);
     this.#ust = ogeler.ustTuval.getContext("2d");
     this.#ciziciyiKur();
-    this.#ipucuOgesi = this.#ogeYap("vh-ipucu");
-    this.#adOgeleri = Array.from({ length: NOT_ETIKETI }, () => this.#ogeYap("vh-ad"));
+    this.#ipucuOgesi = ogeYap("vh-ipucu", ogeler.etiketler);
+    this.#adOgeleri = Array.from({ length: NOT_ETIKETI }, () => ogeYap("vh-ad", ogeler.etiketler));
     this.#dongu = new KareDongusu({
       ciz: (gecenSn) => this.#kare(gecenSn),
       hareketKapali: () => this.#girdi.hareketKapali,
@@ -174,9 +173,9 @@ export class VaultSahnesi {
     this.#boyutla();
     this.#izle();
     this.#dinle();
+    void this.#beyniGetir();
   }
 
-  /** Whether this computer can draw the map at all. */
   get cizebilir(): boolean {
     return this.#cizici !== null;
   }
@@ -188,9 +187,6 @@ export class VaultSahnesi {
     if (eski.veri !== girdi.veri) {
       this.#yenidenKur();
     }
-    if (eski.gorunum !== girdi.gorunum) {
-      this.#gorunumeGec(eski.gorunum);
-    }
     if (eski.secili !== girdi.secili) {
       this.#isin = girdi.hareketKapali ? 1 : 0;
       this.#ustunde = null;
@@ -201,16 +197,16 @@ export class VaultSahnesi {
     this.#dongu.dokun();
   }
 
-  yakinlas(kat: number, nokta?: { x: number; y: number }): void {
+  yakinlas(kat: number, nokta?: Nokta): void {
     const { w, h } = this.#boyut;
     const yeni = sinirla(this.#hedefBakis.yakinlik * kat, ...YAKINLIK_SINIRI);
-    if (nokta) {
-      // What is under the pointer stays under it.
-      const oran = yeni / this.#bakis.yakinlik;
-      const [x, y] = [nokta.x - w / 2, nokta.y - h / 2];
-      this.#kayma = { x: x - (x - this.#kayma.x) * oran, y: y - (y - this.#kayma.y) * oran };
-      this.#bakis.yakinlik = yeni;
-    }
+    // What is under the pointer stays under it; without one, the brain stays where it is.
+    const sabit =
+      nokta ?? (this.#kamera ?? this.#kameraKur()).gor(0, this.#taneler.yerlesim.beyin.y, 0);
+    const oran = yeni / this.#bakis.yakinlik;
+    const [x, y] = [sabit.x - w / 2, sabit.y - h / 2];
+    this.#kayma = { x: x - (x - this.#kayma.x) * oran, y: y - (y - this.#kayma.y) * oran };
+    this.#bakis.yakinlik = yeni;
     this.#hedefBakis.yakinlik = yeni;
     this.#dongu.dokun();
   }
@@ -221,35 +217,18 @@ export class VaultSahnesi {
     this.#dongu.dokun();
   }
 
-  /** The note an arrow leads to: a linked one that way, or else the nearest. */
   komsu(yonX: number, yonY: number): number | null {
     const { veri, secili } = this.#girdi;
     const kamera = this.#kamera ?? this.#kameraKur();
     if (secili === null) {
       return veri.yollar.length > 0 ? 0 : null;
     }
-    const bas = this.#taneler.ekranda(secili, this.#donme, kamera);
-    const enUygun = (adaylar: readonly number[]): number | null => {
-      let en: number | null = null;
-      let enPuan = Number.POSITIVE_INFINITY;
-      for (const aday of adaylar) {
-        const yer = this.#taneler.ekranda(aday, this.#donme, kamera);
-        const [dx, dy] = [yer.x - bas.x, yer.y - bas.y];
-        const uzak = Math.hypot(dx, dy);
-        const ileri = dx * yonX + dy * yonY;
-        if (aday !== secili && ileri >= 3 && ileri / uzak >= 0.5) {
-          const puan = uzak * (2 - ileri / uzak);
-          if (puan < enPuan) {
-            [en, enPuan] = [aday, puan];
-          }
-        }
-      }
-      return en;
-    };
-    return enUygun(veri.baglar[secili] ?? []) ?? enUygun(veri.yollar.map((_, not) => not));
+    const yeri = (not: number) => this.#taneler.ekranda(not, kamera);
+    return yondekiNot(secili, yonX, yonY, veri.baglar[secili] ?? [], veri.yollar.length, yeri);
   }
 
   kapat(): void {
+    this.#kapali = true;
     this.#dongu.kapat();
     this.#cizici?.kapat();
     for (const birak of this.#birak) {
@@ -258,16 +237,30 @@ export class VaultSahnesi {
     for (const oge of [this.#ipucuOgesi, ...this.#adOgeleri]) {
       oge.remove();
     }
+    this.#ust?.setTransform(1, 0, 0, 1, 0, 0);
+    this.#ust?.clearRect(0, 0, this.#ogeler.ustTuval.width, this.#ogeler.ustTuval.height);
   }
 
   /* What the scene is made of. */
 
-  #ogeYap(sinif: string): HTMLElement {
-    const oge = document.createElement("div");
-    oge.className = `${sinif} yok`;
-    oge.setAttribute("aria-hidden", "true");
-    this.#ogeler.etiketler.append(oge);
-    return oge;
+  /** The brain's shape is large, so it is only read where the ring is looked at. */
+  async #beyniGetir(): Promise<void> {
+    if (!this.#cizici) {
+      return;
+    }
+    try {
+      const [{ beyniKur }, { BEYIN_VERISI }] = await Promise.all([
+        import("./beyin/beyin"),
+        import("./beyin/beyinVerisi"),
+      ]);
+      if (!this.#kapali) {
+        this.#beyin = beyniKur(BEYIN_VERISI);
+        this.#cizici?.beyniKoy(this.#beyin);
+        this.#dongu.iste();
+      }
+    } catch (hata) {
+      console.error("phoenix: the brain in the vault's map cannot be drawn", hata);
+    }
   }
 
   #ciziciyiKur(): void {
@@ -276,6 +269,9 @@ export class VaultSahnesi {
     if (this.#gl && !this.#gl.isContextLost()) {
       try {
         this.#cizici = new Cizici(this.#gl, this.#taneler, this.#renkler);
+        if (this.#beyin) {
+          this.#cizici.beyniKoy(this.#beyin);
+        }
       } catch (hata) {
         // A driver that takes the canvas but not the shaders: the list still has it all.
         console.error("phoenix: the vault map cannot be drawn", hata);
@@ -285,9 +281,7 @@ export class VaultSahnesi {
   }
 
   #yenidenKur(): void {
-    this.#taneler = new Taneler(this.#girdi.veri, this.#girdi.gorunum, this.#renkler);
-    this.#gecis = 1;
-    this.#gecisBasi = null;
+    this.#taneler = new Taneler(this.#girdi.veri, this.#renkler);
     this.#ustunde = null;
     this.#ciziciyiKur();
     this.#vurgula();
@@ -319,34 +313,19 @@ export class VaultSahnesi {
     this.#tanelerDegisti = true;
   }
 
-  #gorunumeGec(eski: Gorunum): void {
-    this.#gecisBasi = this.#taneler.simdikiYerler(this.#donme);
-    this.#donme = 0;
-    this.#onceki = eski;
-    this.#gecis = 0;
-    this.#hedefBakis = { donus: 0, egim: 0, yakinlik: 1 };
-    this.#kayma = { x: 0, y: 0 };
-    this.#kumeYuvalari = new Map();
-    this.#adYuvalari = new Map();
-  }
-
   #izle(): void {
-    if (typeof ResizeObserver !== "undefined") {
-      const izleyici = new ResizeObserver(() => {
+    this.#birak.push(
+      boyuIzle(this.#ogeler.sahne, () => {
         this.#boyutla();
         // Resizing clears the canvas; waiting for the next frame would flash.
         this.#ciz();
-      });
-      izleyici.observe(this.#ogeler.sahne);
-      this.#birak.push(() => izleyici.disconnect());
-    }
-    const tema = new MutationObserver(() => {
-      this.#renkler = vaultRenkleri(this.#ogeler.sahne);
-      this.#yenidenKur();
-      this.#dongu.iste();
-    });
-    tema.observe(document.documentElement, { attributes: true, attributeFilter: ["data-tema"] });
-    this.#birak.push(() => tema.disconnect());
+      }),
+      temayiIzle(() => {
+        this.#renkler = vaultRenkleri(this.#ogeler.sahne);
+        this.#yenidenKur();
+        this.#dongu.iste();
+      }),
+    );
   }
 
   #boyutla(): void {
@@ -378,8 +357,8 @@ export class VaultSahnesi {
     const { donus, egim, yakinlik } = this.#hedefBakis;
     const uzak = (a: number, b: number) => Math.abs(a - b) > 0.0005;
     return (
-      this.#gecis < 1 ||
       this.#isin < 1 ||
+      (this.#beyin !== null && this.#beyinAlfa < 1) ||
       this.#surukleme !== null ||
       uzak(this.#bakis.donus, donus) ||
       uzak(this.#bakis.egim, egim) ||
@@ -397,24 +376,12 @@ export class VaultSahnesi {
   }
 
   #sonaGetir(): void {
-    const { gorunum } = this.#girdi;
     this.#bakis = { ...this.#hedefBakis };
     this.#isin = 1;
-    this.#agirliklar = { kume: 0, halka: 0, duzlem: 0, [gorunum]: 1 };
-    if (this.#gecis < 1) {
-      this.#gecisiBitir();
-    }
-  }
-
-  #gecisiBitir(): void {
-    this.#gecis = 1;
-    this.#gecisBasi = null;
-    this.#taneler.yerlereKoy(this.#taneler.hedef(this.#girdi.gorunum));
-    this.#tanelerDegisti = true;
+    this.#beyinAlfa = this.#beyin ? 1 : 0;
   }
 
   #ilerle(gecenSn: number): void {
-    const { gorunum, secili } = this.#girdi;
     const yaklas = 1 - Math.exp(-gecenSn / 0.11);
     this.#zaman += gecenSn;
     if (!this.#surukleme) {
@@ -427,110 +394,54 @@ export class VaultSahnesi {
       yakinlik: ara(this.#bakis.yakinlik, yakinlik, yaklas),
     };
     this.#isin = Math.min(1, this.#isin + gecenSn / ISIN_SN);
-    const agirlasma = 1 - Math.exp(-gecenSn / 0.14);
-    for (const bu of GORUNUMLER) {
-      const hedef = bu === gorunum && this.#gecis > 0.5 ? 1 : 0;
-      const yeni = ara(this.#agirliklar[bu], hedef, agirlasma);
-      this.#agirliklar[bu] = Math.abs(hedef - yeni) < 0.004 ? hedef : yeni;
+    if (this.#beyin) {
+      this.#beyinAlfa = Math.min(1, this.#beyinAlfa + gecenSn / BEYIN_SN);
     }
-    if (this.#gecis < 1) {
-      this.#gecis = Math.min(1, this.#gecis + gecenSn / GECIS_SN);
-      if (this.#gecis < 1 && this.#gecisBasi) {
-        const yer = this.#taneler.yerlesim(gorunum);
-        const son = this.#taneler.hedef(gorunum);
-        this.#taneler.aradaKoy(this.#gecisBasi, son, this.#gecis, yer.uzaklik * 0.1);
-        this.#tanelerDegisti = true;
-      } else {
-        this.#gecisiBitir();
-      }
-    } else if (gorunum === "kume" && !this.#surukleme && secili === null) {
-      this.#donme += gecenSn * 0.09 * (this.#fareIcinde ? 0.25 : 1);
-    }
-  }
-
-  #kameraDurumu(gorunum: Gorunum): KameraDurumu {
-    const { w, h } = this.#boyut;
-    const bakis = BAKIS[gorunum];
-    const salinim = this.#girdi.hareketKapali ? 0 : 1;
-    const egim = sinirla(
-      bakis.egim + salinim * 0.04 * Math.sin(2 * this.#evre + 0.6) + this.#bakis.egim,
-      ...EGIM_SINIRI,
-    );
-    const donus = bakis.donus + salinim * 0.16 * Math.sin(this.#evre) + this.#bakis.donus;
-    return sigdir(this.#taneler.yerlesim(gorunum), gorunum, donus, egim, w, h);
   }
 
   #kameraKur(): Kamera {
     const { w, h } = this.#boyut;
-    let durum = this.#kameraDurumu(this.#girdi.gorunum);
-    if (this.#gecis < 1) {
-      const eski = this.#kameraDurumu(this.#onceki);
-      const e = yumusat(this.#gecis);
-      const arada = (ad: keyof KameraDurumu) => ara(eski[ad], durum[ad], e);
-      durum = {
-        donus: arada("donus"),
-        egim: arada("egim"),
-        uzaklik: arada("uzaklik"),
-        bakisY: arada("bakisY"),
-        odak: arada("odak"),
-        kaymaX: arada("kaymaX"),
-        kaymaY: arada("kaymaY"),
-      };
-    }
+    const salinim = this.#girdi.hareketKapali ? 0 : 1;
+    const egim = sinirla(
+      BAKIS.egim + salinim * 0.04 * Math.sin(2 * this.#evre + 0.6) + this.#bakis.egim,
+      ...EGIM_SINIRI,
+    );
+    const donus = salinim * 0.16 * Math.sin(this.#evre) + this.#bakis.donus;
     const { yakinlik } = this.#bakis;
     const [enCokX, enCokY] = [((yakinlik - 1) * w) / 2, ((yakinlik - 1) * h) / 2];
     this.#kayma = {
       x: sinirla(this.#kayma.x, -enCokX, enCokX),
       y: sinirla(this.#kayma.y, -enCokY, enCokY),
     };
+    const durum = sigdir(this.#taneler.yerlesim, donus, egim, w, h);
     return new Kamera(durum, w, h, yakinlik, this.#kayma);
   }
 
   #ciz(): void {
     const { w, h } = this.#boyut;
-    const { secili, odak, eslesenler, hareketKapali, veri } = this.#girdi;
+    const { secili, eslesenler, hareketKapali, veri } = this.#girdi;
     const kamera = this.#kameraKur();
     this.#kamera = kamera;
-    const durulan = this.#gecis >= 1;
     const dalgin = secili !== null || eslesenler !== null;
-    const kivilcim = durulan && !hareketKapali;
+    const kivilcim = !hareketKapali;
     if (kivilcim) {
-      this.#taneler.kivilcimlariYaz(this.#zaman, this.#donme, kamera.uzaklik);
+      this.#taneler.kivilcimlariYaz(this.#zaman, kamera.uzaklik);
     }
     this.#cizici?.ciz({
       kamera,
       zaman: this.#zaman,
-      donme: this.#donme,
       piksel: this.#dpr * sinirla(Math.min(w, h) / 850, 0.6, 1.5) * Math.sqrt(this.#bakis.yakinlik),
-      agirliklar: this.#agirliklar,
+      olcek: this.#dpr * kamera.gor(0, this.#taneler.yerlesim.beyin.y, 0).olcek,
       zeminGucu: dalgin ? 0.35 : 1,
-      demetGucu: durulan ? this.#agirliklar.kume * (dalgin ? 0.25 : odak ? 0.4 : 1) : 0,
+      beyinAlfa: yumusat(this.#beyinAlfa),
       kivilcim,
       tanelerDegisti: this.#tanelerDegisti,
     });
     this.#tanelerDegisti = false;
-    this.#sisleriKoy(kamera, dalgin);
-    const yazilar = durulan && veri.yollar.length > 0;
+    const yazilar = veri.yollar.length > 0;
     const konanlar = this.#kumeAdlariniKoy(kamera, yazilar);
     const adlar = this.#notAdlariniKoy(kamera, yazilar, [...konanlar.values()]);
     this.#ustuCiz(kamera, yazilar, konanlar, adlar);
-  }
-
-  #sisleriKoy(kamera: Kamera, dalgin: boolean): void {
-    const duz = this.#agirliklar.duzlem > this.#agirliklar.kume;
-    const gorunum = duz ? "duzlem" : "kume";
-    const alfa = this.#agirliklar[gorunum] * (dalgin ? 0.3 : 1);
-    const { kumeler } = this.#taneler.yerlesim(gorunum);
-    const basik = duz ? Math.sin(kamera.egim) : 1;
-    for (const oge of this.#ogeler.sisler.querySelectorAll<HTMLElement>("[data-sis]")) {
-      const kume = kumeler[Number(oge.dataset.sis)];
-      oge.style.opacity = kume && alfa >= 0.01 ? alfa.toFixed(2) : "0";
-      if (kume && alfa >= 0.01) {
-        const yer = kamera.gor(kume.x, kume.ortaY, kume.z);
-        const olcek = (kume.yaricap * 1.9 * yer.olcek) / 100;
-        oge.style.transform = `translate(${(yer.x - 100).toFixed(1)}px, ${(yer.y - 100).toFixed(1)}px) scale(${olcek.toFixed(3)}, ${(olcek * basik).toFixed(3)})`;
-      }
-    }
   }
 
   get #alan() {
@@ -538,65 +449,58 @@ export class VaultSahnesi {
   }
 
   #bantlariKoy(kamera: Kamera, gorunur: boolean): Kutu[] {
-    const { gorunum } = this.#girdi;
-    const yer = this.#taneler.yerlesim(gorunum);
+    const yer = this.#taneler.yerlesim;
     const kutular: Kutu[] = [];
     for (const oge of this.#ogeler.etiketler.querySelectorAll<HTMLElement>("[data-bant]")) {
       const bant = yer.bantlar[Number(oge.dataset.bant)];
       oge.classList.toggle("yok", !gorunur || !bant);
       if (gorunur && bant) {
-        const { x, y } = kamera.gor(...bant.yer);
+        const { x, y } = kamera.gor(...bant);
         const { w, h } = boyut(oge);
         koy(oge, x - w / 2, y - h / 2);
         kutular.push({ x, y, w, h });
       }
     }
     const merkez = this.#ogeler.etiketler.querySelector<HTMLElement>("[data-merkez]");
-    merkez?.classList.toggle("yok", !gorunur || !yer.kure);
-    if (merkez && gorunur && yer.kure) {
-      const alt = kamera.gor(0, yer.kure.y - yer.kure.yaricap, 0);
+    merkez?.classList.toggle("yok", !gorunur);
+    if (merkez && gorunur) {
+      const alt = kamera.gor(0, 0, 0);
       koy(merkez, alt.x - boyut(merkez).w / 2, alt.y + 5);
     }
     return kutular;
   }
 
   #kumeAdaylari(sira: number, kamera: Kamera): Aday[] {
-    const { gorunum } = this.#girdi;
-    const kume = this.#taneler.yerlesim(gorunum).kumeler[sira];
-    if (!kume) {
+    const yeri = this.#taneler.yerlesim.isaretler[sira];
+    if (!yeri) {
       return [];
     }
-    const isaret = kamera.gor(...kume.isaret);
-    if (gorunum === "halka") {
-      const orta = kamera.gor(0, 0, 0);
-      const [dx, dy] = [isaret.x - orta.x, isaret.y - orta.y];
-      const uzak = Math.hypot(dx, dy) || 1;
-      const { x, y } = isaret;
-      return [
-        { x, y, yonX: dx / uzak, yonY: dy / uzak },
-        { x, y, yonX: 0, yonY: dy < 0 ? -1 : 1 },
-        { x, y, yonX: dx < 0 ? -1 : 1, yonY: 0 },
-      ];
-    }
-    if (gorunum === "duzlem") {
-      const { x, y } = isaret;
-      return [
-        { x, y: y + 8, yonX: 0, yonY: -1 },
-        { x, y, yonX: 1, yonY: 0 },
-        { x, y, yonX: -1, yonY: 0 },
-      ];
-    }
-    const taban = kamera.gor(kume.x, 0, kume.z);
-    const altKenar = taban.y + kume.yaricap * taban.olcek * Math.sin(kamera.egim);
+    const { x, y } = kamera.gor(...yeri);
+    const orta = kamera.gor(0, 0, 0);
+    const [dx, dy] = [x - orta.x, y - orta.y];
+    const uzak = Math.hypot(dx, dy) || 1;
     return [
-      { x: isaret.x, y: isaret.y, yonX: 0, yonY: -1 },
-      { x: taban.x, y: altKenar, yonX: 0, yonY: 1 },
+      { x, y, yonX: dx / uzak, yonY: dy / uzak },
+      { x, y, yonX: 0, yonY: dy < 0 ? -1 : 1 },
+      { x, y, yonX: dx < 0 ? -1 : 1, yonY: 0 },
     ];
+  }
+
+  /** A name over the brain would hide what goes on in it. */
+  #beyinKutusu(kamera: Kamera): Kutu {
+    const { y, yaricap } = this.#taneler.yerlesim.beyin;
+    const orta = kamera.gor(0, y, 0);
+    const boy = 1.7 * yaricap * orta.olcek;
+    return { x: orta.x, y: orta.y, w: boy, h: boy * 0.8 };
   }
 
   #kumeAdlariniKoy(kamera: Kamera, gorunur: boolean): Map<string, KonanEtiket> {
     const { veri, odak, secili } = this.#girdi;
-    const engeller = [...this.#engeller, ...this.#bantlariKoy(kamera, gorunur)];
+    const engeller = [
+      ...this.#engeller,
+      ...this.#bantlariKoy(kamera, gorunur),
+      this.#beyinKutusu(kamera),
+    ];
     const konanlar = gorunur
       ? etiketleriKoy(
           this.#kumeOgeleri.map(({ w, h }, sira) => ({
@@ -634,18 +538,18 @@ export class VaultSahnesi {
 
   /** The notes that carry their name now, the most important first. */
   #adlilar(kamera: Kamera): { not: number; yon?: readonly [number, number] }[] {
-    const { veri, secili, eslesenler, odak, gorunum } = this.#girdi;
+    const { veri, secili, eslesenler } = this.#girdi;
     const enBagli = (notlar: readonly number[]) =>
       [...notlar].sort(
         (a, b) => (veri.baglar[b]?.length ?? 0) - (veri.baglar[a]?.length ?? 0) || a - b,
       );
     if (secili !== null) {
-      const bas = this.#taneler.ekranda(secili, this.#donme, kamera);
+      const bas = this.#taneler.ekranda(secili, kamera);
       const komsular = enBagli(veri.baglar[secili] ?? []).slice(0, KOMSU_ADI);
       return [
         { not: secili },
         ...komsular.map((not) => {
-          const yer = this.#taneler.ekranda(not, this.#donme, kamera);
+          const yer = this.#taneler.ekranda(not, kamera);
           const [dx, dy] = [yer.x - bas.x, yer.y - bas.y];
           const uzak = Math.hypot(dx, dy);
           return uzak > 30 ? { not, yon: [dx / uzak, dy / uzak] as const } : { not };
@@ -655,21 +559,13 @@ export class VaultSahnesi {
     if (eslesenler) {
       return eslesenler.slice(0, ESLESEN_ADI).map((not) => ({ not }));
     }
-    if (odak === null && (gorunum === "duzlem" || veri.yollar.length <= AZ_NOT)) {
-      const secilenler = veri.kumeler.flatMap(({ notlar }) =>
-        enBagli(notlar).slice(0, KUME_BASINA_AD),
-      );
-      return enBagli(secilenler)
-        .slice(0, EN_COK_AD)
-        .map((not) => ({ not }));
-    }
     return [];
   }
 
   #notAdlariniKoy(kamera: Kamera, gorunur: boolean, dolu: readonly Kutu[]): AdEtiketi[] {
     const { veri, secili } = this.#girdi;
     const adlilar = gorunur ? this.#adlilar(kamera) : [];
-    const yerler = adlilar.map(({ not }) => this.#taneler.ekranda(not, this.#donme, kamera));
+    const yerler = adlilar.map(({ not }) => this.#taneler.ekranda(not, kamera));
     const istekler = adlilar.map(({ not, yon }, sira): EtiketIstegi => {
       const oge = this.#adOgeleri[sira];
       const ad = veri.adlar[not] ?? "";
@@ -705,24 +601,13 @@ export class VaultSahnesi {
   }
 
   #ipucunuKoy(kamera: Kamera, gorunur: boolean): void {
-    const oge = this.#ipucuOgesi;
-    const not = this.#ustunde;
-    const acik = gorunur && not !== null && not !== this.#girdi.secili;
-    oge.classList.toggle("yok", !acik);
-    if (acik) {
-      const metin = this.#girdi.ipucu(not);
-      if (oge.textContent !== metin) {
-        oge.textContent = metin;
-      }
-      const yer = this.#taneler.ekranda(not, this.#donme, kamera);
-      const { w, h } = boyut(oge);
-      const ustte = yer.y - h - 14 > 6;
-      koy(
-        oge,
-        sinirla(yer.x - w / 2, 6, Math.max(6, this.#boyut.w - w - 6)),
-        ustte ? yer.y - h - 12 : yer.y + 12,
-      );
-    }
+    const not = gorunur && this.#ustunde !== this.#girdi.secili ? this.#ustunde : null;
+    ipucunuKoy(
+      this.#ipucuOgesi,
+      not === null ? null : this.#girdi.ipucu(not),
+      not === null ? { x: 0, y: 0 } : this.#taneler.ekranda(not, kamera),
+      this.#boyut.w,
+    );
   }
 
   /** The leader lines, and the light from a note to those it is linked with. */
@@ -746,12 +631,13 @@ export class VaultSahnesi {
     ctx.strokeStyle = yazili(cizgi, isil ? 0.55 : 0.6);
     ctx.fillStyle = ctx.strokeStyle;
     for (const kutu of konanlar.values()) {
-      dogru(ctx, [kutu.cipaX, kutu.cipaY], kenarNoktasi(kutu, kutu.cipaX, kutu.cipaY));
-      daire(ctx, kutu.cipaX, kutu.cipaY, 1.5);
+      const cipa = { x: kutu.cipaX, y: kutu.cipaY };
+      dogru(ctx, cipa, kenari(kutu, cipa));
+      daire(ctx, cipa, 1.5);
       ctx.fill();
     }
     for (const { yer, kutu } of adlar) {
-      dogru(ctx, [yer.x, yer.y], kenarNoktasi(kutu, yer.x, yer.y));
+      dogru(ctx, yer, kenari(kutu, yer));
     }
     const { secili } = this.#girdi;
     const bakilan = secili ?? this.#ustunde;
@@ -759,59 +645,56 @@ export class VaultSahnesi {
       this.#baglariCiz(ctx, kamera, bakilan, bakilan === secili);
     }
     if (secili !== null && this.#ustunde !== null && this.#ustunde !== secili) {
-      const yer = this.#taneler.ekranda(this.#ustunde, this.#donme, kamera);
+      const yer = this.#taneler.ekranda(this.#ustunde, kamera);
       ctx.strokeStyle = yazili(this.#renkler.isin, 0.95);
       ctx.lineWidth = 1.3;
-      daire(ctx, yer.x, yer.y, 6);
+      daire(ctx, yer, 6);
       ctx.stroke();
     }
   }
 
   #baglariCiz(ctx: CanvasRenderingContext2D, kamera: Kamera, not: number, guclu: boolean): void {
     const { isil, isin, vurgu } = this.#renkler;
-    const { veri, gorunum, hareketKapali } = this.#girdi;
-    const bas = this.#taneler.ekranda(not, this.#donme, kamera);
+    const { veri, hareketKapali } = this.#girdi;
+    const bas = this.#taneler.ekranda(not, kamera);
     const uzanma = guclu ? yumusat(this.#isin) : 1;
     const kat = guclu ? 1 : 0.45;
-    const isikli = (son: { x: number; y: number }, ilkRenk: string, sonRenk: string) => {
+    const isikli = (son: Nokta, ilkRenk: string, sonRenk: string) => {
       const gecis = ctx.createLinearGradient(bas.x, bas.y, son.x, son.y);
       gecis.addColorStop(0, ilkRenk);
       gecis.addColorStop(1, sonRenk);
       return gecis;
     };
-    const uca = (son: { x: number; y: number }): [number, number] => [
-      ara(bas.x, son.x, uzanma),
-      ara(bas.y, son.y, uzanma),
-    ];
+    const uca = (son: Nokta): Nokta => ({
+      x: ara(bas.x, son.x, uzanma),
+      y: ara(bas.y, son.y, uzanma),
+    });
     ctx.globalCompositeOperation = isil ? "lighter" : "source-over";
     ctx.lineCap = "round";
-    const { kure } = this.#taneler.yerlesim(gorunum);
-    if (kure) {
-      const merkez = kamera.gor(0, kure.y, 0);
-      ctx.strokeStyle = isikli(merkez, yazili(isin, 0.9 * kat), yazili(vurgu, 0.9 * kat));
-      ctx.lineWidth = guclu ? 1.6 : 1;
-      dogru(ctx, [bas.x, bas.y], uca(merkez));
-    }
+    const merkez = kamera.gor(0, this.#taneler.yerlesim.beyin.y, 0);
+    ctx.strokeStyle = isikli(merkez, yazili(isin, 0.9 * kat), yazili(vurgu, 0.2 * kat));
+    ctx.lineWidth = guclu ? 1.6 : 1;
+    dogru(ctx, bas, uca(merkez));
     (veri.baglar[not] ?? []).forEach((oteki, sira) => {
-      const son = this.#taneler.ekranda(oteki, this.#donme, kamera);
+      const son = this.#taneler.ekranda(oteki, kamera);
       const ton = this.#taneler.ton(oteki);
       if (isil && guclu) {
         ctx.strokeStyle = yazili(isin, 0.14);
         ctx.lineWidth = 4;
-        dogru(ctx, [bas.x, bas.y], uca(son));
+        dogru(ctx, bas, uca(son));
       }
       ctx.strokeStyle = isikli(son, yazili(isin, kat), yazili(ton, (isil ? 0.6 : 0.8) * kat));
       ctx.lineWidth = guclu ? 1.5 : 1;
-      dogru(ctx, [bas.x, bas.y], uca(son));
+      dogru(ctx, bas, uca(son));
       if (guclu && uzanma >= 1) {
         ctx.strokeStyle = yazili(ton, 1);
         ctx.lineWidth = 1.2;
-        daire(ctx, son.x, son.y, 5);
+        daire(ctx, son, 5);
         ctx.stroke();
         if (!hareketKapali) {
           const yol = kesir(this.#zaman * 0.42 + sira * 0.37);
           ctx.fillStyle = yazili(isin, (1 - yol) * 0.95);
-          daire(ctx, ara(bas.x, son.x, yol), ara(bas.y, son.y, yol), 2);
+          daire(ctx, { x: ara(bas.x, son.x, yol), y: ara(bas.y, son.y, yol) }, 2);
           ctx.fill();
         }
       }
@@ -820,13 +703,13 @@ export class VaultSahnesi {
     const boy = Math.max(4, this.#taneler.boy(not) * 0.9);
     ctx.strokeStyle = yazili(isin, 1);
     ctx.lineWidth = guclu ? 1.6 : 1.3;
-    daire(ctx, bas.x, bas.y, boy + 3);
+    daire(ctx, bas, boy + 3);
     ctx.stroke();
     if (guclu) {
       ctx.strokeStyle = yazili(isin, 0.45);
       ctx.lineWidth = 1;
       const nefes = hareketKapali ? 0 : 2 * Math.sin(this.#zaman * 2.4);
-      daire(ctx, bas.x, bas.y, boy + 9 + nefes);
+      daire(ctx, bas, boy + 9 + nefes);
       ctx.stroke();
     }
   }
@@ -835,38 +718,36 @@ export class VaultSahnesi {
 
   #dinle(): void {
     const { sahne, tuval } = this.#ogeler;
-    const dinle = <T extends keyof HTMLElementEventMap>(
-      oge: HTMLElement,
-      tur: T,
-      is: (olay: HTMLElementEventMap[T]) => void,
-      secenek?: AddEventListenerOptions,
-    ) => {
-      oge.addEventListener(tur, is, secenek);
-      this.#birak.push(() => oge.removeEventListener(tur, is, secenek));
-    };
-    dinle(sahne, "pointerdown", this.#basildi);
-    dinle(sahne, "pointermove", this.#gezdi);
-    dinle(sahne, "pointerup", this.#birakildi);
-    dinle(sahne, "pointercancel", () => this.#suruklemeyiBirak());
-    dinle(sahne, "pointerleave", () => {
-      this.#fareIcinde = false;
-      this.#ustundeAyarla(null);
-      this.#dongu.dokun();
-    });
-    dinle(
-      sahne,
-      "wheel",
-      (olay) => {
-        olay.preventDefault();
-        this.yakinlas(Math.exp(-olay.deltaY * 0.0016), this.#yerel(olay));
-      },
-      { passive: false },
+    this.#birak.push(
+      dinle(sahne, "pointerdown", this.#basildi),
+      dinle(sahne, "pointermove", this.#gezdi),
+      dinle(sahne, "pointerup", this.#birakildi),
+      dinle(sahne, "pointercancel", () => this.#suruklemeyiBirak()),
+      dinle(sahne, "pointerleave", () => {
+        this.#ustundeAyarla(null);
+        this.#dongu.dokun();
+      }),
+      dinle(
+        sahne,
+        "wheel",
+        (olay) => {
+          olay.preventDefault();
+          this.yakinlas(Math.exp(-olay.deltaY * 0.0016), this.#yerel(olay));
+        },
+        { passive: false },
+      ),
+      dinle(sahne, "dblclick", (olay) => {
+        if (denetimde(olay)) {
+          return;
+        }
+        const not = this.#enYakin(this.#yerel(olay));
+        if (not === null) {
+          this.sifirla();
+        } else {
+          this.#olaylar.onAc(not);
+        }
+      }),
     );
-    dinle(sahne, "dblclick", (olay) => {
-      if (!denetimde(olay)) {
-        this.sifirla();
-      }
-    });
     // The card can take the drawing away, as when the computer slept.
     const kayboldu = (olay: Event) => olay.preventDefault();
     const dondu = () => {
@@ -882,7 +763,7 @@ export class VaultSahnesi {
     });
   }
 
-  #yerel(olay: MouseEvent): { x: number; y: number } {
+  #yerel(olay: MouseEvent): Nokta {
     const kose = this.#ogeler.sahne.getBoundingClientRect();
     return { x: olay.clientX - kose.left, y: olay.clientY - kose.top };
   }
@@ -909,20 +790,19 @@ export class VaultSahnesi {
 
   #gezdi = (olay: PointerEvent) => {
     const nokta = this.#yerel(olay);
-    this.#fareIcinde = true;
     const surukleme = this.#surukleme;
     if (surukleme) {
       const [dx, dy] = [nokta.x - surukleme.x, nokta.y - surukleme.y];
       surukleme.yol = Math.max(surukleme.yol, Math.abs(dx) + Math.abs(dy));
       if (surukleme.yol > TIK_KAYMASI) {
-        const { aralik, egim } = BAKIS[this.#girdi.gorunum];
+        const { aralik, egim } = BAKIS;
         const [enAz, enCok] = EGIM_SINIRI;
         this.#hedefBakis.donus = sinirla(surukleme.donus - dx * 0.006, -aralik, aralik);
         this.#hedefBakis.egim = sinirla(surukleme.egim + dy * 0.005, enAz - egim, enCok - egim);
         this.#bakis = { ...this.#hedefBakis, yakinlik: this.#bakis.yakinlik };
         this.#ogeler.sahne.classList.add("tutuyor");
       }
-    } else if (this.#gecis >= 1) {
+    } else {
       this.#ustundeAyarla(denetimde(olay) ? null : this.#enYakin(nokta));
     }
     this.#dongu.dokun();
@@ -947,7 +827,7 @@ export class VaultSahnesi {
     this.#ogeler.sahne.classList.toggle("basilir", not !== null);
   }
 
-  #enYakin(nokta: { x: number; y: number }): number | null {
+  #enYakin(nokta: Nokta): number | null {
     const kamera = this.#kamera;
     if (!kamera) {
       return null;
@@ -955,7 +835,7 @@ export class VaultSahnesi {
     let en: number | null = null;
     let enUzak = TIK_YARICAPI ** 2;
     for (let not = 0; not < this.#girdi.veri.yollar.length; not++) {
-      const yer = this.#taneler.ekranda(not, this.#donme, kamera);
+      const yer = this.#taneler.ekranda(not, kamera);
       let uzak = (yer.x - nokta.x) ** 2 + (yer.y - nokta.y) ** 2;
       if (this.#taneler.gucu(not) < 0.5) {
         // One that is dimmed gives way to one that is looked at.
@@ -969,23 +849,8 @@ export class VaultSahnesi {
   }
 }
 
-/** Whether the pointer is on one of the scene's own controls. */
-function denetimde(olay: MouseEvent): boolean {
-  return olay.target instanceof Element && olay.target.closest("[data-engel], .vh-bos") !== null;
-}
-
-function dogru(
-  ctx: CanvasRenderingContext2D,
-  bas: readonly [number, number],
-  son: readonly [number, number],
-): void {
-  ctx.beginPath();
-  ctx.moveTo(...bas);
-  ctx.lineTo(...son);
-  ctx.stroke();
-}
-
-function daire(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, TAU);
+/** Where a line to a name ends: at its edge. */
+function kenari(kutu: Kutu, { x, y }: Nokta): Nokta {
+  const [kx, ky] = kenarNoktasi(kutu, x, y);
+  return { x: kx, y: ky };
 }

@@ -20,6 +20,8 @@ export interface VaultRenkleri {
   cizgi: Renk;
   vurgu: Renk;
   isin: Renk;
+  /** The brain in the ring: its rim, its depth, and the current in it. */
+  beyin: { acik: Renk; koyu: Renk; isik: Renk };
 }
 
 export const TON_SAYISI = 12;
@@ -52,6 +54,11 @@ export function vaultRenkleri(oge: Element): VaultRenkleri {
     cizgi: renk("--muted"),
     vurgu: renk("--accent"),
     isin: renk("--vault-isin"),
+    beyin: {
+      acik: renk("--vault-beyin"),
+      koyu: renk("--vault-beyin-koyu"),
+      isik: renk("--vault-beyin-isik"),
+    },
   };
 }
 

@@ -95,6 +95,13 @@ export const en: VaultMetinleri = {
   eslesmeYok: "no match",
   haritaGorunumu: "Map view",
   gorunum: { kume: "Groups", halka: "Ring", duzlem: "Plane" },
+  gorunumAciklama: {
+    kume: "Each balloon is a folder, and the dots in it are your notes. Click a balloon to go in, click again to go back out.",
+    halka:
+      "Your notes stand around the brain: what changed lately is near it, older notes are farther out. Each slice is a folder.",
+    duzlem:
+      "Each dot is a note, and each line a link between two notes. You can take a dot and pull it.",
+  },
   gorunumDuyurusu: (ad) => `${ad} view`,
   sahne:
     "Map of the notes. The arrow keys go to a neighbouring note, Enter opens it, Esc lets go of it. The list on the right holds the same.",
@@ -115,6 +122,7 @@ export const en: VaultMetinleri = {
   hareketiBaslat: "Start the motion",
   haritaListesi: "List of the map",
   fareIpucu: "Drag: turn · Wheel: zoom · Double-click: reset",
+  duzFareIpucu: "Drag: move · Wheel: zoom · Double-click a note: open",
   tusIpucu: "Arrow keys: next note · Enter: open · Esc: let go",
   kumeler: "Groups",
   kumelerBos: "No notes yet. Groups and recent changes are listed here once there is one.",

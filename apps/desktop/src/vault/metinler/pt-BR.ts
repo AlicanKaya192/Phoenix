@@ -97,6 +97,13 @@ export const ptBR: VaultMetinleri = {
   eslesmeYok: "nada encontrado",
   haritaGorunumu: "Visão do mapa",
   gorunum: { kume: "Grupos", halka: "Anel", duzlem: "Plano" },
+  gorunumAciklama: {
+    kume: "Cada balão é uma pasta, e os pontos nele são suas notas. Clique em um balão para entrar e de novo para sair.",
+    halka:
+      "Suas notas ficam em volta do cérebro: as que mudaram há pouco por dentro, as antigas por fora. Cada fatia é uma pasta.",
+    duzlem:
+      "Cada ponto é uma nota, e cada linha, um link entre duas notas. Você pode pegar um ponto e puxar.",
+  },
   gorunumDuyurusu: (ad) => `Visão: ${ad}`,
   sahne:
     "Mapa das notas. As setas levam a uma nota vizinha, Enter a abre, Esc desfaz a seleção. A lista à direita tem o mesmo conteúdo.",
@@ -117,6 +124,7 @@ export const ptBR: VaultMetinleri = {
   hareketiBaslat: "Iniciar o movimento",
   haritaListesi: "Lista do mapa",
   fareIpucu: "Arrastar: girar · Roda: zoom · Clique duplo: redefinir",
+  duzFareIpucu: "Arrastar: mover · Roda: zoom · Clique duplo em uma nota: abrir",
   tusIpucu: "Setas: nota vizinha · Enter: abrir · Esc: desfazer seleção",
   kumeler: "Grupos",
   kumelerBos:

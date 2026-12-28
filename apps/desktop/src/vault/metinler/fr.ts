@@ -97,6 +97,13 @@ export const fr: VaultMetinleri = {
   eslesmeYok: "aucune correspondance",
   haritaGorunumu: "Vue de la carte",
   gorunum: { kume: "Groupes", halka: "Anneau", duzlem: "Plan" },
+  gorunumAciklama: {
+    kume: "Chaque bulle est un dossier, et ses points sont tes notes. Clique sur une bulle pour y entrer, une seconde fois pour en sortir.",
+    halka:
+      "Tes notes entourent le cerveau : les plus récentes à l’intérieur, les plus anciennes à l’extérieur. Chaque tranche est un dossier.",
+    duzlem:
+      "Chaque point est une note, chaque trait un lien entre deux notes. Tu peux saisir un point et le tirer.",
+  },
   gorunumDuyurusu: (ad) => `Vue : ${ad}`,
   sahne:
     "Carte des notes. Les flèches mènent à une note voisine, Entrée l’ouvre, Échap annule la sélection. La liste de droite contient la même chose.",
@@ -117,6 +124,7 @@ export const fr: VaultMetinleri = {
   hareketiBaslat: "Lancer le mouvement",
   haritaListesi: "Liste de la carte",
   fareIpucu: "Glisser : tourner · Molette : zoomer · Double-clic : réinitialiser",
+  duzFareIpucu: "Glisser : déplacer · Molette : zoomer · Double-clic sur une note : ouvrir",
   tusIpucu: "Flèches : note voisine · Entrée : ouvrir · Échap : désélectionner",
   kumeler: "Groupes",
   kumelerBos:

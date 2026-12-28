@@ -97,6 +97,13 @@ export const id: VaultMetinleri = {
   eslesmeYok: "tidak ada yang cocok",
   haritaGorunumu: "Tampilan peta",
   gorunum: { kume: "Kelompok", halka: "Cincin", duzlem: "Bidang" },
+  gorunumAciklama: {
+    kume: "Setiap balon adalah folder, dan titik di dalamnya adalah catatanmu. Klik balon untuk masuk, klik lagi untuk keluar.",
+    halka:
+      "Catatanmu berada di sekeliling otak: yang baru berubah di dalam, yang lama di luar. Setiap irisan adalah satu folder.",
+    duzlem:
+      "Setiap titik adalah catatan, setiap garis adalah tautan antara dua catatan. Titiknya bisa kamu tarik.",
+  },
   gorunumDuyurusu: (ad) => `Tampilan ${ad}`,
   sahne:
     "Peta catatan. Tombol panah menuju catatan terdekat, Enter membukanya, Esc melepas pilihan. Daftar di kanan berisi hal yang sama.",
@@ -117,6 +124,7 @@ export const id: VaultMetinleri = {
   hareketiBaslat: "Mulai gerakan",
   haritaListesi: "Daftar peta",
   fareIpucu: "Seret: putar · Roda: zoom · Klik ganda: atur ulang",
+  duzFareIpucu: "Seret: geser · Roda: zoom · Klik ganda catatan: buka",
   tusIpucu: "Tombol panah: catatan terdekat · Enter: buka · Esc: lepas",
   kumeler: "Kelompok",
   kumelerBos:

@@ -88,6 +88,11 @@ export const zh: VaultMetinleri = {
   eslesmeYok: "无匹配",
   haritaGorunumu: "地图视图",
   gorunum: { kume: "分组", halka: "环形", duzlem: "平面" },
+  gorunumAciklama: {
+    kume: "每个气泡是一个文件夹，里面的点是你的笔记。点击气泡进入，再点一次退出。",
+    halka: "笔记围绕着大脑：最近更改的在内圈，较早的在外圈。每个扇形是一个文件夹。",
+    duzlem: "每个点是一篇笔记，每条线是两篇笔记之间的链接。你可以抓住一个点拖动它。",
+  },
   gorunumDuyurusu: (ad) => `${ad}视图`,
   sahne: "笔记地图。方向键移到相邻笔记，Enter 打开，Esc 取消选择。右侧列表包含同样的内容。",
   lejant: {
@@ -107,6 +112,7 @@ export const zh: VaultMetinleri = {
   hareketiBaslat: "开始动效",
   haritaListesi: "地图列表",
   fareIpucu: "拖动：旋转 · 滚轮：缩放 · 双击：重置",
+  duzFareIpucu: "拖动：移动 · 滚轮：缩放 · 双击笔记：打开",
   tusIpucu: "方向键：相邻笔记 · Enter：打开 · Esc：取消",
   kumeler: "分组",
   kumelerBos: "还没有笔记。写下第一条后，分组和最近更改会列在这里。",

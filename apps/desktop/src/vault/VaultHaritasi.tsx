@@ -13,11 +13,17 @@ import { IkincilDugme } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
 import { useSurukleme } from "../pencere/usePencere";
 import type { VaultNoteEntry } from "../protokol/uretilen/VaultNoteEntry";
-import { katla } from "./agac";
+import { dosyaAdi, katla } from "./agac";
+import { DuzSahne } from "./harita/duzSahne";
 import { gunYazisi } from "./harita/gunYazisi";
-import { HaritaPaneli, kumeAdi, tonu } from "./harita/HaritaPaneli";
+import { HaritaPaneli, kumeAdi } from "./harita/HaritaPaneli";
 import { GORUNUMLER, type Gorunum } from "./harita/kamera";
-import { type SahneGirdisi, type SahneOlaylari, VaultSahnesi } from "./harita/sahne";
+import {
+  type HaritaSahnesi,
+  type SahneGirdisi,
+  type SahneOlaylari,
+  VaultSahnesi,
+} from "./harita/sahne";
 import { type HaritaVerisi, haritaVerisi } from "./harita/veri";
 import { useVaultMetinleri } from "./metinler";
 import "./harita/harita.css";
@@ -43,7 +49,7 @@ export interface VaultHaritasiProps {
   ilkGorunum?: Gorunum;
 }
 
-/** The vault as a field of embers: a note is a grain, its links hold it by its group. */
+/** The vault to be looked at: its folders as balloons, its notes by their age, or its links. */
 export function VaultHaritasi({
   notlar,
   simdi,
@@ -76,6 +82,7 @@ export function VaultHaritasi({
   const aranan = arama.trim();
   const eslesenler = useMemo(() => eslesenleriBul(veri, aranan), [veri, aranan]);
   const bos = veri.yollar.length === 0;
+  const halkada = gorunum === "halka";
 
   const notKumesi = (not: number) => {
     const kume = veri.kumeler[veri.kume[not] ?? 0];
@@ -90,6 +97,10 @@ export function VaultHaritasi({
     setDuyuru(
       not === null ? m.secimBirakildi : `${veri.adlar[not]}, ${notKumesi(not)}, ${bagYazisi(not)}`,
     );
+  };
+  const klasorAdi = (kume: number, yol: string | null, derinlik: number) => {
+    const kok = veri.kumeler[kume];
+    return derinlik === 0 && kok ? kumeAdi(kok, veri.kumeler, m) : dosyaAdi(yol ?? "");
   };
   const kumeyeBak = (kume: number | null) => {
     const bulunan = kume === null ? undefined : veri.kumeler[kume];
@@ -117,8 +128,9 @@ export function VaultHaritasi({
       hareketKapali,
       ipucu: (not) =>
         `${veri.adlar[not]}\n${notKumesi(not)} · ${gunYazisi(veri.gun[not] ?? 0, dil)} · ${bagYazisi(not)}`,
+      klasorAdi,
     },
-    { onSec: sec, onKume: kumeyeBak, onSigmayan: setSigmayan },
+    { onSec: sec, onAc: notuAc, onKume: kumeyeBak, onSigmayan: setSigmayan },
   );
 
   const panelBasligi = useRef<HTMLHeadingElement>(null);
@@ -231,40 +243,39 @@ export function VaultHaritasi({
           aria-label={m.sahne}
           onKeyDown={sahneTusu}
         >
-          <div className="vh-sisler" ref={ogeler.sisler} aria-hidden="true">
-            {veri.kumeler.map(({ klasor }, sira) => (
-              <div
-                key={klasor}
-                className="vh-sis"
-                data-sis={sira}
-                style={{ "--ton": tonu(sira) } as React.CSSProperties}
-              />
-            ))}
-          </div>
           <canvas ref={ogeler.tuval} />
           <canvas ref={ogeler.ustTuval} />
           <div className="vh-etiketler" ref={ogeler.etiketler} hidden={cizilemiyor}>
-            {veri.kumeler.map((kume, sira) => (
-              <button
-                key={kume.klasor}
-                type="button"
-                className="vh-kume yok"
-                data-kume={sira}
-                onClick={() => kumeyeBak(sira)}
-              >
-                {kumeAdi(kume, veri.kumeler, m)}
-                <i>{m.sayi(kume.notlar.length)}</i>
-              </button>
-            ))}
-            {m.bantlar.map((bant, sira) => (
-              <div key={bant} className="vh-bant yok" data-bant={sira} aria-hidden="true">
-                {bant}
+            {halkada &&
+              veri.kumeler.map((kume, sira) => (
+                <button
+                  key={kume.klasor}
+                  type="button"
+                  className="vh-kume yok"
+                  data-kume={sira}
+                  onClick={() => kumeyeBak(sira)}
+                >
+                  {kumeAdi(kume, veri.kumeler, m)}
+                  <i>{m.sayi(kume.notlar.length)}</i>
+                </button>
+              ))}
+            {halkada &&
+              m.bantlar.map((bant, sira) => (
+                <div key={bant} className="vh-bant yok" data-bant={sira} aria-hidden="true">
+                  {bant}
+                </div>
+              ))}
+            {halkada && (
+              <div className="vh-bant vh-merkez yok" data-merkez aria-hidden="true">
+                {m.vault}
               </div>
-            ))}
-            <div className="vh-bant vh-merkez yok" data-merkez aria-hidden="true">
-              {m.vault}
-            </div>
+            )}
           </div>
+          {!bos && !cizilemiyor && secili === null && odak === null && (
+            <p className="vh-aciklama" data-engel>
+              {m.gorunumAciklama[gorunum]}
+            </p>
+          )}
           {sigmayan > 0 && !cizilemiyor && <p className="vh-gizli">{m.sigmayanAd(sigmayan)}</p>}
           {bos ? (
             <div className="vh-bos">
@@ -322,7 +333,7 @@ export function VaultHaritasi({
             />
           </div>
           <p className="vh-kisayol">
-            {m.fareIpucu}
+            {halkada ? m.fareIpucu : m.duzFareIpucu}
             <br />
             {m.tusIpucu}
           </p>
@@ -386,20 +397,20 @@ function SahneDugmesi({ etiket, onClick, children }: SahneDugmesiProps) {
   );
 }
 
-/** The scene lives as long as the map and hears of every change. */
+/** The scene lives as long as its kind is looked at, and hears of every change. */
 function useSahne(girdi: SahneGirdisi, olaylar: SahneOlaylari) {
   const ogeler = {
     sahne: useRef<HTMLElement>(null),
     tuval: useRef<HTMLCanvasElement>(null),
     ustTuval: useRef<HTMLCanvasElement>(null),
-    sisler: useRef<HTMLDivElement>(null),
     etiketler: useRef<HTMLDivElement>(null),
   };
   const [cizilemiyor, setCizilemiyor] = useState(false);
-  const sahne = useRef<VaultSahnesi | null>(null);
+  const sahne = useRef<HaritaSahnesi | null>(null);
+  const Sahne = girdi.gorunum === "halka" ? VaultSahnesi : DuzSahne;
   const son = useRef({ girdi, olaylar });
   son.current = { girdi, olaylar };
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the refs never change
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the refs never change; another kind of scene is a new one
   useLayoutEffect(() => {
     const bul = <T,>(ref: { current: T | null }): T => {
       if (!ref.current) {
@@ -407,12 +418,11 @@ function useSahne(girdi: SahneGirdisi, olaylar: SahneOlaylari) {
       }
       return ref.current;
     };
-    const canli = new VaultSahnesi(
+    const canli = new Sahne(
       {
         sahne: bul(ogeler.sahne),
         tuval: bul(ogeler.tuval),
         ustTuval: bul(ogeler.ustTuval),
-        sisler: bul(ogeler.sisler),
         etiketler: bul(ogeler.etiketler),
       },
       son.current.girdi,
@@ -421,7 +431,7 @@ function useSahne(girdi: SahneGirdisi, olaylar: SahneOlaylari) {
     sahne.current = canli;
     setCizilemiyor(!canli.cizebilir);
     return () => canli.kapat();
-  }, []);
+  }, [Sahne]);
   useLayoutEffect(() => sahne.current?.guncelle(girdi, olaylar));
   return { ogeler, sahne, cizilemiyor };
 }

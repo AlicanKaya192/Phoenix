@@ -70,10 +70,12 @@
 
   /* The vault's map: 1 where its light adds up, the haze behind a group, then its tones. */
   --vault-isil: 1;
-  --vault-sis: 0.1;
   --vault-kul: #7a6052;
   --vault-ak: #fff3d9;
   --vault-isin: #ffe2a8;
+  --vault-beyin: #8fdcff;
+  --vault-beyin-koyu: #0f4a78;
+  --vault-beyin-isik: #dff6ff;
   --vault-ton-1: #ffb52e;
   --vault-ton-2: #e5392b;
   --vault-ton-3: #f6e3be;
@@ -120,10 +122,12 @@
 
   /* The vault's map: 1 where its light adds up, the haze behind a group, then its tones. */
   --vault-isil: 0;
-  --vault-sis: 0.07;
   --vault-kul: #6a655f;
   --vault-ak: #ffe9c7;
   --vault-isin: #ffc489;
+  --vault-beyin: #86d2f7;
+  --vault-beyin-koyu: #144768;
+  --vault-beyin-isik: #d8f3ff;
   --vault-ton-1: #f2ac35;
   --vault-ton-2: #de4636;
   --vault-ton-3: #ebd9b6;
@@ -170,10 +174,12 @@
 
   /* The vault's map: 1 where its light adds up, the haze behind a group, then its tones. */
   --vault-isil: 0;
-  --vault-sis: 0.075;
   --vault-kul: #a39a8e;
   --vault-ak: #7c2d12;
   --vault-isin: #c2410c;
+  --vault-beyin: #38a3dc;
+  --vault-beyin-koyu: #0c4f7d;
+  --vault-beyin-isik: #0369a1;
   --vault-ton-1: #b45309;
   --vault-ton-2: #b91c1c;
   --vault-ton-3: #a1824a;

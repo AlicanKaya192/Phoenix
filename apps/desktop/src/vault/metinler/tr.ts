@@ -90,6 +90,12 @@ export const tr = {
   eslesmeYok: "eşleşme yok",
   haritaGorunumu: "Harita görünümü",
   gorunum: { kume: "Küme", halka: "Halka", duzlem: "Düzlem" },
+  gorunumAciklama: {
+    kume: "Her balon bir klasör, içindeki noktalar notların. Balona tıklayınca içine girersin, bir daha tıklayınca çıkarsın.",
+    halka:
+      "Ortadaki beynin çevresinde notların durur: yeni değişenler içte, eskiler dışta. Her dilim bir klasör.",
+    duzlem: "Her nokta bir not, her çizgi iki not arasındaki bağ. Noktayı tutup çekebilirsin.",
+  },
   gorunumDuyurusu: (ad: string) => `${ad} görünümü`,
   sahne:
     "Not haritası. Ok tuşları komşu nota gider, Enter notu açar, Esc seçimi bırakır. Aynı bilgi sağdaki listede de var.",
@@ -110,6 +116,7 @@ export const tr = {
   hareketiBaslat: "Hareketi başlat",
   haritaListesi: "Harita listesi",
   fareIpucu: "Sürükle: döndür · Tekerlek: yakınlaştır · Çift tık: sıfırla",
+  duzFareIpucu: "Sürükle: kaydır · Tekerlek: yakınlaştır · Nota çift tıkla: aç",
   tusIpucu: "Ok tuşları: komşu not · Enter: aç · Esc: bırak",
   kumeler: "Kümeler",
   kumelerBos: "Henüz not yok. İlk not yazılınca kümeler ve son değişenler burada listelenir.",

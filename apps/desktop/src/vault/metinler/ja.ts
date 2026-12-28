@@ -96,6 +96,12 @@ export const ja: VaultMetinleri = {
   eslesmeYok: "一致なし",
   haritaGorunumu: "マップの表示",
   gorunum: { kume: "グループ", halka: "リング", duzlem: "平面" },
+  gorunumAciklama: {
+    kume: "風船はフォルダー、中の点はノートです。風船をクリックすると中に入り、もう一度クリックすると外に出ます。",
+    halka:
+      "脳のまわりにノートが並びます。最近変わったものは内側、古いものは外側です。扇形の一つ一つがフォルダーです。",
+    duzlem: "点はノート、線はノート同士のリンクです。点をつかんで引っ張れます。",
+  },
   gorunumDuyurusu: (ad) => `${ad}表示`,
   sahne:
     "ノートのマップ。矢印キーで隣のノートへ移動、Enter で開く、Esc で選択を解除します。右の一覧にも同じ内容があります。",
@@ -116,6 +122,7 @@ export const ja: VaultMetinleri = {
   hareketiBaslat: "動きを始める",
   haritaListesi: "マップの一覧",
   fareIpucu: "ドラッグ: 回転 · ホイール: 拡大縮小 · ダブルクリック: リセット",
+  duzFareIpucu: "ドラッグ: 移動 · ホイール: 拡大縮小 · ノートをダブルクリック: 開く",
   tusIpucu: "矢印キー: 隣のノート · Enter: 開く · Esc: 解除",
   kumeler: "グループ",
   kumelerBos:

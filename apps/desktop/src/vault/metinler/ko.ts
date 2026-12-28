@@ -91,6 +91,12 @@ export const ko: VaultMetinleri = {
   eslesmeYok: "일치 없음",
   haritaGorunumu: "지도 보기",
   gorunum: { kume: "그룹", halka: "고리", duzlem: "평면" },
+  gorunumAciklama: {
+    kume: "풍선은 폴더이고 그 안의 점은 노트입니다. 풍선을 클릭하면 안으로 들어가고 다시 클릭하면 나옵니다.",
+    halka:
+      "노트가 뇌 주위에 놓입니다. 최근에 바뀐 노트는 안쪽, 오래된 노트는 바깥쪽입니다. 조각 하나가 폴더 하나입니다.",
+    duzlem: "점은 노트이고 선은 두 노트 사이의 링크입니다. 점을 잡아당길 수 있습니다.",
+  },
   gorunumDuyurusu: (ad) => `${ad} 보기`,
   sahne:
     "노트 지도. 화살표 키로 이웃 노트로 이동하고 Enter로 열고 Esc로 선택을 해제합니다. 오른쪽 목록에도 같은 내용이 있습니다.",
@@ -111,6 +117,7 @@ export const ko: VaultMetinleri = {
   hareketiBaslat: "움직임 시작",
   haritaListesi: "지도 목록",
   fareIpucu: "끌기: 회전 · 휠: 확대/축소 · 두 번 클릭: 초기화",
+  duzFareIpucu: "끌기: 이동 · 휠: 확대/축소 · 노트 두 번 클릭: 열기",
   tusIpucu: "화살표 키: 이웃 노트 · Enter: 열기 · Esc: 해제",
   kumeler: "그룹",
   kumelerBos: "아직 노트가 없습니다. 첫 노트를 쓰면 그룹과 최근 변경이 여기에 나옵니다.",

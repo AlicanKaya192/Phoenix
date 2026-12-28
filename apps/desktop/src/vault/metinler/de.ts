@@ -98,6 +98,13 @@ export const de: VaultMetinleri = {
   eslesmeYok: "kein Treffer",
   haritaGorunumu: "Kartenansicht",
   gorunum: { kume: "Gruppen", halka: "Ring", duzlem: "Ebene" },
+  gorunumAciklama: {
+    kume: "Jeder Ballon ist ein Ordner, die Punkte darin sind deine Notizen. Ein Klick führt hinein, ein weiterer wieder heraus.",
+    halka:
+      "Deine Notizen stehen um das Gehirn: zuletzt geänderte innen, ältere außen. Jedes Segment ist ein Ordner.",
+    duzlem:
+      "Jeder Punkt ist eine Notiz, jede Linie eine Verknüpfung zweier Notizen. Du kannst einen Punkt greifen und ziehen.",
+  },
   gorunumDuyurusu: (ad) => `Ansicht: ${ad}`,
   sahne:
     "Karte der Notizen. Die Pfeiltasten führen zu einer benachbarten Notiz, Enter öffnet sie, Esc hebt die Auswahl auf. Die Liste rechts enthält dasselbe.",
@@ -118,6 +125,7 @@ export const de: VaultMetinleri = {
   hareketiBaslat: "Bewegung starten",
   haritaListesi: "Liste zur Karte",
   fareIpucu: "Ziehen: drehen · Mausrad: zoomen · Doppelklick: zurücksetzen",
+  duzFareIpucu: "Ziehen: verschieben · Mausrad: zoomen · Doppelklick auf eine Notiz: öffnen",
   tusIpucu: "Pfeiltasten: nächste Notiz · Enter: öffnen · Esc: aufheben",
   kumeler: "Gruppen",
   kumelerBos:
