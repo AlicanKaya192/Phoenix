@@ -74,7 +74,7 @@ void main() {
   float lif = 1.0 - step(1e-9, dot(aSapma, aSapma));
   float iz = smoothstep(i.x - 0.75, i.x, aOz.x) * (1.0 - step(i.x, aOz.x)) * i.y;
   iz *= 0.6 + 0.4 * savur;
-  // The head is white with heat, the tail has the brain's own blue.
+  // The head is white with heat, the tail has the brain's own colour.
   vec3 renk = mix(uAcik, uIsik, iz * iz) * iz * 0.85 + uAcik * 0.24 * lif;
   float g = max(0.24 * lif, iz * 0.85) * uAlfa;
   vR = vec4(renk * uAlfa, g);

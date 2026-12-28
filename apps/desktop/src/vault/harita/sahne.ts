@@ -1,6 +1,7 @@
 import { ara, sinirla, TAU } from "../../oda/harita/geometri";
 import { KareDongusu } from "../../oda/harita/hareket";
 import type { BeyinVerisi } from "./beyin/beyin";
+import { kesir } from "./canlilik";
 import { Cizici, ciziciKur } from "./cizici";
 import {
   type Aday,
@@ -23,6 +24,7 @@ import {
   koy,
   type Nokta,
   ogeYap,
+  SAKIN_ARALIK_MS,
   TIK_KAYMASI,
   TIK_YARICAPI,
   temayiIzle,
@@ -109,7 +111,8 @@ interface AdEtiketi {
   kutu: KonanEtiket;
 }
 
-const kesir = (x: number) => x - Math.floor(x);
+/** Where the brain ends on the page, as a share of half its length. */
+const BEYIN_ALTI = 0.92;
 
 /** The ring: the notes by their age, and the brain they are kept in. */
 export class VaultSahnesi implements HaritaSahnesi {
@@ -167,6 +170,7 @@ export class VaultSahnesi implements HaritaSahnesi {
       hareketKapali: () => this.#girdi.hareketKapali,
       gecisVar: () => this.#yolda(),
       canli: () => this.#girdi.veri.yollar.length > 0,
+      sakinAralikMs: SAKIN_ARALIK_MS,
     });
     this.#kumeleriOku();
     this.#vurgula();
@@ -464,8 +468,9 @@ export class VaultSahnesi implements HaritaSahnesi {
     const merkez = this.#ogeler.etiketler.querySelector<HTMLElement>("[data-merkez]");
     merkez?.classList.toggle("yok", !gorunur);
     if (merkez && gorunur) {
-      const alt = kamera.gor(0, 0, 0);
-      koy(merkez, alt.x - boyut(merkez).w / 2, alt.y + 5);
+      const { y, yaricap } = yer.beyin;
+      const orta = kamera.gor(0, y, 0);
+      koy(merkez, orta.x - boyut(merkez).w / 2, orta.y + BEYIN_ALTI * yaricap * orta.olcek);
     }
     return kutular;
   }

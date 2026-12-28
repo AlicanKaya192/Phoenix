@@ -10,6 +10,8 @@ export const TIK_YARICAPI = 12;
 /** A press that moved less than this chose something; one that moved more pulled the map. */
 export const TIK_KAYMASI = 4;
 const YEDEK_HARF = 6.4;
+/** Slow as it is, what moves by itself would jerk with fewer frames. */
+export const SAKIN_ARALIK_MS = 30;
 
 /** How large an element is; the page of a test has no sizes. */
 export function boyut(oge: HTMLElement): { w: number; h: number } {

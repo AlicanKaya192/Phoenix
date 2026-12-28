@@ -68,6 +68,8 @@ export interface Sahne {
   gecisVar: () => boolean;
   /** Something flows for as long as the agents work. */
   canli: () => boolean;
+  /** Between frames while it only flows and nobody touches it. */
+  sakinAralikMs?: number;
 }
 
 /** The scene keeps its full speed this long after the user last touched it. */
@@ -148,7 +150,7 @@ export class KareDongusu {
       this.#sayacNo = window.setTimeout(() => {
         this.#sayacNo = 0;
         this.#kareNo = requestAnimationFrame(this.#kare);
-      }, SAKIN_ARALIK_MS);
+      }, this.#sahne.sakinAralikMs ?? SAKIN_ARALIK_MS);
     } else {
       this.#sonKareMs = null;
     }

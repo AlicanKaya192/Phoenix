@@ -27,6 +27,8 @@ export interface Paket {
   balonlar: Balon[];
   /** x and y of each note, one after the other. */
   yerler: Float32Array;
+  /** The middle of the notes it lies among, x and y of each note. */
+  merkezler: Float32Array;
 }
 
 export interface Daire {
@@ -127,7 +129,8 @@ interface Icerik {
   r: number;
   sayi: number;
   balonlar: Omit<Balon, "kume">[];
-  notlar: { not: number; x: number; y: number }[];
+  /** `mx` and `my`: the middle of the notes it lies among. */
+  notlar: { not: number; x: number; y: number; mx: number; my: number }[];
 }
 
 /** The folders of one group, each in the one it is in. */
@@ -171,7 +174,13 @@ function tohumlar(veri: HaritaVerisi, notlar: readonly number[]): Icerik {
     r: cevre.r,
     sayi: notlar.length,
     balonlar: [],
-    notlar: daireler.map(({ not, x, y }) => ({ not, x: x - cevre.x, y: y - cevre.y })),
+    notlar: daireler.map(({ not, x, y }) => ({
+      not,
+      x: x - cevre.x,
+      y: y - cevre.y,
+      mx: 0,
+      my: 0,
+    })),
   };
 }
 
@@ -200,7 +209,15 @@ function doldur(veri: HaritaVerisi, klasor: Klasor, derinlik: number): Icerik {
     const { x = 0, y = 0 } = daireler[sira] ?? {};
     const [kx, ky] = [x - cevre.x, y - cevre.y];
     icerik.balonlar.push(...parca.balonlar.map((b) => ({ ...b, x: b.x + kx, y: b.y + ky })));
-    icerik.notlar.push(...parca.notlar.map((n) => ({ ...n, x: n.x + kx, y: n.y + ky })));
+    icerik.notlar.push(
+      ...parca.notlar.map(({ not, ...n }) => ({
+        not,
+        x: n.x + kx,
+        y: n.y + ky,
+        mx: n.mx + kx,
+        my: n.my + ky,
+      })),
+    );
   });
   return icerik;
 }
@@ -214,12 +231,14 @@ export function paketle(veri: HaritaVerisi): Paket {
     YATIKLIK,
   );
   const yerler = new Float32Array(veri.yollar.length * 2);
+  const merkezler = new Float32Array(veri.yollar.length * 2);
   const balonlar = icerikler.flatMap((icerik, kume) => {
     const { x = 0, y = 0 } = daireler[kume] ?? {};
     for (const bu of icerik.notlar) {
       yerler.set([bu.x + x, bu.y + y], bu.not * 2);
+      merkezler.set([bu.mx + x, bu.my + y], bu.not * 2);
     }
     return icerik.balonlar.map((balon) => ({ ...balon, kume, x: balon.x + x, y: balon.y + y }));
   });
-  return { balonlar, yerler };
+  return { balonlar, yerler, merkezler };
 }

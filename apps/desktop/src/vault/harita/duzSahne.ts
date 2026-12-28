@@ -1,5 +1,7 @@
 import { ara, sinirla } from "../../oda/harita/geometri";
 import { KareDongusu } from "../../oda/harita/hareket";
+import { iletim, salin } from "./canlilik";
+import { DuzRessam, kopruYolu } from "./duzRessam";
 import { type Kutu, kesisir } from "./etiket";
 import { type Bag, KuvvetAlani } from "./kuvvet";
 import { type Balon, noktaBoyu, type Paket, paketle } from "./paket";
@@ -14,6 +16,7 @@ import {
   ipucunuKoy,
   type Nokta,
   ogeYap,
+  SAKIN_ARALIK_MS,
   TIK_KAYMASI,
   TIK_YARICAPI,
   temayiIzle,
@@ -45,6 +48,17 @@ const AD_SATIRI = 14;
 const AD_GENISLIGI = { enAz: 78, ag: 190 };
 const KLASOR_BOYU = 12;
 
+/* What moves by itself. */
+
+/** How far the dots float around their places, in pixels, and the balloons, in units. */
+const SALINMA = { kume: 2.6, duzlem: 4.5, balon: 0.24 };
+/** The notes of a balloon turn around its middle, in radians a second. */
+const DONUS_HIZI = 0.045;
+/** Currents on their way between the notes of the graph at one time. */
+const EN_COK_AKIM = 46;
+/** How much of its own colour the oldest note keeps. */
+const EN_AZ_KOR = 0.62;
+
 interface Bakis extends Nokta {
   /** Pixels per unit; `x` and `y` are in the middle of the page. */
   olcek: number;
@@ -66,6 +80,11 @@ export class DuzSahne implements HaritaSahnesi {
   #girdi: SahneGirdisi;
   #olaylar: SahneOlaylari;
   #renkler: VaultRenkleri;
+  #ressam: DuzRessam | null;
+  /** The seconds it has been moving. */
+  #zaman = 0;
+  /** How far the notes of each group have turned, by the group's folder. */
+  readonly #donusler = new Map<string | null, number>();
   #yazi = { aile: "sans-serif", renk: "CanvasText", zemin: "Canvas" };
   #paket: Paket;
   #baglar: Bag[];
@@ -92,6 +111,7 @@ export class DuzSahne implements HaritaSahnesi {
     this.#olaylar = olaylar;
     this.#ctx = ogeler.ustTuval.getContext("2d");
     this.#renkler = vaultRenkleri(ogeler.sahne);
+    this.#ressam = this.#ctx && new DuzRessam(this.#ctx, this.#renkler);
     this.#paket = paketle(girdi.veri);
     this.#baglar = baglari(girdi.veri);
     this.#kopruler = kopruler(girdi.veri);
@@ -99,12 +119,17 @@ export class DuzSahne implements HaritaSahnesi {
     this.#ipucu = ogeYap("vh-ipucu", ogeler.etiketler);
     if (girdi.gorunum === "duzlem") {
       this.#alan.dinlendir(ILK_ACILMA_MS);
+    } else {
+      // The notes come out of the middle of their balloons.
+      this.#gelen = this.#paket.merkezler;
+      this.#gecis = 0;
     }
     this.#dongu = new KareDongusu({
       ciz: (gecenSn) => this.#kare(gecenSn),
       hareketKapali: () => this.#girdi.hareketKapali,
       gecisVar: () => this.#yolda(),
-      canli: () => false,
+      canli: () => this.#girdi.veri.yollar.length > 0,
+      sakinAralikMs: SAKIN_ARALIK_MS,
     });
     this.#yaziyiOku();
     this.#boyutla();
@@ -229,7 +254,7 @@ export class DuzSahne implements HaritaSahnesi {
     const kat = this.#duzlem ? 1 / AG_KATI : AG_KATI;
     if (this.#duzlem) {
       const simdi = this.#girdi.veri.yollar.flatMap((_, not) => {
-        const { x, y } = this.#balondaki(not);
+        const { x, y } = this.#suzulen(not);
         return [x * AG_KATI, y * AG_KATI];
       });
       this.#alan = new KuvvetAlani(simdi, this.#baglar);
@@ -249,16 +274,53 @@ export class DuzSahne implements HaritaSahnesi {
     this.#hedef = this.#sigan(this.#odakBalon);
   }
 
-  /** In the view's own unit. */
+  /** Where a note is drawn, in the view's own unit. */
   #yer(not: number): Nokta {
+    const { x, y } = this.#duzlem ? this.#durgunYer(not) : this.#suzulen(not);
+    if (this.#durur) {
+      return { x, y };
+    }
+    const boy = this.#duzlem ? SALINMA.duzlem : SALINMA.kume;
+    const { olcek } = this.#bakis;
+    const fark = salin(this.#zaman, not, Math.min(boy, boy * olcek * (this.#duzlem ? 1 : 0.05)));
+    return { x: x + fark.x / olcek, y: y + fark.y / olcek };
+  }
+
+  /** The same without what floats, so that the names keep their order. */
+  #durgunYer(not: number): Nokta {
     return this.#duzlem
       ? { x: this.#alan.x[not] ?? 0, y: this.#alan.y[not] ?? 0 }
       : this.#balondaki(not);
   }
 
+  get #durur(): boolean {
+    return this.#girdi.hareketKapali;
+  }
+
+  /** A balloon floats with all that is in it. */
+  #balonFarki(kume: number): Nokta {
+    return this.#durur ? { x: 0, y: 0 } : salin(this.#zaman * 0.8, kume * 7 + 3, SALINMA.balon);
+  }
+
+  #suzulen(not: number): Nokta {
+    const { x, y } = this.#balondaki(not);
+    const fark = this.#balonFarki(this.#girdi.veri.kume[not] ?? 0);
+    return { x: x + fark.x, y: y + fark.y };
+  }
+
+  /** Turned with its group around the middle of the notes it lies among. */
+  #donmus(not: number): Nokta {
+    const { yerler, merkezler } = this.#paket;
+    const { kume, kumeler } = this.#girdi.veri;
+    const [mx, my] = [merkezler[not * 2] ?? 0, merkezler[not * 2 + 1] ?? 0];
+    const [dx, dy] = [(yerler[not * 2] ?? 0) - mx, (yerler[not * 2 + 1] ?? 0) - my];
+    const aci = this.#donusler.get(kumeler[kume[not] ?? 0]?.klasor ?? null) ?? 0;
+    const [c, s] = [Math.cos(aci), Math.sin(aci)];
+    return { x: mx + dx * c - dy * s, y: my + dx * s + dy * c };
+  }
+
   #balondaki(not: number): Nokta {
-    const { yerler } = this.#paket;
-    const son = { x: yerler[not * 2] ?? 0, y: yerler[not * 2 + 1] ?? 0 };
+    const son = this.#donmus(not);
     if (!this.#gelen || this.#gecis >= 1) {
       return son;
     }
@@ -379,6 +441,7 @@ export class DuzSahne implements HaritaSahnesi {
       }),
       temayiIzle(() => {
         this.#renkler = vaultRenkleri(sahne);
+        this.#ressam = this.#ctx && new DuzRessam(this.#ctx, this.#renkler);
         this.#yaziyiOku();
         this.#dongu.iste();
       }),
@@ -544,6 +607,8 @@ export class DuzSahne implements HaritaSahnesi {
   }
 
   #ilerle(gecenSn: number): void {
+    this.#zaman += gecenSn;
+    this.#dondur(gecenSn);
     this.#gecis = Math.min(1, this.#gecis + gecenSn / GECIS_SN);
     if (this.#gecis >= 1) {
       this.#gelen = null;
@@ -563,6 +628,24 @@ export class DuzSahne implements HaritaSahnesi {
       y: ara(b.y, h.y, yaklas),
       olcek: b.olcek * (h.olcek / b.olcek) ** yaklas,
     };
+  }
+
+  /** From 0 to 1, how much the names of the notes in the balloons are there. */
+  get #adPayi(): number {
+    return sinirla(this.#bakis.olcek / ADLI_OLCEK - 0.6, 0, 1);
+  }
+
+  /** Neighbours turn against each other; it stops where one reads or points. */
+  #dondur(gecenSn: number): void {
+    if (this.#duzlem) {
+      return;
+    }
+    this.#girdi.veri.kumeler.forEach(({ klasor }, kume) => {
+      if (kume !== this.#ustundeBalon?.kume) {
+        const hiz = DONUS_HIZI * (kume % 2 === 0 ? 1 : -1) * (1 - this.#adPayi);
+        this.#donusler.set(klasor, (this.#donusler.get(klasor) ?? 0) + hiz * gecenSn);
+      }
+    });
   }
 
   /** Which notes are looked at; `null` when all of them are. */
@@ -590,15 +673,29 @@ export class DuzSahne implements HaritaSahnesi {
     ctx.lineCap = "round";
     const bakilanlar = this.#bakilanlar();
     const yerler = veri.yollar.map((_, not) => this.#sayfada(this.#yer(not)));
+    this.#ressam?.basla({
+      zaman: this.#zaman,
+      durur: this.#durur,
+      boyut: this.#boyut,
+      zemin: this.#yazi.zemin,
+    });
+    this.#ressam?.kozler();
     if (this.#duzlem) {
+      this.#bulutlariCiz(yerler, bakilanlar !== null);
       this.#aglariCiz(ctx, yerler, bakilanlar);
+      if (!bakilanlar) {
+        this.#akimlariCiz(yerler);
+      }
     } else {
-      this.#balonlariCiz(ctx, bakilanlar !== null);
+      this.#balonlariCiz(bakilanlar !== null);
       this.#secilininBaglari(ctx, yerler);
     }
     this.#noktalariCiz(ctx, yerler, bakilanlar);
-    const dolu = this.#duzlem ? [] : [...this.#klasorAdlari(ctx), ...this.#noktaKutulari(yerler)];
-    this.#notAdlari(ctx, yerler, bakilanlar, dolu);
+    const durgunlar = veri.yollar.map((_, not) => this.#sayfada(this.#durgunYer(not)));
+    const dolu = this.#duzlem
+      ? []
+      : [...this.#klasorAdlari(ctx), ...this.#noktaKutulari(durgunlar)];
+    this.#notAdlari(ctx, yerler, durgunlar, bakilanlar, dolu);
     const ustunde = this.#basilan ? null : this.#ustunde;
     const yer = ustunde === null ? undefined : yerler[ustunde];
     ipucunuKoy(
@@ -619,22 +716,33 @@ export class DuzSahne implements HaritaSahnesi {
     yerler: readonly Nokta[],
     bakilanlar: ReadonlySet<number> | null,
   ): void {
-    const { cizgi, vurgu } = this.#renkler;
+    const { vurgu, acik } = this.#renkler;
+    const { kume } = this.#girdi.veri;
     const bakilan = this.#ustunde ?? this.#girdi.secili;
-    ctx.strokeStyle = yazili(cizgi, bakilanlar ? 0.1 : 0.34);
     ctx.lineWidth = sinirla(this.#bakis.olcek, 0.6, 1.4);
-    ctx.beginPath();
     const vurgulu: Bag[] = [];
+    // One line for all links between the same two groups: in between their colours.
+    const demetler = new Map<string, { renk: Renk; yol: Path2D }>();
     for (const bag of this.#baglar) {
       const [a, b] = [yerler[bag[0]], yerler[bag[1]]];
       if (bag.includes(bakilan ?? -1)) {
         vurgulu.push(bag);
       } else if (a && b) {
-        ctx.moveTo(a.x, a.y);
-        ctx.lineTo(b.x, b.y);
+        const [bir = 0, oteki = 0] = [kume[bag[0]] ?? 0, kume[bag[1]] ?? 0].sort((x, y) => x - y);
+        const anahtar = `${bir} ${oteki}`;
+        const demet = demetler.get(anahtar) ?? {
+          renk: korRenk(this.#ton(bir), this.#ton(oteki), 0.5),
+          yol: new Path2D(),
+        };
+        demetler.set(anahtar, demet);
+        demet.yol.moveTo(a.x, a.y);
+        demet.yol.lineTo(b.x, b.y);
       }
     }
-    ctx.stroke();
+    for (const { renk, yol } of demetler.values()) {
+      ctx.strokeStyle = yazili(renk, bakilanlar ? 0.08 : acik ? 0.4 : 0.32);
+      ctx.stroke(yol);
+    }
     ctx.strokeStyle = yazili(vurgu, 0.85);
     ctx.lineWidth = 1.6;
     for (const [bir, oteki] of vurgulu) {
@@ -645,43 +753,71 @@ export class DuzSahne implements HaritaSahnesi {
     }
   }
 
-  #balonlariCiz(ctx: CanvasRenderingContext2D, dalgin: boolean): void {
+  #balonlariCiz(dalgin: boolean): void {
     const { olcek } = this.#bakis;
     const kokler = this.#paket.balonlar.filter(({ derinlik }) => derinlik === 0);
     const bakilan = this.#ustundeBalon?.kume ?? this.#odakBalon?.kume ?? null;
     const enCok = Math.max(1, ...this.#kopruler.map(({ sayi }) => sayi));
     const alfa = yumusat(this.#gecis);
-    for (const { a, b, sayi } of this.#kopruler) {
+    this.#kopruler.forEach(({ a, b, sayi }, sira) => {
       const [bir, oteki] = [kokler[a], kokler[b]];
       if (bir && oteki) {
         const onun = a === bakilan || b === bakilan;
-        const guc = bakilan === null ? 0.22 : onun ? 0.6 : 0.07;
-        ctx.strokeStyle = yazili(
-          onun ? this.#renkler.vurgu : this.#renkler.cizgi,
-          guc * alfa * (dalgin ? 0.4 : 1),
-        );
-        ctx.lineWidth = 1 + 7 * Math.sqrt(sayi / enCok);
-        kopruCiz(ctx, bir, oteki, (nokta) => this.#sayfada(nokta));
+        const guc = (bakilan === null ? 0.34 : onun ? 0.8 : 0.08) * alfa * (dalgin ? 0.4 : 1);
+        const kopru = kopruYolu(this.#yerinde(bir), this.#yerinde(oteki), (n) => this.#sayfada(n));
+        this.#ressam?.kopru(kopru, [a, b], Math.sqrt(sayi / enCok), guc);
+        if (!this.#durur && !dalgin && (bakilan === null || onun)) {
+          this.#ressam?.koprudekiAkim(kopru, sira, onun ? 1 : 0.7);
+        }
       }
-    }
-    const { acik } = this.#renkler;
+    });
     for (const balon of this.#paket.balonlar) {
-      const orta = this.#sayfada(balon);
-      const ton = this.#ton(balon.kume);
-      const ustunde = balon === this.#ustundeBalon;
-      daire(ctx, orta, Math.max(0, balon.r * olcek));
-      // The ground first, so that a line that goes by does not run through the notes.
-      if (balon.derinlik === 0) {
-        ctx.globalAlpha = alfa;
-        ctx.fillStyle = this.#yazi.zemin;
-        ctx.fill();
-        ctx.globalAlpha = 1;
+      const orta = this.#sayfada(this.#yerinde(balon));
+      this.#ressam?.balon(
+        balon,
+        orta,
+        Math.max(0, balon.r * olcek),
+        alfa,
+        balon === this.#ustundeBalon,
+      );
+    }
+  }
+
+  #yerinde(balon: Balon): Balon {
+    const fark = this.#balonFarki(balon.kume);
+    return { ...balon, x: balon.x + fark.x, y: balon.y + fark.y };
+  }
+
+  /** A faint cloud of its colour where the notes of a group are. */
+  #bulutlariCiz(yerler: readonly Nokta[], dalgin: boolean): void {
+    this.#girdi.veri.kumeler.forEach(({ notlar }, kume) => {
+      const orta = { x: 0, y: 0 };
+      for (const not of notlar) {
+        orta.x += (yerler[not]?.x ?? 0) / notlar.length;
+        orta.y += (yerler[not]?.y ?? 0) / notlar.length;
       }
-      ctx.fillStyle = yazili(ton, (acik ? 0.09 : 0.08) * (ustunde ? 1.9 : 1) * alfa);
-      ctx.fill();
-      ctx.strokeStyle = yazili(ton, (ustunde ? 1 : 0.55) * alfa);
-      ctx.lineWidth = balon.derinlik === 0 ? 1.5 : 1;
-      ctx.stroke();
+      const kare = notlar.reduce((toplam, not) => {
+        const { x, y } = yerler[not] ?? orta;
+        return toplam + ((x - orta.x) ** 2 + (y - orta.y) ** 2) / notlar.length;
+      }, 0);
+      this.#ressam?.bulut(kume, orta, Math.sqrt(kare), dalgin);
+    });
+  }
+
+  /** What the notes of the graph tell each other. */
+  #akimlariCiz(yerler: readonly Nokta[]): void {
+    const adet = this.#durur ? 0 : Math.min(EN_COK_AKIM, Math.ceil(this.#baglar.length / 3));
+    const { kume } = this.#girdi.veri;
+    const kat = sinirla(this.#bakis.olcek, 0.7, 1.5);
+    for (let i = 0; i < adet; i++) {
+      const { bag, yol, cakma } = iletim(this.#zaman, i, this.#baglar.length);
+      const [bir = 0, oteki = 0] = this.#baglar[bag] ?? [];
+      const [bas, son] = [yerler[bir], yerler[oteki]];
+      if (bas && son && yol < 1) {
+        this.#ressam?.akim(bas, son, yol, kat);
+      } else if (son) {
+        this.#ressam?.cakma(kume[oteki] ?? 0, son, this.#boy(oteki) * 3 + 14 * kat, cakma);
+      }
     }
   }
 
@@ -724,13 +860,13 @@ export class DuzSahne implements HaritaSahnesi {
       if (yer.x < -boy || yer.y < -boy || yer.x > w + boy || yer.y > h + boy) {
         return;
       }
-      const renk = korRenk(kul, this.#ton(veri.kume[not] ?? 0), 0.45 + 0.55 * (veri.isi[not] ?? 0));
+      const isi = veri.isi[not] ?? 0;
       const secilen = not === secili || not === this.#ustunde;
-      daire(ctx, yer, boy);
-      ctx.fillStyle = secilen
-        ? yazili(vurgu, 1)
-        : yazili(renk, bakilanlar && !bakilanlar.has(not) ? soluk : 1);
-      ctx.fill();
+      const renk = secilen
+        ? vurgu
+        : korRenk(kul, this.#ton(veri.kume[not] ?? 0), ara(EN_AZ_KOR, 1, Math.round(isi * 5) / 5));
+      const gorunen = !bakilanlar || bakilanlar.has(not) || secilen ? 1 : soluk;
+      this.#ressam?.not(not, yer, boy, renk, isi, gorunen);
       if (not === secili) {
         ctx.strokeStyle = yazili(vurgu, 0.9);
         ctx.lineWidth = 1.5;
@@ -748,7 +884,10 @@ export class DuzSahne implements HaritaSahnesi {
     ctx.textBaseline = "middle";
     ctx.globalAlpha = yumusat(this.#gecis);
     for (const balon of this.#paket.balonlar) {
+      // It finds its room where the balloon rests, and floats with it.
       const orta = this.#sayfada(balon);
+      const fark = this.#sayfada(this.#yerinde(balon));
+      const [fx, fy] = [fark.x - orta.x, fark.y - orta.y];
       const r = balon.r * this.#bakis.olcek;
       if (r < (balon.derinlik === 0 ? 12 : 30)) {
         continue;
@@ -768,7 +907,9 @@ export class DuzSahne implements HaritaSahnesi {
       if (kutular.some((oteki) => kesisir(kutu, oteki))) {
         continue;
       }
-      kutular.push(kutu);
+      kutular.push({ ...kutu });
+      kutu.x += fx;
+      kutu.y += fy;
       const ton = this.#ton(balon.kume);
       ctx.fillStyle = this.#yazi.zemin;
       ctx.strokeStyle = yazili(ton, balon === this.#ustundeBalon ? 1 : 0.6);
@@ -804,6 +945,7 @@ export class DuzSahne implements HaritaSahnesi {
   #notAdlari(
     ctx: CanvasRenderingContext2D,
     yerler: readonly Nokta[],
+    durgunlar: readonly Nokta[],
     bakilanlar: ReadonlySet<number> | null,
     dolu: Kutu[],
   ): void {
@@ -812,13 +954,11 @@ export class DuzSahne implements HaritaSahnesi {
     const bakilan = this.#ustunde ?? secili;
     const { olcek } = this.#bakis;
     // Far away only what is looked at has a name; nearer, more and more of them.
-    const yakin = this.#duzlem
-      ? sinirla((olcek - 0.6) / 0.5, 0, 1)
-      : sinirla(olcek / ADLI_OLCEK - 0.6, 0, 1);
+    const yakin = this.#duzlem ? sinirla((olcek - 0.6) / 0.5, 0, 1) : this.#adPayi;
     const bag = (not: number) => veri.baglar[not]?.length ?? 0;
     const onem = (not: number) =>
       (not === bakilan ? 1e6 : bakilanlar?.has(not) ? 1e3 : 0) + bag(not);
-    const adaylar = yerler
+    const adaylar = durgunlar
       .flatMap(({ x, y }, not) =>
         x > -40 && y > -20 && x < w + 40 && y < h && (!bakilanlar || bakilanlar.has(not))
           ? [not]
@@ -839,15 +979,15 @@ export class DuzSahne implements HaritaSahnesi {
     ctx.lineWidth = 3;
     for (const not of adaylar) {
       const alfa = bakilanlar || (this.#duzlem && bag(not) >= veri.esik) ? 1 : yakin;
-      const yer = yerler[not];
-      if (!yer || alfa < 0.05) {
+      const [yer, durgun] = [yerler[not], durgunlar[not]];
+      if (!yer || !durgun || alfa < 0.05) {
         continue;
       }
       const satirlar = satirlaraBol(ctx, veri.adlar[not] ?? "", enGenis, enCokSatir);
       const genislik = Math.max(...satirlar.map((satir) => ctx.measureText(satir).width));
       const ust = yer.y + this.#boy(not) + 3;
       const h = satirlar.length * AD_SATIRI;
-      const kutu = { x: yer.x, y: ust + h / 2, w: genislik + 6, h };
+      const kutu = { x: durgun.x, y: durgun.y + this.#boy(not) + 3 + h / 2, w: genislik + 6, h };
       if (izgara.koy(kutu) || not === bakilan) {
         ctx.globalAlpha = alfa;
         satirlar.forEach((satir, sira) => {
@@ -878,26 +1018,4 @@ function kopruler(veri: HaritaVerisi): { a: number; b: number; sayi: number }[] 
     }
   }
   return [...sayilar.values()];
-}
-
-/** From the edge of one balloon to the edge of the other, bent a little. */
-function kopruCiz(
-  ctx: CanvasRenderingContext2D,
-  bir: Balon,
-  oteki: Balon,
-  sayfada: (nokta: Nokta) => Nokta,
-): void {
-  const [dx, dy] = [oteki.x - bir.x, oteki.y - bir.y];
-  const uzak = Math.hypot(dx, dy) || 1;
-  const kenar = (b: Balon, yon: number) =>
-    sayfada({ x: b.x + ((yon * dx) / uzak) * b.r, y: b.y + ((yon * dy) / uzak) * b.r });
-  const [bas, son] = [kenar(bir, 1), kenar(oteki, -1)];
-  const orta = sayfada({
-    x: (bir.x + oteki.x) / 2 - dy * 0.1,
-    y: (bir.y + oteki.y) / 2 + dx * 0.1,
-  });
-  ctx.beginPath();
-  ctx.moveTo(bas.x, bas.y);
-  ctx.quadraticCurveTo(orta.x, orta.y, son.x, son.y);
-  ctx.stroke();
 }

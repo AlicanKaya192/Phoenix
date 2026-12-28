@@ -19,7 +19,8 @@ const VERI = haritaVerisi(
 function sahteTuval() {
   const yazilan: string[] = [];
   const yerleri: { metin: string; x: number; y: number }[] = [];
-  const daireler: { x: number; y: number; r: number }[] = [];
+  /** The glow around each note and the note itself, one after the other. */
+  const resimler: { x: number; y: number; r: number }[] = [];
   const ctx = new Proxy({} as Record<string, unknown>, {
     get: (hedef, ad: string) => {
       if (ad === "measureText") {
@@ -31,8 +32,12 @@ function sahteTuval() {
           yerleri.push({ metin, x, y });
         };
       }
-      if (ad === "arc") {
-        return (x: number, y: number, r: number) => daireler.push({ x, y, r });
+      if (ad === "drawImage") {
+        return (_: unknown, sol: number, ust: number, en: number) =>
+          resimler.push({ x: sol + en / 2, y: ust + en / 2, r: en / 2 });
+      }
+      if (ad.endsWith("Gradient")) {
+        return () => ({ addColorStop: () => {} });
       }
       return hedef[ad] ?? (() => {});
     },
@@ -41,12 +46,12 @@ function sahteTuval() {
       return true;
     },
   });
-  return { ctx, yazilan, yerleri, daireler };
+  return { ctx, yazilan, yerleri, resimler };
 }
 
 describe("the flat views", () => {
   const olaylar = { onSec: vi.fn(), onAc: vi.fn(), onKume: vi.fn(), onSigmayan: vi.fn() };
-  const { ctx, yazilan, yerleri, daireler } = sahteTuval();
+  const { ctx, yazilan, yerleri, resimler } = sahteTuval();
   let ogeler: SahneOgeleri;
   let sahne: DuzSahne | null = null;
   const girdi = (ek: Partial<SahneGirdisi> = {}): SahneGirdisi => ({
@@ -95,12 +100,20 @@ describe("the flat views", () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
+    // The test page cannot draw.
+    vi.stubGlobal(
+      "Path2D",
+      class {
+        moveTo() {}
+        lineTo() {}
+      },
+    );
     for (const olay of Object.values(olaylar)) {
       olay.mockClear();
     }
     yazilan.length = 0;
     yerleri.length = 0;
-    daireler.length = 0;
+    resimler.length = 0;
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
       ctx as unknown as ReturnType<HTMLCanvasElement["getContext"]>,
     );
@@ -120,6 +133,7 @@ describe("the flat views", () => {
     ogeler.sahne.remove();
     vi.useRealTimers();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it("write the folders on their balloons and the notes under their dots", () => {
@@ -135,7 +149,7 @@ describe("the flat views", () => {
     );
     kur({ veri: haritaVerisi(cok, SIMDI) });
     const adlar = yerleri.filter(({ metin }) => metin.startsWith("Uzunadl"));
-    const noktalar = daireler.slice(-cok.length);
+    const noktalar = resimler.slice(-2 * cok.length).filter((_, sira) => sira % 2 === 1);
     expect(adlar.length).toBeGreaterThan(5);
     for (const { metin, x, y } of adlar) {
       const ustunde = noktalar.filter(
@@ -146,6 +160,27 @@ describe("the flat views", () => {
       );
       expect(ustunde).toEqual([]);
     }
+  });
+
+  const sonYerler = () => resimler.slice(-2 * VERI.yollar.length);
+
+  it.each(["kume", "duzlem"] as const)("keep moving by themselves as %s", (gorunum) => {
+    kur({ gorunum, hareketKapali: false });
+    vi.advanceTimersByTime(20_000);
+    const once = sonYerler();
+    vi.advanceTimersByTime(1_000);
+    expect(sonYerler()).not.toEqual(once);
+    // Nothing leaves its place: it floats around it.
+    sonYerler().forEach(({ x, y }, sira) => {
+      expect(Math.hypot(x - (once[sira]?.x ?? 0), y - (once[sira]?.y ?? 0))).toBeLessThan(60);
+    });
+  });
+
+  it.each(["kume", "duzlem"] as const)("stand still as %s when motion is off", (gorunum) => {
+    kur({ gorunum });
+    const once = resimler.length;
+    vi.advanceTimersByTime(5_000);
+    expect(resimler).toHaveLength(once);
   });
 
   it("choose a note that is pressed, and open one that is pressed twice", () => {

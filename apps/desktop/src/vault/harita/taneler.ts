@@ -1,4 +1,5 @@
 import { sinirla } from "../../oda/harita/geometri";
+import { kesir } from "./canlilik";
 import type { Izdusum, Kamera, Uclu } from "./kamera";
 import { korRenk, type Renk, type VaultRenkleri } from "./renkler";
 import type { HaritaVerisi } from "./veri";
@@ -17,7 +18,6 @@ const GUC = 9;
 const YASSILIK = 0.35;
 
 const EN_COK_KIVILCIM = 180;
-const kesir = (x: number) => x - Math.floor(x);
 
 /** How strongly a grain is drawn: above 1 it also grows. */
 export const VURGU = { kume: 0.3, tam: 1, komsu: 2, secili: 3 };
