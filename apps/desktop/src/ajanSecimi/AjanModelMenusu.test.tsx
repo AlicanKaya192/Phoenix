@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { DILLER } from "../dil/dil";
@@ -208,10 +208,10 @@ describe("the model menu", () => {
     ac({ listeler: [HAZIR] });
     const caba = await cabayiAc();
 
-    // Looked for before: on a busy computer that alone takes as long as the menu waits.
+    // One right after the other: a busy computer may need longer between them than the menu waits.
     const [ustunden, vardigi] = [dugme(/^Haiku/), caba.getByRole("button", { name: /^Yüksek/ })];
-    await userEvent.hover(ustunden);
-    await userEvent.hover(vardigi);
+    fireEvent.pointerEnter(ustunden);
+    fireEvent.pointerEnter(vardigi);
     await new Promise((bitti) => setTimeout(bitti, 250));
 
     expect(screen.getByRole("group", { name: "Çaba" })).toBeTruthy();
