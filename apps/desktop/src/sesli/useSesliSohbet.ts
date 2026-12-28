@@ -114,6 +114,7 @@ export type SesliHal =
   | { tur: "gitmedi"; neden: SorSorunu }
   /** Phoenix did it itself. */
   | { tur: "yapildi"; metin: string }
+  | { tur: "mikrofon"; metin: string }
   | { tur: "konusuyor" };
 
 type Kabuk = Pick<
@@ -285,6 +286,8 @@ export function useSesliSohbet({
   const [konusuyor, setKonusuyor] = useState(false);
   /** What Phoenix did itself, for as long as it takes to read. */
   const [yapilan, setYapilan] = useState<string | null>(null);
+  /** What was done last was to take the microphone away, or to give it back. */
+  const [mikrofonda, setMikrofonda] = useState(false);
   const yapildi = useRef(0);
   /** The answer that is given aloud or in writing: which question, how much of it was given. */
   const [sozlu, setSozlu] = useState(false);
@@ -457,6 +460,7 @@ export function useSesliSohbet({
     };
     yaptim.current = (gorunen, soylenen, sorar = false) => {
       setYapilan(gorunen);
+      setMikrofonda(false);
       yapildi.current = simdi();
       if (sorar) {
         cevapBekle.current("open");
@@ -1077,14 +1081,20 @@ export function useSesliSohbet({
     oncekiMikrofon.current = mikrofonKapali;
     const { kapandi, acildi } = ceviriler[arayuzDili].mikrofon;
     setYapilan(mikrofonKapali ? kapandi : acildi);
+    setMikrofonda(true);
     yapildi.current = simdi();
     if (mikrofonKapali) {
+      if (sozuKesildi.current) {
+        // Whoever spoke over Phoenix will not be heard to the end; it would wait for that forever.
+        sozuKesildi.current = false;
+        kabuk?.sozeDevam().catch(bildir);
+      }
       // Nobody is heard, so nobody is waited for.
       adsiz.current = null;
       cagrildi.current = false;
       setDinliyor(false);
     }
-  }, [mikrofonKapali, arayuzDili, simdi]);
+  }, [kabuk, mikrofonKapali, arayuzDili, simdi]);
 
   const { soru, yanit: yazilan, sonuc, isYapti, suruyor, yaziliyor, yolda, sorun, sorulan } = sor;
   const siradaki = sozlu ? sorulan?.questions[soruSirasi] : undefined;
@@ -1328,7 +1338,7 @@ export function useSesliSohbet({
   const hal: SesliHal = cekildi
     ? { tur: "yok" }
     : yapilan !== null
-      ? { tur: "yapildi", metin: yapilan }
+      ? { tur: mikrofonda ? "mikrofon" : "yapildi", metin: yapilan }
       : izinKimligi !== null
         ? { tur: "yok" }
         : dinliyor

@@ -623,9 +623,15 @@ describe("speaking with Phoenix", () => {
     act(() => duy({ told: "waits" }));
     expect(result.current.hal).toEqual({ tur: "dinliyor" });
     rerender({ ayar: { ...SESLI, mikrofonKapali: true } });
-    expect(result.current.hal).toEqual({ tur: "yapildi", metin: "Mikrofon kapalı" });
+    expect(result.current.hal).toEqual({ tur: "mikrofon", metin: "Mikrofon kapalı" });
     rerender({ ayar: SESLI });
-    expect(result.current.hal).toEqual({ tur: "yapildi", metin: "Mikrofon açık" });
+    expect(result.current.hal).toEqual({ tur: "mikrofon", metin: "Mikrofon açık" });
+
+    // Whoever spoke over Phoenix is not heard to the end, so it does not wait for them.
+    act(() => ses({ told: "speaking" }));
+    act(() => duy({ told: "over" }));
+    rerender({ ayar: { ...SESLI, mikrofonKapali: true } });
+    expect(kabuk.sozeDevam).toHaveBeenCalledOnce();
   });
 
   it("says a long answer sentence by sentence, and none of it twice", () => {

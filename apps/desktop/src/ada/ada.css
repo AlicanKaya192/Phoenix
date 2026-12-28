@@ -269,6 +269,26 @@ html[data-ada] body {
   color: var(--ada-isaret);
 }
 
+/* It says so in words too, small enough to leave the island to the work. */
+.ada-mikrofon.yazili {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: auto;
+  max-width: 160px;
+  height: 24px;
+  padding: 0 9px 0 7px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ada-mikrofon-yazi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Code as it is written, for a moment only. */
 .ada-yazi > .ada-kod {
   color: var(--ada-soluk);

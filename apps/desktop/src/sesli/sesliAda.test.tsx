@@ -492,6 +492,32 @@ describe("the island when the user speaks to it", () => {
     expect(gorunur).toEqual(gorunur.map(() => true));
   });
 
+  it("goes on showing the work when the microphone is taken away, and says that it is", async () => {
+    const once = istek.getMockImplementation() as (gelen: Request) => Promise<ResponseBody>;
+    const yeni = { session_id: "yeni", title: "ev çiz", cwd: "C:/x", agent: "claude" };
+    istek.mockImplementation(async (gelen) =>
+      gelen.method === "list_sessions"
+        ? ({ type: "sessions", sessions: [{ ...yeni, running: true }] } as unknown as ResponseBody)
+        : once(gelen),
+    );
+    act(() => duy({ told: "wants", text: "ev çiz" }));
+    await bekle();
+    olay({ type: "user_message", text: "ev çiz" });
+    olay({ type: "tool_started", tool_use_id: "a", tool: "Read", input: { file_path: "ev.txt" } });
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
+    expect(screen.getByText("Okuma: ev.txt")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Mikrofonu kapat" }));
+    expect(screen.getByText("Okuma: ev.txt")).toBeTruthy();
+    expect(screen.getByText("Mikrofon kapalı")).toBeTruthy();
+    // It stands there for as long as it is so.
+    await act(() => vi.advanceTimersByTimeAsync(20_000));
+    expect(screen.getByText("Okuma: ev.txt")).toBeTruthy();
+    expect(screen.getByText("Mikrofon kapalı")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Mikrofonu aç" }));
+    expect(screen.queryByText("Mikrofon kapalı")).toBeNull();
+  });
+
   it("shows the work of a chat that did not run as the island came up", async () => {
     const durur = { session_id: "yeni", title: "Eski", cwd: "C:/x", agent: "claude" };
     let running = false;

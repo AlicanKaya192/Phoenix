@@ -19,7 +19,7 @@ import type { AdaDikkati, AdaKabugu, SorTusuBasisi } from "../uygulama/kabuk";
 import { AdaIci, adaKutusu, IzinIstegi, Kutu, Ozet, SORMA_KUTUSU, yazilar } from "./Ada";
 import { type AdaAyari, kayitliAda } from "./adaAyari";
 import { type AdaIcerigi, type AdaIstegi, adaIcerigi } from "./adaIcerigi";
-import { MIKROFON_YERI, MikrofonBaglami } from "./MikrofonDugmesi";
+import { MikrofonBaglami, mikrofonYeri } from "./MikrofonDugmesi";
 import { ceviriler } from "./metinler";
 import { sohbetteAcmayiIste } from "./sohbetteAc";
 import { useSesliHaber } from "./useSesliHaber";
@@ -207,13 +207,13 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
     hepsi: sesliAyari.haberVer,
     soyle: sesli.haberVer,
   });
-  // What waits for the user's hand is not covered by the voice that only tells.
-  const sesliHal = useDuyduKalir(
-    sesli.hal.tur === "yok" || (sesli.hal.tur === "konusuyor" && bekliyorMu(icerik))
-      ? null
-      : sesli.hal,
-    icerik.tur === "yok" || icerik.tur === "bosta",
-  );
+  const bosta = icerik.tur === "yok" || icerik.tur === "bosta";
+  // What waits for the user's hand is not covered by the voice that only tells, and nothing at all by
+  // the word on the microphone: its button says it as well.
+  const ortulmez =
+    (sesli.hal.tur === "konusuyor" && bekliyorMu(icerik)) ||
+    (sesli.hal.tur === "mikrofon" && !bosta && !uzakta);
+  const sesliHal = useDuyduKalir(sesli.hal.tur === "yok" || ortulmez ? null : sesli.hal, bosta);
   const suruyor = sesli.suruyor && !uzakta;
   const dikkat = soruluyor ? "asking" : sesliHal || suruyor ? "called" : "none";
   const gorunur = soruluyor || sesliHal !== null || gorunen !== null;
@@ -301,7 +301,7 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
   const { olcu, ici } = cizilen;
   const mikrofonluOlcu =
     mikrofon && !olcu.acik && !olcu.serit
-      ? { ...olcu, genislik: olcu.genislik + MIKROFON_YERI }
+      ? { ...olcu, genislik: olcu.genislik + mikrofonYeri(mikrofon) }
       : olcu;
   const kendisi = !soruluyor && sesliHal === null;
   return (
