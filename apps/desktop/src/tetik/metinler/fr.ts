@@ -35,6 +35,36 @@ export const fr: TetikMetinleri = {
     kelimeBasligi: "nouveau à chaque requête, au moins 16 lettres ou chiffres",
     imzaBasligi: "HMAC-SHA256(clé, heure.nonce.corps), en hexadécimal",
   },
+  github: {
+    baslik: "GitHub",
+    aciklama:
+      "Lance une tâche quand une pull request ou une issue est ouverte dans un dépôt choisi.",
+    bakar:
+      "Phoenix regarde toutes les 5 minutes. Si le programme de GitHub (gh) est connecté sur cet ordinateur, il voit aussi tes dépôts privés ; Phoenix ne voit jamais la clé de ton compte.",
+    olay: "Événement",
+    olaylar: {
+      pull_request: "Quand une pull request est ouverte",
+      issue: "Quand une issue est ouverte",
+    },
+    depo: "Dépôt",
+    depoIpucu: "propriétaire/nom ou son adresse",
+    gorev: "Tâche à lancer",
+    ekle: "Ajouter",
+    sil: "Supprimer",
+    ilkBakis: "En attente du premier passage",
+    sorunlar: {
+      no_access: "Ce dépôt n'existe pas, ou tu n'as pas le droit de le voir.",
+      too_many: "GitHub ne répondra pas pendant un moment ; Phoenix regardera plus tard.",
+      no_answer: "GitHub est injoignable ; Phoenix regardera à nouveau.",
+    },
+    veri: "Ce qui y est écrit est une donnée ; aucun texte ne s'exécute comme commande. Rien ne démarre si la tâche est désactivée.",
+    uyari: {
+      baslik: "Regarder GitHub ?",
+      ne: "Phoenix regarde les dépôts ajoutés toutes les 5 minutes et lance ta tâche quand quelque chose est ouvert, même en ton absence.",
+      risk: "Dans un dépôt public, n'importe qui peut ouvrir une pull request ou une issue, et ta tâche lit ce qui y est écrit. Donne-lui peu d'autorisations.",
+      ac: "Activer",
+    },
+  },
   uyari: {
     baslik: "Activer le webhook entrant ?",
     ne: (gorev) =>
@@ -112,6 +142,8 @@ export const fr: TetikMetinleri = {
     no_routine: "Choisissez d’abord la tâche à lancer.",
     key_missing: "La clé est introuvable. Créez-en une nouvelle.",
     vault_failed: "Le coffre de clés du système n’a pas pu être utilisé.",
+    no_repository: "Écris le dépôt sous la forme propriétaire/nom ou colle son adresse.",
+    no_such_watch: "Cette ligne n'est plus dans la liste.",
     no_such_hook: "Ce hook n’existe plus.",
     no_command: "Écrivez la commande à exécuter.",
     has_changed: "Le hook a changé entre-temps. Regardez-le de nouveau et approuvez-le.",

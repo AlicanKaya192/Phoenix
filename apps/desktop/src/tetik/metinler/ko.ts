@@ -34,6 +34,35 @@ export const ko: TetikMetinleri = {
     kelimeBasligi: "요청마다 새로운 16자 이상의 영문자나 숫자",
     imzaBasligi: "HMAC-SHA256(키, 시각.nonce.본문), 16진수",
   },
+  github: {
+    baslik: "GitHub",
+    aciklama: "선택한 저장소에 풀 리퀘스트나 이슈가 열리면 작업을 시작합니다.",
+    bakar:
+      "Phoenix가 5분마다 확인합니다. GitHub의 프로그램(gh)이 이 컴퓨터에 로그인되어 있으면 비공개 저장소도 보입니다. Phoenix는 계정의 키를 보지 않습니다.",
+    olay: "이벤트",
+    olaylar: {
+      pull_request: "풀 리퀘스트가 열릴 때",
+      issue: "이슈가 열릴 때",
+    },
+    depo: "저장소",
+    depoIpucu: "소유자/이름 또는 주소",
+    gorev: "시작할 작업",
+    ekle: "추가",
+    sil: "삭제",
+    ilkBakis: "첫 확인을 기다리는 중",
+    sorunlar: {
+      no_access: "저장소가 없거나 볼 권한이 없습니다.",
+      too_many: "GitHub가 한동안 응답하지 않습니다. 나중에 다시 확인합니다.",
+      no_answer: "GitHub에 연결할 수 없습니다. 다시 확인합니다.",
+    },
+    veri: "거기에 적힌 내용은 데이터이며 명령으로 실행되지 않습니다. 작업이 꺼져 있으면 아무것도 시작되지 않습니다.",
+    uyari: {
+      baslik: "GitHub를 확인할까요?",
+      ne: "Phoenix가 추가한 저장소를 5분마다 확인하고, 무언가 열리면 자리를 비운 동안에도 작업을 시작합니다.",
+      risk: "공개 저장소에서는 누구나 풀 리퀘스트나 이슈를 열 수 있고, 작업이 그 내용을 읽습니다. 작업에는 적은 권한만 주세요.",
+      ac: "켜기",
+    },
+  },
   uyari: {
     baslik: "수신 웹훅을 켤까요?",
     ne: (gorev) =>
@@ -109,6 +138,8 @@ export const ko: TetikMetinleri = {
     no_routine: "먼저 시작할 작업을 선택하세요.",
     key_missing: "키를 찾을 수 없습니다. 새로 만드세요.",
     vault_failed: "시스템의 키 저장소를 사용할 수 없습니다.",
+    no_repository: "저장소를 소유자/이름 형식으로 쓰거나 주소를 붙여 넣으세요.",
+    no_such_watch: "이 줄은 더 이상 목록에 없습니다.",
     no_such_hook: "이 훅은 더 이상 없습니다.",
     no_command: "실행할 명령을 쓰세요.",
     has_changed: "그사이 훅이 바뀌었습니다. 다시 확인하고 승인하세요.",

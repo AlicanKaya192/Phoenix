@@ -34,6 +34,35 @@ export const en: TetikMetinleri = {
     kelimeBasligi: "new for every request, at least 16 letters or digits",
     imzaBasligi: "HMAC-SHA256(key, time.nonce.body), in hex",
   },
+  github: {
+    baslik: "GitHub",
+    aciklama: "Starts a task when a pull request or an issue is opened in a repository you pick.",
+    bakar:
+      "Phoenix looks every 5 minutes. If GitHub's own program (gh) is on this computer and signed in, it sees your private repositories too; Phoenix never sees the key of your account.",
+    olay: "Event",
+    olaylar: {
+      pull_request: "When a pull request is opened",
+      issue: "When an issue is opened",
+    },
+    depo: "Repository",
+    depoIpucu: "owner/name or its address",
+    gorev: "Task to start",
+    ekle: "Add",
+    sil: "Delete",
+    ilkBakis: "Waiting for the first look",
+    sorunlar: {
+      no_access: "There is no such repository, or you may not see it.",
+      too_many: "GitHub will not answer for a while; Phoenix looks again later.",
+      no_answer: "GitHub could not be reached; Phoenix looks again.",
+    },
+    veri: "What is written there is data; no text in it runs as a command. Nothing starts while the task is off.",
+    uyari: {
+      baslik: "Look at GitHub?",
+      ne: "Phoenix looks at the repositories you add every 5 minutes and starts your task when something is opened, also while you are away.",
+      risk: "In a public repository anybody can open a pull request or an issue, and your task reads what they wrote. Give the task few permissions.",
+      ac: "Turn on",
+    },
+  },
   uyari: {
     baslik: "Switch on the incoming webhook?",
     ne: (gorev) =>
@@ -110,6 +139,8 @@ export const en: TetikMetinleri = {
     no_routine: "Choose the task to start first.",
     key_missing: "The key was not found. Make a new one.",
     vault_failed: "The system's key store could not be used.",
+    no_repository: "Write the repository as owner/name or paste its address.",
+    no_such_watch: "This line is no longer on the list.",
     no_such_hook: "This hook no longer exists.",
     no_command: "Write the command to run.",
     has_changed: "The hook has changed meanwhile. Look at it again and approve it.",

@@ -106,7 +106,10 @@ pub use recipe::{RecipeFault, Recipes};
 pub use recorder::{Recorder, now_ms};
 pub use routine::{BatchChore, BatchPlace, ChoreKind, NotSetOff, RoutineFault, Routines, RunStart};
 pub use slots::HeldTurns;
-pub use trigger::{BadSignature, SIGNED_FOR_SECS, Signed, TriggerFault, Triggers, signature};
+pub use trigger::{
+    BadSignature, Opened, SIGNED_FOR_SECS, Signed, TriggerFault, Triggers, opened_on_github,
+    signature,
+};
 pub use vault::{DoorError, VaultAnswer, VaultDoor, VaultKey};
 pub use watcher::{MOST_LOOKS_A_DAY, Said, Watched, WatchedCall};
 pub use weather::WeatherAnswer;

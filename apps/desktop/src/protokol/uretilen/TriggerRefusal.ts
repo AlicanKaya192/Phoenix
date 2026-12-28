@@ -3,4 +3,4 @@
 /**
  * Why nothing has changed.
  */
-export type TriggerRefusal = "locked_by_policy" | "no_routine" | "key_missing" | "vault_failed" | "no_such_hook" | "no_command" | "has_changed" | "no_folder" | "no_such_order" | "no_text" | "bad_hours" | "too_long" | "too_many" | "holds_secret";
+export type TriggerRefusal = "locked_by_policy" | "no_routine" | "key_missing" | "vault_failed" | "no_repository" | "no_such_watch" | "no_such_hook" | "no_command" | "has_changed" | "no_folder" | "no_such_order" | "no_text" | "bad_hours" | "too_long" | "too_many" | "holds_secret";

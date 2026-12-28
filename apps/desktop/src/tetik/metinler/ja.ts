@@ -35,6 +35,35 @@ export const ja: TetikMetinleri = {
     kelimeBasligi: "リクエストごとに新しい、16 文字以上の英数字",
     imzaBasligi: "HMAC-SHA256(キー, 時刻.nonce.本文) の 16 進表記",
   },
+  github: {
+    baslik: "GitHub",
+    aciklama: "選んだリポジトリでプルリクエストや Issue が開かれるとタスクを始めます。",
+    bakar:
+      "Phoenix は 5 分ごとに確認します。GitHub のプログラム（gh）がこのコンピューターでサインイン済みなら、非公開リポジトリも見えます。Phoenix がアカウントのキーを見ることはありません。",
+    olay: "イベント",
+    olaylar: {
+      pull_request: "プルリクエストが開かれたとき",
+      issue: "Issue が開かれたとき",
+    },
+    depo: "リポジトリ",
+    depoIpucu: "所有者/名前 またはアドレス",
+    gorev: "始めるタスク",
+    ekle: "追加",
+    sil: "削除",
+    ilkBakis: "最初の確認を待っています",
+    sorunlar: {
+      no_access: "リポジトリが存在しないか、表示する権限がありません。",
+      too_many: "GitHub はしばらく応答しません。後でもう一度確認します。",
+      no_answer: "GitHub に接続できませんでした。もう一度確認します。",
+    },
+    veri: "書かれている内容はデータであり、コマンドとして実行されません。タスクがオフなら何も始まりません。",
+    uyari: {
+      baslik: "GitHub を確認しますか？",
+      ne: "Phoenix は追加したリポジトリを 5 分ごとに確認し、何かが開かれると、あなたが離れていてもタスクを始めます。",
+      risk: "公開リポジトリでは誰でもプルリクエストや Issue を開けます。タスクはその内容を読むので、権限は少なくしてください。",
+      ac: "オンにする",
+    },
+  },
   uyari: {
     baslik: "受信 Webhook をオンにしますか？",
     ne: (gorev) =>
@@ -110,6 +139,8 @@ export const ja: TetikMetinleri = {
     no_routine: "先に開始するタスクを選んでください。",
     key_missing: "キーが見つかりません。新しく作成してください。",
     vault_failed: "システムのキー保管庫を使用できませんでした。",
+    no_repository: "リポジトリを 所有者/名前 の形で書くか、アドレスを貼り付けてください。",
+    no_such_watch: "この行はもうリストにありません。",
     no_such_hook: "このフックはもうありません。",
     no_command: "実行するコマンドを書いてください。",
     has_changed: "フックが変更されています。もう一度確認して承認してください。",

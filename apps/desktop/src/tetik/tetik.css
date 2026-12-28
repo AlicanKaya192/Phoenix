@@ -231,3 +231,16 @@ button.tet-hatirlat:focus-visible {
     grid-template-columns: minmax(0, 1fr) auto;
   }
 }
+
+.tet-github {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+}
+
+.tet-github .inp {
+  flex: 1 1 220px;
+  min-width: 0;
+}

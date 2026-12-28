@@ -223,6 +223,7 @@ export function useAyarDizini(sayfalar: readonly CanliSayfa[]): AyarYeri[] {
     ],
     tetikleyiciler: [
       [tetik.kapi.baslik],
+      [tetik.github.baslik, [tetik.github.baslik, tetik.github.aciklama]],
       [tetik.kanca.baslik, [tetik.kanca.baslik, tetik.kanca.aciklama]],
       [tetik.talimat.baslik, [tetik.talimat.baslik, tetik.talimat.aciklama]],
     ],

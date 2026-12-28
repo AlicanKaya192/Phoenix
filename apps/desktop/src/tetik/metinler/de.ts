@@ -35,6 +35,36 @@ export const de: TetikMetinleri = {
     kelimeBasligi: "bei jeder Anfrage neu, mindestens 16 Buchstaben oder Ziffern",
     imzaBasligi: "HMAC-SHA256(Schlüssel, Zeit.Nonce.Inhalt), hexadezimal",
   },
+  github: {
+    baslik: "GitHub",
+    aciklama:
+      "Startet eine Aufgabe, wenn in einem gewählten Repository ein Pull Request oder ein Issue geöffnet wird.",
+    bakar:
+      "Phoenix schaut alle 5 Minuten nach. Ist GitHubs eigenes Programm (gh) auf diesem Computer angemeldet, sieht es auch deine privaten Repositorys; den Schlüssel deines Kontos sieht Phoenix nie.",
+    olay: "Ereignis",
+    olaylar: {
+      pull_request: "Wenn ein Pull Request geöffnet wird",
+      issue: "Wenn ein Issue geöffnet wird",
+    },
+    depo: "Repository",
+    depoIpucu: "Besitzer/Name oder die Adresse",
+    gorev: "Zu startende Aufgabe",
+    ekle: "Hinzufügen",
+    sil: "Löschen",
+    ilkBakis: "Wartet auf den ersten Blick",
+    sorunlar: {
+      no_access: "Das Repository gibt es nicht, oder du darfst es nicht sehen.",
+      too_many: "GitHub antwortet eine Weile nicht; Phoenix schaut später wieder nach.",
+      no_answer: "GitHub war nicht erreichbar; Phoenix schaut wieder nach.",
+    },
+    veri: "Was dort steht, sind Daten; kein Text darin läuft als Befehl. Ist die Aufgabe aus, startet nichts.",
+    uyari: {
+      baslik: "Bei GitHub nachschauen?",
+      ne: "Phoenix schaut alle 5 Minuten in die hinzugefügten Repositorys und startet deine Aufgabe, wenn etwas geöffnet wird, auch wenn du nicht da bist.",
+      risk: "In einem öffentlichen Repository kann jeder einen Pull Request oder ein Issue öffnen, und deine Aufgabe liest, was dort steht. Gib der Aufgabe wenige Rechte.",
+      ac: "Einschalten",
+    },
+  },
   uyari: {
     baslik: "Eingehenden Webhook einschalten?",
     ne: (gorev) =>
@@ -111,6 +141,8 @@ export const de: TetikMetinleri = {
     no_routine: "Wähle zuerst die Aufgabe, die starten soll.",
     key_missing: "Der Schlüssel wurde nicht gefunden. Erstelle einen neuen.",
     vault_failed: "Der Schlüsselspeicher des Systems ließ sich nicht benutzen.",
+    no_repository: "Schreib das Repository als Besitzer/Name oder füge seine Adresse ein.",
+    no_such_watch: "Diese Zeile steht nicht mehr in der Liste.",
     no_such_hook: "Diesen Hook gibt es nicht mehr.",
     no_command: "Schreibe den Befehl, der laufen soll.",
     has_changed: "Der Hook hat sich inzwischen geändert. Sieh ihn dir erneut an und gib ihn frei.",

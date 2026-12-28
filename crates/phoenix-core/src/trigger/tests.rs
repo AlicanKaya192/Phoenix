@@ -28,8 +28,8 @@ impl SecretVault for MemoryVault {
     }
 }
 
-struct Bench {
-    triggers: Triggers,
+pub(super) struct Bench {
+    pub(super) triggers: Triggers,
     vault: Arc<MemoryVault>,
     dir: PathBuf,
 }
@@ -48,7 +48,7 @@ fn opened(dir: PathBuf, vault: Arc<MemoryVault>) -> Bench {
     }
 }
 
-fn bench(name: &str) -> Bench {
+pub(super) fn bench(name: &str) -> Bench {
     let root = std::env::temp_dir();
     let dir = phoenix_testkit::fresh_dir(&root.to_string_lossy(), &format!("tetik-{name}"));
     fs::create_dir(dir.join("proje")).expect("made");
@@ -78,7 +78,7 @@ impl Bench {
         set_off(&self.project()).len()
     }
 
-    fn close_by_policy(&self) {
+    pub(super) fn close_by_policy(&self) {
         fs::create_dir(self.dir.join("ilke")).expect("made");
         let closed = r#"{ "version": 1, "triggers": false }"#;
         fs::write(self.dir.join("ilke/policy.json"), closed).expect("written");

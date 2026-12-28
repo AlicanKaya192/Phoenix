@@ -25,8 +25,8 @@ use phoenix_platform::{SleepInhibitor, policy_file};
 use phoenix_store::{DatabaseKey, OsKeyVault, OsSecretVault, Store, load_or_create_key};
 use phoenixd::{
     API_PORTS, AuditSources, CoreService, Server, ThisBrowser, WEB_PAGE_PORTS, WEBHOOK_PORTS,
-    Workspace, keep_checkpoints, merge_memories, tell_finishes, tend_bridge, tend_hooks,
-    tend_later, tend_plugins, tend_routines, usage, watch_agents,
+    Workspace, keep_checkpoints, merge_memories, tell_finishes, tend_bridge, tend_github,
+    tend_hooks, tend_later, tend_plugins, tend_routines, usage, watch_agents,
 };
 use serde_json::json;
 use std::env;
@@ -329,6 +329,7 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
         core.subscribe(),
     ));
     let later = tokio::spawn(tend_later(Arc::clone(&core)));
+    tokio::spawn(tend_github(Arc::clone(&core)));
     let hooks = tokio::spawn(tend_hooks(Arc::clone(&core), core.subscribe()));
     tokio::spawn(tend_bridge(Arc::clone(&core), core.subscribe()));
     let plugins = tokio::spawn(tend_plugins(Arc::clone(&core), core.subscribe()));

@@ -25,6 +25,8 @@ const HATA = new IstekHatasi({ code: "internal", message: "refused", agent_state
 const BOS: TriggerListing = {
   allowed: true,
   webhook: { on: false, address: null, routine_id: null, has_key: false },
+  github_on: false,
+  github: [],
   hooks_on: false,
   hooks: [],
   standing_on: false,
@@ -108,10 +110,10 @@ afterEach(() => vi.useRealTimers());
 describe("the page of the triggers", () => {
   it("shows all of it off until the user turns it on", async () => {
     await ac(new TetikCekirdegi());
-    for (const ad of ["Giriş webhook'u", "Kancalar", "Kalıcı talimatlar"]) {
+    for (const ad of ["Giriş webhook'u", "GitHub", "Kancalar", "Kalıcı talimatlar"]) {
       expect(anahtar(ad).ariaChecked, ad).toBe("false");
     }
-    expect(screen.getAllByText("kapalı")).toHaveLength(3);
+    expect(screen.getAllByText("kapalı")).toHaveLength(4);
     expect(screen.queryByRole("textbox", { name: "Yeni talimat" })).toBeNull();
   });
 
@@ -155,8 +157,8 @@ describe("the page of the triggers", () => {
       </PolitikaBaglami>,
     );
     await screen.findByRole("switch", { name: "Kancalar" });
-    expect(screen.getAllByText(/Politika tetikleyicileri kapatır\./)).toHaveLength(3);
-    for (const ad of ["Giriş webhook'u", "Kancalar", "Kalıcı talimatlar"]) {
+    expect(screen.getAllByText(/Politika tetikleyicileri kapatır\./)).toHaveLength(4);
+    for (const ad of ["Giriş webhook'u", "GitHub", "Kancalar", "Kalıcı talimatlar"]) {
       expect(anahtar(ad).ariaChecked, ad).toBe("false");
       expect(anahtar(ad).matches(":disabled, fieldset:disabled *"), ad).toBe(true);
     }
@@ -419,5 +421,76 @@ describe("the design's frames of the triggers", () => {
     expect(
       await screen.findByRole("dialog", { name: "Switch on the incoming webhook?" }),
     ).toBeTruthy();
+  });
+});
+
+describe("tasks that start for what is opened on GitHub", () => {
+  const IZLENEN = {
+    id: "g-1",
+    routine_id: ORNEK_LISTE.routines[0]?.id ?? "",
+    event: "issue" as const,
+    repository: "ada/ders",
+    looked_ms: 5,
+    problem: null,
+  };
+
+  it("adds a repository with its event and task", async () => {
+    const cekirdek = new TetikCekirdegi();
+    await ac(cekirdek);
+    expect(
+      anahtar("GitHub").ariaDisabled ?? String((anahtar("GitHub") as HTMLButtonElement).disabled),
+    ).toBe("true");
+    await userEvent.type(await screen.findByRole("textbox", { name: "Depo" }), "ada/ders");
+    await bas("Ekle");
+
+    expect(cekirdek.istekler).toEqual([
+      {
+        kind: "add_github",
+        event: "pull_request",
+        repository: "ada/ders",
+        routine_id: ORNEK_LISTE.routines[0]?.id,
+      },
+    ]);
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Depo" }).value).toBe("");
+  });
+
+  it("keeps what was written where it was not taken, and says why", async () => {
+    const cekirdek = new TetikCekirdegi();
+    cekirdek.ret = "no_repository";
+    await ac(cekirdek);
+    await userEvent.type(await screen.findByRole("textbox", { name: "Depo" }), "bir depo");
+    await bas("Ekle");
+
+    expect((await screen.findByRole("alert")).textContent).toContain("sahip/ad");
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Depo" }).value).toBe("bir depo");
+  });
+
+  it("is turned on only after the warning, and off at once", async () => {
+    const cekirdek = new TetikCekirdegi({ ...BOS, github: [IZLENEN] });
+    await ac(cekirdek);
+    await userEvent.click(anahtar("GitHub"));
+    expect(cekirdek.istekler).toEqual([]);
+    expect(pencere().getByText(/herkes açabilir/)).toBeTruthy();
+    cekirdek.liste = { ...cekirdek.liste, github_on: true };
+    await bas("Aç", pencere());
+    await userEvent.click(anahtar("GitHub"));
+
+    expect(cekirdek.istekler).toEqual([
+      { kind: "switch_github", on: true },
+      { kind: "switch_github", on: false },
+    ]);
+  });
+
+  it("says why a repository tells nothing, and takes one off", async () => {
+    const cekirdek = new TetikCekirdegi({
+      ...BOS,
+      github_on: true,
+      github: [{ ...IZLENEN, problem: "no_access" }],
+    });
+    await ac(cekirdek);
+    expect(screen.getByText(/Depo bulunamadı ya da görmeye iznin yok/)).toBeTruthy();
+    await bas("Sil: ada/ders");
+
+    expect(cekirdek.istekler).toEqual([{ kind: "remove_github", id: "g-1" }]);
   });
 });

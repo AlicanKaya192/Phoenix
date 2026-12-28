@@ -33,6 +33,35 @@ export const tr = {
     kelimeBasligi: "her istekte yeni, en az 16 harf ya da rakam",
     imzaBasligi: "HMAC-SHA256(anahtar, zaman.nonce.gövde), onaltılık",
   },
+  github: {
+    baslik: "GitHub",
+    aciklama: "Seçtiğin depoda yeni bir istek (PR) ya da sorun (issue) açılınca görevi başlatır.",
+    bakar:
+      "Phoenix 5 dakikada bir bakar. Bilgisayarında GitHub'ın kendi programı (gh) açık hesapla duruyorsa gizli depolarını da görür; hesabının anahtarını Phoenix görmez.",
+    olay: "Olay",
+    olaylar: {
+      pull_request: "Yeni istek (PR) açılınca",
+      issue: "Yeni sorun (issue) açılınca",
+    },
+    depo: "Depo",
+    depoIpucu: "sahip/ad ya da deponun adresi",
+    gorev: "Başlatılacak görev",
+    ekle: "Ekle",
+    sil: "Sil",
+    ilkBakis: "İlk bakış bekleniyor",
+    sorunlar: {
+      no_access: "Depo bulunamadı ya da görmeye iznin yok.",
+      too_many: "GitHub bir süre cevap vermeyecek; sonra yeniden bakılır.",
+      no_answer: "GitHub'a ulaşılamadı; yeniden bakılır.",
+    },
+    veri: "Yazılanlar veridir; içindeki metin komut olarak çalışmaz. Görev kapalıysa hiçbir şey başlamaz.",
+    uyari: {
+      baslik: "GitHub'a bakılsın mı?",
+      ne: "Phoenix eklediğin depolara 5 dakikada bir bakar ve yeni bir şey açılınca görevini sen başında yokken başlatır.",
+      risk: "Herkese açık bir depoda isteği ya da sorunu herkes açabilir; görevin onların yazdığını okur. Göreve dar yetki ver.",
+      ac: "Aç",
+    },
+  },
   uyari: {
     baslik: "Giriş webhook'u açılsın mı?",
     ne: (gorev: string) =>
@@ -108,6 +137,8 @@ export const tr = {
     no_routine: "Önce başlatılacak görevi seç.",
     key_missing: "Anahtar bulunamadı. Yenisini oluştur.",
     vault_failed: "Sistemin anahtar kasası kullanılamadı.",
+    no_repository: "Depoyu sahip/ad biçiminde yaz ya da adresini yapıştır.",
+    no_such_watch: "Bu satır artık listede değil.",
     no_such_hook: "Bu kanca artık yok.",
     no_command: "Çalışacak komutu yaz.",
     has_changed: "Kanca bu arada değişti. Yeni hâline bakıp yeniden onayla.",

@@ -1,11 +1,12 @@
 //! What sets work off beside the clock. This keeps what the user has set up
-//! and says what holds; `phoenixd` listens, and `core/hooks.rs` runs the
+//! and says what holds; `phoenixd` listens and looks, and `core/hooks.rs` runs the
 //! user's commands.
 //!
 //! Nothing here gives a permission. A signed request only starts a routine,
 //! under that routine's rules; a hook runs only what the user has approved
 //! word for word; a standing order is words to the agent.
 
+mod github;
 mod signature;
 
 use crate::guidelines::single_spaced;
@@ -13,6 +14,8 @@ use crate::limits::{Limits, Surface};
 use crate::mcp::NoVault;
 use crate::recorder::{Recorder, now_ms};
 use crate::session::{lock, new_id};
+use github::KeptWatch;
+pub use github::{Opened, opened_on_github};
 use phoenix_permission::is_inside;
 use phoenix_protocol::{
     Hook, HookDraft, HookEvent, HookRun, LONGEST_HOOK_COMMAND, LONGEST_STANDING_ORDER, MOST_HOOKS,
@@ -27,6 +30,7 @@ use signature::{is_same, sign};
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
+use tokio::sync::Notify;
 
 /// The store's name for all of it.
 pub(crate) const TRIGGERS: &str = "triggers";
@@ -113,6 +117,8 @@ struct Kept {
     routine_id: Option<String>,
     /// The credential store's entry of the key.
     key_entry: Option<String>,
+    github_on: bool,
+    github: Vec<KeptWatch>,
     hooks_on: bool,
     hooks: Vec<KeptHook>,
     standing_on: bool,
@@ -126,6 +132,8 @@ impl Default for Kept {
             webhook_on: false,
             routine_id: None,
             key_entry: None,
+            github_on: false,
+            github: Vec::new(),
             hooks_on: false,
             hooks: Vec::new(),
             standing_on: false,
@@ -161,6 +169,7 @@ pub struct Triggers {
     /// The words that were used, with the time of their request in seconds.
     used: Mutex<HashMap<String, u64>>,
     opened_ms: u64,
+    github_changed: Notify,
 }
 
 impl Triggers {
@@ -173,6 +182,7 @@ impl Triggers {
             known_key: Mutex::default(),
             used: Mutex::default(),
             opened_ms: now_ms(),
+            github_changed: Notify::new(),
         }
     }
 
@@ -213,6 +223,8 @@ impl Triggers {
                 routine_id: kept.routine_id.clone(),
                 has_key: kept.key_entry.is_some(),
             },
+            github_on: kept.github_on,
+            github: kept.github.iter().map(KeptWatch::shown).collect(),
             hooks_on: kept.hooks_on,
             hooks: kept.hooks.iter().map(KeptHook::shown).collect(),
             standing_on: kept.standing_on,
@@ -267,6 +279,7 @@ impl Triggers {
                 kept.routine_id = None;
                 kept.webhook_on = false;
             }
+            kept.github.retain(|watch| watch.routine_id != routine_id);
         })
     }
 

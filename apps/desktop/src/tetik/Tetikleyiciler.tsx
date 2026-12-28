@@ -4,6 +4,7 @@ import { useKilitler } from "../politika/kilitler";
 import type { Istemci } from "../protokol/istemci";
 import type { TriggerRequest } from "../protokol/uretilen/TriggerRequest";
 import { GirisKapisi, type GorevAdi } from "./GirisKapisi";
+import { GitHubKapisi } from "./GitHubKapisi";
 import { KaliciTalimatlar } from "./KaliciTalimatlar";
 import { Kancalar } from "./Kancalar";
 import { useTetikMetinleri } from "./metinler";
@@ -95,6 +96,13 @@ export function Tetikleyiciler({
         onIste={onIste}
         onKopyala={onKopyala}
         ilkUyari={ilkPencere === "uyari"}
+      />
+      <GitHubKapisi
+        liste={liste}
+        gorevler={gorevler}
+        kilit={kilit}
+        bekliyor={bekliyor}
+        onIste={onIste}
       />
       <Kancalar liste={liste} {...ortak} ilkEkleme={ilkPencere === "kanca"} />
       <KaliciTalimatlar liste={liste} {...ortak} simdi={simdi()} />

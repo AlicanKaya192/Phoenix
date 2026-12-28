@@ -368,9 +368,12 @@ export const TETIK_ISTEK_SINIFI = {
   // It speaks for the user in every turn.
   add_standing: "yerinde",
   cancel_standing: "yerinde",
+  remove_github: "yerinde",
   switch_standing: "yerinde",
   // These let something run while nobody asks, or open the door for it.
   switch_webhook: "onay",
+  switch_github: "onay",
+  add_github: "onay",
   make_key: "onay",
   copy_key: "onay",
   switch_hooks: "onay",

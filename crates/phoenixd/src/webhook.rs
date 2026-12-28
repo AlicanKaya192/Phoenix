@@ -10,9 +10,12 @@
 use crate::api::head::{self, Head};
 use crate::api::{MOST_CONNECTIONS, PATIENCE, finish, head_of};
 use crate::service::{CoreService, core_error};
-use phoenix_core::{AgentLauncher, BadSignature, Core, NotSetOff, Signed, TriggerFault};
+use phoenix_core::{
+    AgentLauncher, BadSignature, Core, NotSetOff, Signed, TriggerFault, now_ms, opened_on_github,
+};
 use phoenix_protocol::{
-    ResponseBody, RpcError, TriggerListing, TriggerRefusal, TriggerReply, TriggerRequest,
+    GitHubProblem, ResponseBody, RpcError, TriggerListing, TriggerRefusal, TriggerReply,
+    TriggerRequest,
 };
 use serde_json::{Value, json};
 use std::net::{Ipv4Addr, SocketAddr};
@@ -271,7 +274,37 @@ fn start<L: AgentLauncher>(core: &Core<L>, head: &Head, body: &[u8]) -> Result<S
     Ok(core.routines().set_off(&routine, data.trim().to_owned())?)
 }
 
+/// How often GitHub is asked. Without `gh` it answers some sixty times an
+/// hour, for all of the user's repositories together.
+const LOOK_EVERY: Duration = Duration::from_secs(5 * 60);
+
+/// Looks at the repositories the user wants to be told of and starts the
+/// routines for what was opened there, for as long as the core lives.
+pub async fn tend_github<L: AgentLauncher>(core: Arc<Core<L>>) {
+    loop {
+        for repository in core.triggers().repositories_to_look_at() {
+            let name = repository.clone();
+            let opened = tokio::task::spawn_blocking(move || opened_on_github(&name)).await;
+            let opened = opened.unwrap_or(Err(GitHubProblem::NoAnswer));
+            let start = |routine: &str, data: String| core.routines().set_off(routine, data);
+            let kept = core
+                .triggers()
+                .saw_on_github(&repository, &opened, now_ms(), start);
+            if let Err(failure) = kept {
+                eprintln!("phoenixd: what is on GitHub was not kept: {failure}");
+            }
+        }
+        // Whoever changes it wants it looked at now.
+        let _ = timeout(LOOK_EVERY, core.triggers().github_changed()).await;
+    }
+}
+
 impl<L: AgentLauncher> CoreService<L> {
+    fn has_routine(&self, id: &str) -> bool {
+        let listing = self.core.routines().listing();
+        listing.routines.iter().any(|routine| routine.id == id)
+    }
+
     pub(crate) async fn on_triggers(
         &self,
         request: TriggerRequest,
@@ -284,8 +317,7 @@ impl<L: AgentLauncher> CoreService<L> {
             TriggerRequest::Look => Ok(()),
             TriggerRequest::SwitchWebhook { on } => triggers.switch_webhook(on),
             TriggerRequest::PickRoutine { routine_id } => {
-                let listing = self.core.routines().listing();
-                if listing.routines.iter().any(|it| it.id == routine_id) {
+                if self.has_routine(&routine_id) {
                     triggers.pick_routine(&routine_id)
                 } else {
                     Err(TriggerRefusal::NoRoutine.into())
@@ -299,6 +331,19 @@ impl<L: AgentLauncher> CoreService<L> {
                 };
                 return Ok(ResponseBody::Triggers { reply });
             }
+            TriggerRequest::SwitchGithub { on } => triggers.switch_github(on),
+            TriggerRequest::AddGithub {
+                routine_id,
+                event,
+                repository,
+            } => {
+                if self.has_routine(&routine_id) {
+                    triggers.add_github(&routine_id, event, &repository)
+                } else {
+                    Err(TriggerRefusal::NoRoutine.into())
+                }
+            }
+            TriggerRequest::RemoveGithub { id } => triggers.remove_github(&id),
             TriggerRequest::SwitchHooks { on } => triggers.switch_hooks(on),
             TriggerRequest::AddHook { draft } => triggers.add_hook(draft),
             TriggerRequest::EditHook { id, draft } => triggers.edit_hook(&id, draft),

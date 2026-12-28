@@ -15,6 +15,17 @@ export const ORNEK_TETIKLER: TriggerListing = {
     routine_id: ORNEK_LISTE.routines[0]?.id ?? null,
     has_key: true,
   },
+  github_on: false,
+  github: [
+    {
+      id: "istekler",
+      routine_id: ORNEK_LISTE.routines[0]?.id ?? "",
+      event: "pull_request",
+      repository: "odyssey/ders",
+      looked_ms: null,
+      problem: null,
+    },
+  ],
   hooks_on: false,
   hooks: [
     {

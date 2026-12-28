@@ -188,10 +188,10 @@ pub use tree::{
 };
 
 pub use trigger::{
-    HOOK_FILE, Hook, HookDraft, HookEvent, HookOutcome, HookRun, LONGEST_HOOK_COMMAND,
-    LONGEST_STANDING_ORDER, MOST_HOOKS, MOST_STANDING_HOURS, MOST_STANDING_ORDERS, StandingOrder,
-    TriggerListing, TriggerRefusal, TriggerReply, TriggerRequest, USUAL_STANDING_HOURS,
-    WebhookState,
+    GitHubEvent, GitHubProblem, GitHubWatch, HOOK_FILE, Hook, HookDraft, HookEvent, HookOutcome,
+    HookRun, LONGEST_HOOK_COMMAND, LONGEST_STANDING_ORDER, MOST_GITHUB_WATCHES, MOST_HOOKS,
+    MOST_STANDING_HOURS, MOST_STANDING_ORDERS, StandingOrder, TriggerListing, TriggerRefusal,
+    TriggerReply, TriggerRequest, USUAL_STANDING_HOURS, WebhookState,
 };
 pub use vault::{
     NoteAnswer, NoteStyle, VaultAuthor, VaultCarry, VaultFolderRemoval, VaultHit, VaultLink,

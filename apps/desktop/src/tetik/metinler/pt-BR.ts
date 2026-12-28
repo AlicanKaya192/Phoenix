@@ -35,6 +35,36 @@ export const ptBR: TetikMetinleri = {
     kelimeBasligi: "novo a cada requisição, com pelo menos 16 letras ou números",
     imzaBasligi: "HMAC-SHA256(chave, hora.nonce.corpo), em hexadecimal",
   },
+  github: {
+    baslik: "GitHub",
+    aciklama:
+      "Inicia uma tarefa quando um pull request ou uma issue é aberta em um repositório escolhido.",
+    bakar:
+      "O Phoenix olha a cada 5 minutos. Se o programa do próprio GitHub (gh) estiver conectado neste computador, ele também vê seus repositórios privados; o Phoenix nunca vê a chave da sua conta.",
+    olay: "Evento",
+    olaylar: {
+      pull_request: "Quando um pull request é aberto",
+      issue: "Quando uma issue é aberta",
+    },
+    depo: "Repositório",
+    depoIpucu: "dono/nome ou o endereço",
+    gorev: "Tarefa a iniciar",
+    ekle: "Adicionar",
+    sil: "Excluir",
+    ilkBakis: "Aguardando a primeira olhada",
+    sorunlar: {
+      no_access: "O repositório não existe ou você não pode vê-lo.",
+      too_many: "O GitHub não vai responder por um tempo; o Phoenix olha de novo depois.",
+      no_answer: "Não foi possível acessar o GitHub; o Phoenix olha de novo.",
+    },
+    veri: "O que está escrito lá são dados; nenhum texto roda como comando. Nada começa com a tarefa desligada.",
+    uyari: {
+      baslik: "Olhar o GitHub?",
+      ne: "O Phoenix olha os repositórios adicionados a cada 5 minutos e inicia sua tarefa quando algo é aberto, mesmo com você longe.",
+      risk: "Em um repositório público, qualquer pessoa pode abrir um pull request ou uma issue, e sua tarefa lê o que ela escreveu. Dê poucas permissões à tarefa.",
+      ac: "Ativar",
+    },
+  },
   uyari: {
     baslik: "Ativar o webhook de entrada?",
     ne: (gorev) =>
@@ -110,6 +140,8 @@ export const ptBR: TetikMetinleri = {
     no_routine: "Escolha antes a tarefa a iniciar.",
     key_missing: "A chave não foi encontrada. Crie uma nova.",
     vault_failed: "Não foi possível usar o cofre de chaves do sistema.",
+    no_repository: "Escreva o repositório como dono/nome ou cole o endereço.",
+    no_such_watch: "Esta linha não está mais na lista.",
     no_such_hook: "Este hook não existe mais.",
     no_command: "Escreva o comando a rodar.",
     has_changed: "O hook mudou nesse meio-tempo. Veja de novo e aprove.",

@@ -35,6 +35,35 @@ export const id: TetikMetinleri = {
     kelimeBasligi: "baru untuk setiap permintaan, minimal 16 huruf atau angka",
     imzaBasligi: "HMAC-SHA256(kunci, waktu.nonce.isi), dalam heksadesimal",
   },
+  github: {
+    baslik: "GitHub",
+    aciklama: "Memulai tugas saat pull request atau issue dibuka di repositori pilihan Anda.",
+    bakar:
+      "Phoenix melihat setiap 5 menit. Jika program GitHub sendiri (gh) sudah masuk di komputer ini, repositori pribadi Anda juga terlihat; Phoenix tidak pernah melihat kunci akun Anda.",
+    olay: "Peristiwa",
+    olaylar: {
+      pull_request: "Saat pull request dibuka",
+      issue: "Saat issue dibuka",
+    },
+    depo: "Repositori",
+    depoIpucu: "pemilik/nama atau alamatnya",
+    gorev: "Tugas yang dimulai",
+    ekle: "Tambah",
+    sil: "Hapus",
+    ilkBakis: "Menunggu pemeriksaan pertama",
+    sorunlar: {
+      no_access: "Repositori tidak ada, atau Anda tidak boleh melihatnya.",
+      too_many: "GitHub tidak akan menjawab untuk sementara; Phoenix akan melihat lagi nanti.",
+      no_answer: "GitHub tidak bisa dihubungi; Phoenix akan melihat lagi.",
+    },
+    veri: "Yang tertulis di sana adalah data; teksnya tidak dijalankan sebagai perintah. Tidak ada yang dimulai saat tugas mati.",
+    uyari: {
+      baslik: "Lihat GitHub?",
+      ne: "Phoenix melihat repositori yang Anda tambahkan setiap 5 menit dan memulai tugas Anda saat ada yang dibuka, juga saat Anda tidak di tempat.",
+      risk: "Di repositori publik siapa pun bisa membuka pull request atau issue, dan tugas Anda membaca tulisannya. Beri tugas itu sedikit izin.",
+      ac: "Nyalakan",
+    },
+  },
   uyari: {
     baslik: "Aktifkan webhook masuk?",
     ne: (gorev) =>
@@ -111,6 +140,8 @@ export const id: TetikMetinleri = {
     no_routine: "Pilih dulu tugas yang akan dimulai.",
     key_missing: "Kunci tidak ditemukan. Buat yang baru.",
     vault_failed: "Penyimpanan kunci sistem tidak dapat digunakan.",
+    no_repository: "Tulis repositori sebagai pemilik/nama atau tempel alamatnya.",
+    no_such_watch: "Baris ini sudah tidak ada di daftar.",
     no_such_hook: "Hook ini sudah tidak ada.",
     no_command: "Tulis perintah yang akan dijalankan.",
     has_changed: "Hook ini sudah berubah. Lihat lagi lalu setujui.",

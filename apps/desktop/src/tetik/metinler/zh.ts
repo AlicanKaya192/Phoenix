@@ -34,6 +34,35 @@ export const zh: TetikMetinleri = {
     kelimeBasligi: "每个请求都不同，至少 16 个字母或数字",
     imzaBasligi: "HMAC-SHA256(密钥, 时间.nonce.正文)，十六进制",
   },
+  github: {
+    baslik: "GitHub",
+    aciklama: "当所选仓库中有新的拉取请求或议题时启动任务。",
+    bakar:
+      "Phoenix 每 5 分钟查看一次。如果这台电脑上 GitHub 自己的程序（gh）已登录，也能看到你的私有仓库；Phoenix 永远看不到你账户的密钥。",
+    olay: "事件",
+    olaylar: {
+      pull_request: "有新的拉取请求时",
+      issue: "有新的议题时",
+    },
+    depo: "仓库",
+    depoIpucu: "所有者/名称 或其地址",
+    gorev: "要启动的任务",
+    ekle: "添加",
+    sil: "删除",
+    ilkBakis: "等待首次查看",
+    sorunlar: {
+      no_access: "仓库不存在，或你无权查看。",
+      too_many: "GitHub 暂时不会响应；Phoenix 稍后再看。",
+      no_answer: "无法连接 GitHub；Phoenix 会再次查看。",
+    },
+    veri: "那里写的内容只是数据，其中的文字不会作为命令运行。任务关闭时不会启动任何东西。",
+    uyari: {
+      baslik: "要查看 GitHub 吗？",
+      ne: "Phoenix 每 5 分钟查看你添加的仓库，有新内容时即使你不在也会启动任务。",
+      risk: "在公开仓库中，任何人都可以创建拉取请求或议题，你的任务会读取他们写的内容。请只给任务很少的权限。",
+      ac: "开启",
+    },
+  },
   uyari: {
     baslik: "开启传入 Webhook？",
     ne: (gorev) =>
@@ -108,6 +137,8 @@ export const zh: TetikMetinleri = {
     no_routine: "请先选择要启动的任务。",
     key_missing: "找不到密钥。请创建新的。",
     vault_failed: "无法使用系统的密钥库。",
+    no_repository: "请按 所有者/名称 填写仓库，或粘贴其地址。",
+    no_such_watch: "此行已不在列表中。",
     no_such_hook: "这个钩子已不存在。",
     no_command: "请写下要运行的命令。",
     has_changed: "钩子已被更改。请重新查看并批准。",
