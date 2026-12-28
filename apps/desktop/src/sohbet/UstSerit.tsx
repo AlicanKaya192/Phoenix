@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useDevirMetinleri } from "../devir/metinler";
 import { IlerlemeCubugu } from "../ilerleme/IlerlemeCubugu";
 import type { Oran } from "../ilerleme/oran";
+import { useKapsayiciMetinleri } from "../kapsayici/metinler";
 import { VaultIsareti } from "../kayit/KayitSorusu";
 import { useOnizlemeMetinleri } from "../onizleme/metinler";
 import { AjanLogosu } from "../ortak/AjanLogosu";
@@ -19,6 +20,8 @@ interface UstSeritProps {
   menu?: OturumMenusuIslevleri;
   /** The git branch of the session's folder; `null` outside a repository. */
   dal: string | null;
+  /** The session's agent runs in a container. */
+  kapsayicida?: boolean;
   /** Opens the chat's note in the vault; absent while it has none. */
   onNot?: () => void;
   /** The agents in the session; a new session shows none. */
@@ -49,6 +52,7 @@ export function UstSerit({
   baslik,
   menu,
   dal,
+  kapsayicida = false,
   onNot,
   ajanlar,
   oran = null,
@@ -64,6 +68,7 @@ export function UstSerit({
 }: UstSeritProps) {
   const m = useSohbetMetinleri();
   const devir = useDevirMetinleri();
+  const kapsayici = useKapsayiciMetinleri();
   const terminalMetni = useTerminalMetinleri();
   const { onizleme } = useOnizlemeMetinleri();
   const surukleme = useSurukleme();
@@ -76,6 +81,12 @@ export function UstSerit({
         <span className="meta mono">
           <Simge ad="branch" boyut={14} />
           <span>{dal}</span>
+        </span>
+      )}
+      {kapsayicida && (
+        <span className="meta" title={kapsayici.isaretNotu}>
+          <Simge ad="shield" boyut={14} />
+          {!dar && <span>{kapsayici.isaret}</span>}
         </span>
       )}
       <span className="sp" />

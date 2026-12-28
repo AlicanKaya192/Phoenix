@@ -9,6 +9,8 @@ import "./rutin.css";
 
 interface RutinSayfasiProps {
   baslik: string;
+  /** What it lists runs in containers. */
+  kapsayicida?: boolean;
   /** Before the title: opens the sidebar where the panes took its place. */
   bas?: ReactNode;
   /** The parts of the page; absent while something is written. */
@@ -24,6 +26,7 @@ interface RutinSayfasiProps {
 /** The page beside the sidebar (v5a.py `rutin_sayfa`). */
 export function RutinSayfasi({
   baslik,
+  kapsayicida = false,
   bas,
   sekmeler,
   onYeni,
@@ -42,10 +45,12 @@ export function RutinSayfasi({
         </h1>
         {sekmeler}
         <span className="sp" />
-        <span className="rtn-bayrak" title={m.yalitimsizAciklama}>
-          <Simge ad="alert" boyut={12} kalinlik={2} />
-          {m.yalitimsiz}
-        </span>
+        {!kapsayicida && (
+          <span className="rtn-bayrak" title={m.yalitimsizAciklama}>
+            <Simge ad="alert" boyut={12} kalinlik={2} />
+            {m.yalitimsiz}
+          </span>
+        )}
         {onYeni && (
           <IkincilDugme simge="plus" cesit="birincil" onClick={onYeni}>
             {m.yeni}

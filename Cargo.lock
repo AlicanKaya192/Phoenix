@@ -858,6 +858,7 @@ dependencies = [
 name = "phoenix-adapter-claude"
 version = "0.1.0"
 dependencies = [
+ "phoenix-box",
  "phoenix-platform",
  "phoenix-protocol",
  "phoenix-testkit",
@@ -870,6 +871,7 @@ dependencies = [
 name = "phoenix-adapter-codex"
 version = "0.1.0"
 dependencies = [
+ "phoenix-box",
  "phoenix-platform",
  "phoenix-protocol",
  "phoenix-testkit",
@@ -884,6 +886,17 @@ version = "0.1.0"
 dependencies = [
  "phoenix-platform",
  "phoenix-protocol",
+ "phoenix-testkit",
+ "serde_json",
+ "thiserror",
+ "tokio",
+]
+
+[[package]]
+name = "phoenix-box"
+version = "0.1.0"
+dependencies = [
+ "phoenix-platform",
  "phoenix-testkit",
  "serde_json",
  "thiserror",
@@ -909,6 +922,7 @@ dependencies = [
  "phoenix-adapter-claude",
  "phoenix-adapter-codex",
  "phoenix-adapter-gemini",
+ "phoenix-box",
  "phoenix-git",
  "phoenix-local",
  "phoenix-permission",
@@ -1005,6 +1019,7 @@ dependencies = [
  "phoenix-adapter-acp",
  "phoenix-adapter-claude",
  "phoenix-adapter-gemini",
+ "phoenix-box",
  "phoenix-broker",
  "phoenix-core",
  "phoenix-local",

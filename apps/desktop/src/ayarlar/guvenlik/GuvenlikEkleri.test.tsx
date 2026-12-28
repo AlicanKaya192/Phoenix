@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ORNEK_TARAYICI } from "../../ajanTarayicisi/ornekTarayici";
 import { ORNEK_KASA } from "../../girisKasasi/ornekKasa";
+import { KAPSAYICI_YOK } from "../../kapsayici/ornekKapsayici";
 import { ORNEK_POLITIKA, POLITIKA_YOK } from "../../politika/ornekPolitika";
 import type { AuditFinding } from "../../protokol/uretilen/AuditFinding";
 import type { PermissionConfig } from "../../protokol/uretilen/PermissionConfig";
@@ -121,6 +122,8 @@ class SahteCekirdek implements AyarlarCekirdegi {
             },
           },
         };
+      case "container":
+        return { type: "container", reply: { kind: "state", state: KAPSAYICI_YOK } };
       case "local_api":
         return {
           type: "local_api",

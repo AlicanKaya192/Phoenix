@@ -42,6 +42,10 @@ const EXECUTABLE_SUFFIXES: &[&str] = &[".exe", ".cmd"];
 #[cfg(not(windows))]
 const EXECUTABLE_SUFFIXES: &[&str] = &[""];
 
+const DOCKER: &str = "docker";
+/// How the core names its containers.
+const CONTAINER_PREFIX: &str = "phoenix-agent-";
+
 /// Where the installer of `agy` puts it, below the home folder; the core
 /// looks there too.
 const GEMINI_INSTALLED_IN: &str = ".gemini/bin";
@@ -82,12 +86,42 @@ fn own_folder(agent: Agent, home: Option<PathBuf>) -> Option<PathBuf> {
         .map(|home| home.join(GEMINI_INSTALLED_IN))
 }
 
+/// The sign-in of the CLI in `container`, which Phoenix's core has started
+/// for it.
+pub fn open_in(agent: Agent, container: &str) -> Result<(), String> {
+    let arguments = arguments_in(agent, container).ok_or("Bu kapsayıcıda giriş yapılamaz.")?;
+    let search_path = env::var_os("PATH").unwrap_or_default();
+    let docker = locate(DOCKER, &search_path).ok_or("Docker PATH içinde bulunamadı.")?;
+    start(&docker, &arguments)
+}
+
+/// What Docker is told; `None` for a container that is not one of Phoenix's
+/// or holds no CLI of `agent`.
+fn arguments_in(agent: Agent, container: &str) -> Option<Vec<&str>> {
+    let sign_in: &[&str] = match agent {
+        Agent::Claude => &["claude", "auth", "login"],
+        // It has no browser to come back from.
+        Agent::Codex => &["codex", "login", "--device-auth"],
+        Agent::Gemini => return None,
+    };
+    let number = container.strip_prefix(&format!("{CONTAINER_PREFIX}{}-", sign_in[0]))?;
+    let is_number = |part: &str| !part.is_empty() && part.bytes().all(|it| it.is_ascii_digit());
+    number.split('-').all(is_number).then(|| {
+        let exec = ["exec", "--interactive", "--tty", container];
+        exec.iter().chain(sign_in).copied().collect()
+    })
+}
+
 fn open_from(agent: Agent, search_path: &OsStr) -> Result<(), String> {
-    let program = locate(agent, search_path)
+    let program = locate(agent.program_name(), search_path)
         .ok_or_else(|| format!("{} PATH içinde bulunamadı.", agent.program_name()))?;
+    start(&program, agent.sign_in_arguments())
+}
+
+fn start(program: &Path, arguments: &[&str]) -> Result<(), String> {
     let failed = |error: io::Error| format!("Giriş terminali açılamadı: {error}");
     let mut last_error = io::Error::from(io::ErrorKind::NotFound);
-    for (terminal, arguments) in launches(env::consts::OS, &program, agent.sign_in_arguments()) {
+    for (terminal, arguments) in launches(env::consts::OS, program, arguments) {
         let mut command = Command::new(terminal);
         command.args(arguments);
         if let Some(home) = env::home_dir() {
@@ -103,12 +137,12 @@ fn open_from(agent: Agent, search_path: &OsStr) -> Result<(), String> {
     Err(failed(last_error))
 }
 
-fn locate(agent: Agent, search_path: &OsStr) -> Option<PathBuf> {
+fn locate(name: &str, search_path: &OsStr) -> Option<PathBuf> {
     env::split_paths(search_path)
         .flat_map(|dir| {
             EXECUTABLE_SUFFIXES
                 .iter()
-                .map(move |suffix| dir.join(format!("{}{suffix}", agent.program_name())))
+                .map(move |suffix| dir.join(format!("{name}{suffix}")))
         })
         .find(|candidate| candidate.is_file())
 }
@@ -173,8 +207,8 @@ mod tests {
         fs::write(&program, "").unwrap();
         let search_path = env::join_paths([folder.join("missing"), folder]).unwrap();
 
-        assert_eq!(locate(Agent::Codex, &search_path), Some(program));
-        assert_eq!(locate(Agent::Claude, &search_path), None);
+        assert_eq!(locate("codex", &search_path), Some(program));
+        assert_eq!(locate("claude", &search_path), None);
     }
 
     #[cfg(windows)]
@@ -202,6 +236,34 @@ mod tests {
         assert_eq!(own, Path::new("ev").join(".gemini/bin"));
         assert_eq!(own_folder(Agent::Claude, home()), None);
         assert_eq!(own_folder(Agent::Gemini, None), None);
+    }
+
+    #[test]
+    fn container_is_one_that_the_core_named_for_this_agent() {
+        let opened = arguments_in(Agent::Claude, "phoenix-agent-claude-12-1798-0").unwrap();
+        assert_eq!(
+            opened,
+            [
+                "exec",
+                "--interactive",
+                "--tty",
+                "phoenix-agent-claude-12-1798-0",
+                "claude",
+                "auth",
+                "login"
+            ]
+        );
+        assert!(arguments_in(Agent::Codex, "phoenix-agent-codex-1-2-3").is_some());
+        for (agent, container) in [
+            (Agent::Claude, "phoenix-agent-codex-1-2-3"),
+            (Agent::Claude, "phoenix-agent-claude-"),
+            (Agent::Claude, "phoenix-agent-claude-1 --privileged"),
+            (Agent::Claude, "phoenix-agent-claude-1;calc"),
+            (Agent::Claude, "dvwa"),
+            (Agent::Gemini, "phoenix-agent-gemini-1-2-3"),
+        ] {
+            assert_eq!(arguments_in(agent, container), None, "{container}");
+        }
     }
 
     #[test]

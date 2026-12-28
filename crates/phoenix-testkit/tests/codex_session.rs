@@ -517,6 +517,7 @@ async fn branch_is_asked_of_the_cli_with_the_turn_it_ends_at() {
         effort: None,
         instructions: None,
         codex: CodexAccess::default(),
+        contained: None,
         local: None,
         plugin: None,
         vault: None,

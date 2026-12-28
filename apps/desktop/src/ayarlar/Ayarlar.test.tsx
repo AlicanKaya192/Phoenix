@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { version } from "../../package.json";
 import { ORNEK_TARAYICI } from "../ajanTarayicisi/ornekTarayici";
 import { ORNEK_KASA } from "../girisKasasi/ornekKasa";
+import { ORNEK_KAPSAYICI } from "../kapsayici/ornekKapsayici";
 import type { Kota } from "../kullanim/kota";
 import type { AjanTuru } from "../ortak/ajanlar";
 import { POLITIKA_YOK } from "../politika/ornekPolitika";
@@ -101,6 +102,8 @@ class SahteCekirdek implements AyarlarCekirdegi {
             },
           },
         };
+      case "container":
+        return { type: "container", reply: { kind: "state", state: ORNEK_KAPSAYICI } };
       case "local_api":
         return {
           type: "local_api",

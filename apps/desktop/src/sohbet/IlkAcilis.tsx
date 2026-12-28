@@ -36,6 +36,8 @@ export function ajanSatiri(
   const bulundu = rapor.version ? m.surumBulundu(rapor.version) : m.ajanBulundu;
   const durum = rapor.state;
   switch (durum.status) {
+    // Only the start of a session says so; the account itself is there.
+    case "container_not_ready":
     case "ready":
       return { ...ortak, surum: bulundu, durum: "ok", durumMetni: m.girisYapildi };
     case "version_untested":

@@ -7,7 +7,7 @@ export const ko: RutinMetinleri = {
   geri: "목록으로 돌아가기",
   yalitimsiz: "격리 안 됨",
   yalitimsizAciklama:
-    "컨테이너는 아직 지원하지 않습니다. 작업은 이 컴퓨터의 파일과 네트워크에 접근할 수 있는 프로그램을 실행합니다.",
+    "작업은 이 컴퓨터의 파일과 네트워크에 접근할 수 있는 프로그램을 실행합니다. 컨테이너에서 실행하려면 설정 → 보안 및 권한에서 켜세요.",
   bekleyen: (sayi) => `작업 ${sayi}개가 기다리고 있습니다`,
   okunuyor: "작업을 읽는 중…",
   okunamadi: "작업을 읽을 수 없습니다.",

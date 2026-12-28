@@ -246,6 +246,7 @@ fn request(cwd: &Path) -> LaunchRequest {
         effort: None,
         instructions: None,
         codex: CodexAccess::default(),
+        contained: None,
         local: None,
         plugin: None,
         vault: None,

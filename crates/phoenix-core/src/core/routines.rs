@@ -244,6 +244,7 @@ impl<L: AgentLauncher> Core<L> {
             effort: None,
             instructions: None,
             codex: CodexAccess::default(),
+            contained: None,
             local: None,
             plugin: None,
             vault: None,

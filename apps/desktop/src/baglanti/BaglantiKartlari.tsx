@@ -63,6 +63,8 @@ function ajanKarti(
   const ortak = { ajan: agent, ad: urun };
   const sayfa = KURULUM_SAYFASI[agent];
   switch (state.status) {
+    // Only the start of a session says so; the account itself is there.
+    case "container_not_ready":
     case "ready":
       return {
         ...ortak,

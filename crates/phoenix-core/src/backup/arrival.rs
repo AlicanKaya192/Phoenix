@@ -11,6 +11,7 @@
 
 use crate::bridge::BRIDGE;
 use crate::browser::BROWSER;
+use crate::container::CONTAINERS;
 use crate::core::{
     AGENT_DEFINITIONS, AGENT_LIMITS, ASKED_QUOTAS, BRANCH_SUMMARIES, GUIDELINES,
     LISTED_AGENT_SESSIONS, PERMISSION_SETTINGS, REMOVED_SESSIONS, USAGE_WARNING_SHOWN,
@@ -252,6 +253,13 @@ const SETTINGS: &[Setting] = &[
     },
     Setting {
         name: FINISH_NOTICE,
+        part: None,
+        comes: Comes::StaysHere,
+        unsaved: || Value::Null,
+    },
+    // Neither the images nor the keys come along.
+    Setting {
+        name: CONTAINERS,
         part: None,
         comes: Comes::StaysHere,
         unsaved: || Value::Null,

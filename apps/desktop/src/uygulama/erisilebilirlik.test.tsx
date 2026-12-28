@@ -5,6 +5,7 @@ import { ORNEK_TARAYICI } from "../ajanTarayicisi/ornekTarayici";
 import { Ayarlar } from "../ayarlar/Ayarlar";
 import { LISTE, METIN } from "../beceriler/ornekVeri";
 import { ORNEK_KASA } from "../girisKasasi/ornekKasa";
+import { ORNEK_KAPSAYICI } from "../kapsayici/ornekKapsayici";
 import type { Request } from "../protokol/uretilen/Request";
 import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
 import { ONIZLEME, LISTE as YEDEKLER } from "../yedek/ornekVeri";
@@ -176,6 +177,8 @@ describe("the live settings", () => {
               },
             },
           };
+        case "container":
+          return { type: "container", reply: { kind: "state", state: ORNEK_KAPSAYICI } };
         case "local_api":
           return {
             type: "local_api",

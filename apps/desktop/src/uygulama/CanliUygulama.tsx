@@ -2537,6 +2537,7 @@ function CanliEkranlar({
     <UstSerit
       baslik={oturum ? oturumBasligi(oturum) : kodda ? m.yeniOturum : projesizMetni.yeniSohbet}
       dal={kodda && degisiklikler.durum === "hazir" ? degisiklikler.proje.branch : null}
+      kapsayicida={acik?.durum.kapsayicida}
       onNot={
         vaultVar && acikNot !== null
           ? () => {

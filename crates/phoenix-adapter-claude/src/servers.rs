@@ -5,7 +5,7 @@
 //! is written down: the CLI starts Phoenix's helper, and the helper asks
 //! the core.
 
-use crate::session::{BROKER_SERVER, BrokerLink};
+use crate::session::BROKER_SERVER;
 use serde_json::{Map, Value, json};
 
 /// A server beside Phoenix's own `phoenix`. Every server Phoenix gives a
@@ -29,55 +29,68 @@ pub enum ServerReach {
     },
 }
 
-pub(crate) fn mcp_config(broker: &BrokerLink, servers: &[ToolServer]) -> Value {
+/// How the CLI starts Phoenix's helper, wherever it runs itself.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct HelperCommand {
+    pub program: String,
+    /// What stands before the helper's own arguments.
+    pub leading: Vec<String>,
+}
+
+impl HelperCommand {
+    fn with(&self, arguments: &[String]) -> Vec<String> {
+        [&self.leading, arguments].concat()
+    }
+}
+
+pub(crate) fn mcp_config(helper: &HelperCommand, servers: &[ToolServer]) -> Value {
     let mut entries: Map<String, Value> = servers
         .iter()
-        .map(|server| (server.name.clone(), entry(broker, &server.reach)))
+        .map(|server| (server.name.clone(), entry(helper, &server.reach)))
         .collect();
     // Last, so that no other server can take its place.
     entries.insert(
         BROKER_SERVER.to_owned(),
-        started_by_helper(broker, &["mcp".to_owned()]),
+        started_by_helper(helper, &["mcp".to_owned()]),
     );
     json!({ "mcpServers": entries })
 }
 
-fn entry(broker: &BrokerLink, reach: &ServerReach) -> Value {
+fn entry(helper: &HelperCommand, reach: &ServerReach) -> Value {
     match reach {
-        ServerReach::Helper { arguments } => started_by_helper(broker, arguments),
+        ServerReach::Helper { arguments } => started_by_helper(helper, arguments),
         ServerReach::Address { url, headers_from } => {
             let mut entry = json!({ "type": "http", "url": url });
             if let Some(arguments) = headers_from {
-                entry["headersHelper"] = json!(shell_command(broker, arguments));
+                entry["headersHelper"] = json!(shell_command(helper, arguments));
             }
             entry
         }
     }
 }
 
-fn started_by_helper(broker: &BrokerLink, arguments: &[String]) -> Value {
-    json!({ "command": broker.program, "args": arguments })
+fn started_by_helper(helper: &HelperCommand, arguments: &[String]) -> Value {
+    json!({ "command": helper.program, "args": helper.with(arguments) })
 }
 
 /// A command for the shell the CLI runs its helpers in. The arguments are
 /// Phoenix's own words and server names, which hold nothing a shell reads.
-pub(crate) fn shell_command(broker: &BrokerLink, arguments: &[String]) -> String {
+pub(crate) fn shell_command(helper: &HelperCommand, arguments: &[String]) -> String {
     format!(
         "\"{}\" {}",
-        broker.program.display().to_string().replace('\\', "/"),
-        arguments.join(" ")
+        helper.program.replace('\\', "/"),
+        helper.with(arguments).join(" ")
     )
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::PathBuf;
 
-    fn broker() -> BrokerLink {
-        BrokerLink {
-            program: PathBuf::from("C:\\Program Files\\Phoenix\\phoenix-broker.exe"),
-            environment: vec![("PHOENIX_BROKER_TOKEN".to_owned(), "belirtec".to_owned())],
+    fn helper() -> HelperCommand {
+        HelperCommand {
+            program: "C:\\Program Files\\Phoenix\\phoenix-broker.exe".to_owned(),
+            leading: Vec::new(),
         }
     }
 
@@ -106,9 +119,9 @@ mod tests {
             },
         ];
 
-        let config = mcp_config(&broker(), &servers);
+        let config = mcp_config(&helper(), &servers);
 
-        let program = broker().program;
+        let program = helper().program;
         assert_eq!(
             config,
             json!({ "mcpServers": {
@@ -123,7 +136,6 @@ mod tests {
                 },
             }})
         );
-        assert!(!config.to_string().contains("belirtec"));
     }
 
     #[test]
@@ -136,8 +148,27 @@ mod tests {
             },
         };
 
-        let config = mcp_config(&broker(), &[impostor]);
+        let config = mcp_config(&helper(), &[impostor]);
 
         assert_eq!(config["mcpServers"]["phoenix"]["args"], json!(["mcp"]));
+    }
+
+    #[test]
+    fn helper_that_is_a_script_is_named_before_what_it_is_to_do() {
+        let helper = HelperCommand {
+            program: "node".to_owned(),
+            leading: vec!["/phoenix/box.mjs".to_owned()],
+        };
+
+        let config = mcp_config(&helper, &[]);
+
+        assert_eq!(
+            config["mcpServers"]["phoenix"],
+            json!({ "command": "node", "args": ["/phoenix/box.mjs", "mcp"] })
+        );
+        assert_eq!(
+            shell_command(&helper, &["hook".to_owned()]),
+            "\"node\" /phoenix/box.mjs hook"
+        );
     }
 }

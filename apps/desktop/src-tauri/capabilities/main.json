@@ -17,6 +17,7 @@
     "allow-prepare-web-page",
     "allow-open-web-page",
     "allow-open-sign-in-terminal",
+    "allow-open-container-sign-in",
     "allow-folder-places",
     "allow-open-folder",
     "allow-open-file",

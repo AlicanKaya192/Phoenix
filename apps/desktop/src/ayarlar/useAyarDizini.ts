@@ -16,6 +16,7 @@ import { useEklentiMetinleri } from "../eklenti/metinler";
 import { useKasaMetinleri } from "../girisKasasi/metinler";
 import { useGozlemciMetinleri } from "../gozlemci/metinler";
 import { useHafizaMetinleri } from "../hafiza/metinler";
+import { useKapsayiciMetinleri } from "../kapsayici/metinler";
 import { useKayitMetinleri } from "../kayit/metinler";
 import { useKomutMetinleri } from "../komutlar/metinler";
 import { useKopruMetinleri } from "../kopru/metinler";
@@ -83,6 +84,7 @@ export function useAyarDizini(sayfalar: readonly CanliSayfa[]): AyarYeri[] {
   const resim = useResimMetinleri();
   const kopru = useKopruMetinleri();
   const yerelApi = useYerelApiMetinleri();
+  const kapsayici = useKapsayiciMetinleri();
   const webSayfasi = useWebSayfasiMetinleri();
   const bitis = useBitisMetinleri();
   const gozlemci = useGozlemciMetinleri();
@@ -214,6 +216,7 @@ export function useAyarDizini(sayfalar: readonly CanliSayfa[]): AyarYeri[] {
         g.kapalilar.baslik,
         ...Object.values(g.kapalilar.turler).map(({ ad, acarsa }) => [ad, acarsa] as const),
       ],
+      [kapsayici.baslik, kapsayici.ayar],
       [tarayici.baslik, tarayici.ayar],
       [kasa.baslik],
       [resim.baslik, [resim.ayar, resim.aciklama]],

@@ -9,7 +9,7 @@ export const en: RutinMetinleri = {
   geri: "Back to the list",
   yalitimsiz: "Not isolated",
   yalitimsizAciklama:
-    "Containers are not supported yet. A task runs a program that can reach the files on your computer and the network.",
+    "A task runs a program that can reach the files on your computer and the network. To run tasks in a container, turn it on in Settings → Security and permissions.",
   bekleyen: (sayi) => `${adet(sayi, "task is", "tasks are")} waiting for you`,
   okunuyor: "Reading the tasks…",
   okunamadi: "The tasks could not be read.",

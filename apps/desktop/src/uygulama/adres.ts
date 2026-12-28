@@ -109,6 +109,8 @@ export const TASARIM_EKRANLARI = [
   "ayarlar-giris-kasasi",
   "ayarlar-giris-kasasi-uyari",
   "sohbet-doldurma-izni",
+  "ayarlar-kapsayici",
+  "ayarlar-kapsayici-yok",
   "ayarlar-yerel-api",
   "ayarlar-yerel-api-uyari",
   "ayarlar-kopru",

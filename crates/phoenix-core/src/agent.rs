@@ -1,5 +1,6 @@
 //! What the session manager needs from an agent, whichever CLI drives it.
 
+use crate::container::{Contained, not_started};
 use crate::recorder::now_ms;
 use crate::vault::VaultKey;
 use phoenix_adapter_acp::{AcpProgram, AcpSession};
@@ -15,15 +16,15 @@ use phoenix_local::{ChatConfig, ChatOutput, ChatSession};
 use phoenix_permission::{ANSWER_TIMEOUT, UNWATCHED_ANSWER_TIMEOUT};
 use phoenix_protocol::{
     AgentKind, AgentModel, AgentReport, AgentState, BROWSER_KEY_VARIABLE, COMPUTER_KEY_VARIABLE,
-    CodexAccess, CodexApproval, CodexWriteScope, DocumentTool, EventKind, MEMORY_KEY_VARIABLE,
-    MemoryTool, NoteAnswer, PLAN_KEY_VARIABLE, PROPOSE_SETTINGS_TOOL, PlanTool, QuotaWindow,
-    ROOM_KEY_VARIABLE, RoomTool, SESSION_VARIABLE, SPOKEN_VARIABLE, SUGGEST_SKILL_TOOL,
-    SUGGEST_SKILLS_VARIABLE, SpokenChat, THREADS_VARIABLE, ThreadTool, UNWATCHED_VARIABLE,
-    USE_BROWSER_TOOL, USE_COMPUTER_TOOL, USE_SKILL_TOOL, VAULT_KEY_VARIABLE, VAULT_WRITE_VARIABLE,
-    WEATHER_TOOL, propose_settings_description, propose_settings_schema, suggest_skill_description,
-    suggest_skill_schema, use_browser_description, use_browser_schema, use_computer_description,
-    use_computer_schema, use_skill_description, use_skill_schema, weather_description,
-    weather_schema,
+    CONTAINED_VARIABLE, CodexAccess, CodexApproval, CodexWriteScope, DocumentTool, EventKind,
+    MEMORY_KEY_VARIABLE, MemoryTool, NoteAnswer, PLAN_KEY_VARIABLE, PROPOSE_SETTINGS_TOOL,
+    PlanTool, QuotaWindow, ROOM_KEY_VARIABLE, RoomTool, SESSION_VARIABLE, SPOKEN_VARIABLE,
+    SUGGEST_SKILL_TOOL, SUGGEST_SKILLS_VARIABLE, SpokenChat, THREADS_VARIABLE, ThreadTool,
+    UNWATCHED_VARIABLE, USE_BROWSER_TOOL, USE_COMPUTER_TOOL, USE_SKILL_TOOL, VAULT_KEY_VARIABLE,
+    VAULT_WRITE_VARIABLE, WEATHER_TOOL, propose_settings_description, propose_settings_schema,
+    suggest_skill_description, suggest_skill_schema, use_browser_description, use_browser_schema,
+    use_computer_description, use_computer_schema, use_skill_description, use_skill_schema,
+    weather_description, weather_schema,
 };
 use serde_json::Value;
 use std::fmt;
@@ -66,6 +67,8 @@ pub struct LaunchRequest {
     pub instructions: Option<String>,
     /// How far Codex may go unasked; means nothing to the other agents.
     pub codex: CodexAccess,
+    /// Set where it runs in a container; the core fills it in.
+    pub contained: Option<Contained>,
     /// Where a local model is and what was said to it before; the core fills
     /// it in from its own list and record, for no other agent.
     pub local: Option<ChatConfig>,
@@ -504,6 +507,9 @@ fn broker_for(broker: &BrokerLink, request: &LaunchRequest) -> BrokerLink {
     if request.unwatched.is_some() {
         tell(UNWATCHED_VARIABLE, "1");
     }
+    if request.contained.is_some() {
+        tell(CONTAINED_VARIABLE, "1");
+    }
     if let Some(vault) = &request.vault {
         tell(VAULT_KEY_VARIABLE, &vault.key);
         if vault.may_write {
@@ -550,9 +556,16 @@ impl AgentLauncher for ClaudeLauncher {
         if request.agent != AgentKind::Claude {
             return Err(AgentState::CliMissing);
         }
+        let config = self.config_for(request);
+        if let Some(contained) = &request.contained {
+            let (docker, place) = contained.place(request, &config.broker).await?;
+            return ClaudeSession::start_in(docker, place, &config)
+                .await
+                .map_err(|_| not_started());
+        }
         let cli = ClaudeCli::locate().ok_or(AgentState::CliMissing)?;
         self.learn_newer_models().await;
-        ClaudeSession::start(&cli, &self.config_for(request))
+        ClaudeSession::start(&cli, &config)
             .await
             .map_err(|error| match error {
                 phoenix_adapter_claude::AdapterError::NotReady(state) => state,
@@ -815,7 +828,6 @@ impl AgentLauncher for CodexLauncher {
         if request.agent != AgentKind::Codex {
             return Err(AgentState::CliMissing);
         }
-        let cli = self.cli().ok_or(AgentState::CliMissing)?;
         let config = phoenix_adapter_codex::SessionConfig {
             compact_at: request.compact_at,
             cwd: request.cwd.clone(),
@@ -831,6 +843,14 @@ impl AgentLauncher for CodexLauncher {
             tools: client_tools(request),
             servers: self.servers(request),
         };
+        if let Some(contained) = &request.contained {
+            let broker = broker_for(&self.broker, request);
+            let (docker, place) = contained.place(request, &broker).await?;
+            return CodexSession::start_in(docker, place, &config)
+                .await
+                .map_err(|_| not_started());
+        }
+        let cli = self.cli().ok_or(AgentState::CliMissing)?;
         CodexSession::start(&cli, &config)
             .await
             .map_err(|error| match error {
@@ -1429,6 +1449,7 @@ mod tests {
             effort: None,
             instructions: None,
             codex: CodexAccess::default(),
+            contained: None,
             local: None,
             plugin: None,
             vault: None,

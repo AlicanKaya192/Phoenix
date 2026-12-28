@@ -276,6 +276,8 @@ pub struct RoutineListing {
     pub agents_without_limit: Vec<AgentKind>,
     /// The policy file lets routines run.
     pub allowed: bool,
+    /// Each run begins in a container, as every new session does.
+    pub contained: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

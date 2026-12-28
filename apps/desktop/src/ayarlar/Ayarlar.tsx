@@ -13,6 +13,7 @@ import { EklentilerSayfasi } from "../eklenti/EklentilerSayfasi";
 import { GirisKasasi } from "../girisKasasi/GirisKasasi";
 import { Gozlemci } from "../gozlemci/Gozlemci";
 import { CanliHafiza } from "../hafiza/CanliHafiza";
+import { Kapsayici } from "../kapsayici/Kapsayici";
 import { KisayollarSayfasi } from "../komutlar/KisayollarSayfasi";
 import { Kopru } from "../kopru/Kopru";
 import type { Kota } from "../kullanim/kota";
@@ -65,7 +66,7 @@ export type AyarlarKabuk = Pick<
   "acilistaBaslat" | "acilistaBaslatAyarla" | "tanilamaKaydet" | "webSayfasi"
 > &
   // Where one is absent, what needs it is not offered.
-  Partial<Pick<Kabuk, "klasorSec" | "anahtarDosyasiSec" | "yenidenBaslat">>;
+  Partial<Pick<Kabuk, "klasorSec" | "anahtarDosyasiSec" | "yenidenBaslat" | "kapsayicidaGirisAc">>;
 
 /** The pages with something that works today, in the design's menu order. */
 export const CANLI_SAYFALAR = [
@@ -527,6 +528,10 @@ export function Ayarlar({
                   onDegistir={(opened) => void kaydet({ ...ayar, opened })}
                   bekliyor={bekliyor}
                 />
+                {/* It takes keys and opens a terminal: the window's alone, like the doors below. */}
+                {!sekmede && (
+                  <Kapsayici cekirdek={cekirdek} girisAc={kabuk.kapsayicidaGirisAc?.bind(kabuk)} />
+                )}
                 <AjanTarayicisi cekirdek={cekirdek} />
                 <GirisKasasi cekirdek={cekirdek} />
                 <ResimAyari />

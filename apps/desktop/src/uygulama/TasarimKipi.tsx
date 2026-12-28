@@ -696,6 +696,10 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <AyarlarTasarimi ekran="giris-kasasi-uyari" />;
     case "sohbet-doldurma-izni":
       return <DoldurmaTasarimi />;
+    case "ayarlar-kapsayici":
+      return <AyarlarTasarimi ekran="kapsayici" />;
+    case "ayarlar-kapsayici-yok":
+      return <AyarlarTasarimi ekran="kapsayici-yok" />;
     case "ayarlar-yerel-api":
       return <AyarlarTasarimi ekran="yerel-api" />;
     case "ayarlar-yerel-api-uyari":

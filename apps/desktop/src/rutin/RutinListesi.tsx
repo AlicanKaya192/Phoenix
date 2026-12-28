@@ -133,6 +133,7 @@ export function RutinListesi({ liste, ajanAdi, isler, bekliyor, ilkAcilan }: Rut
         <AcmaUyarisi
           rutin={acilan}
           ajan={ajanAdi(acilan)}
+          kapsayicida={liste.contained}
           onKapat={() => setAcilan(null)}
           onAc={() => {
             setAcilan(null);
@@ -477,12 +478,13 @@ function Calistirma({ calistirma, bekliyor, isler }: CalistirmaProps) {
 interface AcmaUyarisiProps {
   rutin: Routine;
   ajan: string;
+  kapsayicida: boolean;
   onKapat: () => void;
   onAc: () => void;
 }
 
 /** What it means to let the routine run with nobody there (v5a.py `uyari_penceresi`). */
-function AcmaUyarisi({ rutin, ajan, onKapat, onAc }: AcmaUyarisiProps) {
+function AcmaUyarisi({ rutin, ajan, kapsayicida, onKapat, onAc }: AcmaUyarisiProps) {
   const m = useRutinMetinleri();
   const dil = useContext(DilBaglami);
   const { name, schedule, rules, refuses_unnamed, beyond_rules, in_project } = rutin.draft;
@@ -503,7 +505,7 @@ function AcmaUyarisi({ rutin, ajan, onKapat, onAc }: AcmaUyarisiProps) {
       : odemeli
         ? m.uyari.enCok(tutarYaz(spending_limit_micro_usd, dil))
         : m.uyari.enCokIs(seviyeAdi(spending_limit_micro_usd, GOREV_SEVIYELERI)),
-    m.uyari.yalitimsiz,
+    ...(kapsayicida ? [] : [m.uyari.yalitimsiz]),
   ];
   return (
     <RutinPenceresi

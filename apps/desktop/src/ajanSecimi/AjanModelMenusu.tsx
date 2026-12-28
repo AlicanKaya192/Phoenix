@@ -491,6 +491,8 @@ function durumMetni(durum: AgentState, m: SecimMetinleri, politika: PolitikaMeti
   return {
     not_allowed: politika.ajanDurumu,
     ready: m.hazir,
+    // Only the start of a session says so; the account itself is there.
+    container_not_ready: m.hazir,
     version_untested: m.denenmemis,
     login_required: m.giris,
     cli_missing: m.kuruluDegil,

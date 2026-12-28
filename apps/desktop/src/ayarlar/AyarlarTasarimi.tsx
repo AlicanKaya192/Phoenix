@@ -20,6 +20,8 @@ import { ORNEK_KASA } from "../girisKasasi/ornekKasa";
 import { GorunumBaglami } from "../gorunum/GorunumSaglayici";
 import { Gozlemci } from "../gozlemci/Gozlemci";
 import { HAFIZA_EKRANLARI, type HafizaEkrani, HafizaTasarimi } from "../hafiza/HafizaTasarimi";
+import { Kapsayici } from "../kapsayici/Kapsayici";
+import { KAPSAYICI_YOK, ORNEK_KAPSAYICI } from "../kapsayici/ornekKapsayici";
 import { KisayollarOrnegi } from "../komutlar/KomutOrnegi";
 import { KOPRU_YOK, Kopru } from "../kopru/Kopru";
 import { MCP_EKRANLARI, type McpEkrani, McpTasarimi } from "../mcp/McpTasarimi";
@@ -81,6 +83,8 @@ export type AyarEkrani =
   | "ajan-tarayicisi-uyari"
   | "giris-kasasi"
   | "giris-kasasi-uyari"
+  | "kapsayici"
+  | "kapsayici-yok"
   | "yerel-api"
   | "yerel-api-uyari"
   | "kopru"
@@ -189,6 +193,8 @@ function menuSayfasi(ekran: AyarEkrani) {
     ekran === "ajan-tarayicisi-uyari" ||
     ekran === "giris-kasasi" ||
     ekran === "giris-kasasi-uyari" ||
+    ekran === "kapsayici" ||
+    ekran === "kapsayici-yok" ||
     ekran === "yerel-api" ||
     ekran === "yerel-api-uyari" ||
     ekran === "kopru" ||
@@ -451,6 +457,15 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
               : { ...ORNEK_KASA, on: false, logins: [], fills: [] }
           }
           ilkUyari={ekran === "giris-kasasi-uyari"}
+        />
+      );
+    case "kapsayici":
+    case "kapsayici-yok":
+      return (
+        <Kapsayici
+          cekirdek={{ istek: async () => ({ type: "accepted" }) }}
+          girisAc={async () => {}}
+          ilkDurum={ekran === "kapsayici" ? ORNEK_KAPSAYICI : KAPSAYICI_YOK}
         />
       );
     case "yerel-api":

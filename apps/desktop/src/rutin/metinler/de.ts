@@ -9,7 +9,7 @@ export const de: RutinMetinleri = {
   geri: "Zurück zur Liste",
   yalitimsiz: "Nicht isoliert",
   yalitimsizAciklama:
-    "Container werden noch nicht unterstützt. Eine Aufgabe führt ein Programm aus, das auf die Dateien deines Computers und das Netzwerk zugreifen kann.",
+    "Eine Aufgabe führt ein Programm aus, das auf die Dateien deines Computers und das Netzwerk zugreifen kann. Damit Aufgaben im Container laufen, schalte ihn unter Einstellungen → Sicherheit und Berechtigungen ein.",
   bekleyen: (sayi) => `${adet(sayi, "Aufgabe wartet", "Aufgaben warten")} auf dich`,
   okunuyor: "Aufgaben werden gelesen…",
   okunamadi: "Die Aufgaben konnten nicht gelesen werden.",

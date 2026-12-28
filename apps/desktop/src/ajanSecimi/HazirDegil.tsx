@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { birlestir } from "../dil/dil";
+import { useKapsayiciMetinleri } from "../kapsayici/metinler";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { IkincilDugme } from "../ortak/Dugme";
 import { usePolitikaMetinleri } from "../politika/metinler";
@@ -25,11 +26,14 @@ interface HazirDegilProps {
 export function HazirDegil({ ajan, durum, onYeniden }: HazirDegilProps) {
   const s = useSohbetMetinleri();
   const politika = usePolitikaMetinleri();
+  const kapsayici = useKapsayiciMetinleri();
   const { urun, komut } = AJAN_ADLARI[ajan];
   const icerik = (): { baslik: string; aciklama: ReactNode } => {
     switch (durum.status) {
       case "not_allowed":
         return { baslik: politika.ajanBaslik(urun), aciklama: politika.ajanAciklama };
+      case "container_not_ready":
+        return { baslik: kapsayici.baslamadi, aciklama: kapsayici.engel[durum.problem] };
       case "login_required":
         return { baslik: s.girisYok(urun), aciklama: s.girisAciklama(urun) };
       case "cli_missing":

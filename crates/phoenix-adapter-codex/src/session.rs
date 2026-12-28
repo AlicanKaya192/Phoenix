@@ -4,10 +4,11 @@
 
 use crate::cli::CodexCli;
 use crate::protocol::{
-    ApprovalRequest, ClientTool, Conversation, Inbound, StreamError, ThreadFork, ThreadSettings,
-    ToolRequest,
+    ApprovalRequest, ClientTool, Conversation, Inbound, Sandbox, StreamError, ThreadFork,
+    ThreadSettings, ToolRequest,
 };
 use crate::servers::GivenServer;
+use phoenix_box::{BoxConfig, BoxError, Docker, Note, RunningBox, SignIn, outside};
 use phoenix_platform::{OutputLines, ProcessGroup, next_until_exit};
 use phoenix_protocol::{AgentKind, AgentState, EventKind};
 use serde_json::Value;
@@ -20,6 +21,10 @@ use tokio::process::{Child, Command};
 use tokio::sync::mpsc;
 
 const OUTPUT_BUFFER: usize = 256;
+/// Where the CLI in a container finds what stands for its key.
+const KEY_VARIABLE: &str = "OPENAI_API_KEY";
+/// The real one is put in on the way.
+const NO_KEY: &str = "outside";
 
 #[derive(Debug, thiserror::Error)]
 pub enum AdapterError {
@@ -30,6 +35,8 @@ pub enum AdapterError {
     Spawn(#[source] io::Error),
     #[error("the codex process no longer accepts input")]
     Input,
+    #[error("the agent's container could not be started: {0}")]
+    Contained(#[from] BoxError),
 }
 
 #[derive(Debug, Clone)]
@@ -142,6 +149,8 @@ pub enum SessionOutput {
 
 pub struct CodexSession {
     child: Child,
+    /// Where the CLI runs, if not on this computer itself.
+    contained: Option<RunningBox>,
     /// The CLI and what it starts, to suspend them together; `None` where
     /// that is not possible.
     group: Option<ProcessGroup>,
@@ -163,9 +172,40 @@ impl CodexSession {
             return Err(AdapterError::NotReady(agent_state));
         }
         let mut command = Command::new(cli.program());
+        command.arg("app-server").current_dir(&config.cwd);
+        Self::open(command, None, agent_state, config)
+    }
+
+    /// Starts the app server in a container made from `place`. Its image
+    /// holds a version that was tried, so the CLI is not asked for it.
+    pub async fn start_in(
+        docker: Docker,
+        place: BoxConfig,
+        config: &SessionConfig,
+    ) -> Result<Self, AdapterError> {
+        let settings = contained_settings(place.sign_in, place.rules.allowed.is_empty());
+        let contained = RunningBox::start(docker, place).await?;
+        let key = (KEY_VARIABLE.to_owned(), NO_KEY.to_owned());
+        let mut command = Command::from(contained.command("codex", &[key]));
+        for setting in settings {
+            command.args(["--config", &setting]);
+        }
+        command.arg("app-server");
+        let mut config = config.clone();
+        config.cwd = contained.folder().into();
+        // The container is what holds it; the CLI's own needs more than one
+        // allows.
+        config.thread.sandbox = Sandbox::DangerFullAccess;
+        Self::open(command, Some(contained), AgentState::Ready, &config)
+    }
+
+    fn open(
+        mut command: Command,
+        mut contained: Option<RunningBox>,
+        agent_state: AgentState,
+        config: &SessionConfig,
+    ) -> Result<Self, AdapterError> {
         command
-            .arg("app-server")
-            .current_dir(&config.cwd)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -211,9 +251,14 @@ impl CodexSession {
             Arc::clone(&conversation),
             outgoing.clone(),
             sender.clone(),
+            contained.is_some(),
         ));
+        if let Some(notes) = contained.as_mut().and_then(RunningBox::notes) {
+            tokio::spawn(forward_notes(notes, sender.clone()));
+        }
         tokio::spawn(forward_diagnostics(stderr, sender));
         Ok(Self {
+            contained,
             group,
             child,
             conversation,
@@ -280,20 +325,29 @@ impl CodexSession {
         }
         // Failure here means the process is already gone.
         let _ = self.child.kill().await;
+        // Ends what still runs in there.
+        self.contained = None;
     }
 
-    /// The CLI's process; `None` once it has exited.
+    /// The CLI's process; `None` once it has exited, and for one in a
+    /// container, whose processes are not this computer's.
     pub fn process_id(&self) -> Option<u32> {
-        self.child.id()
+        self.child.id().filter(|_| self.contained.is_none())
     }
 
     /// Suspends the CLI and every process it started, until `resume`.
     pub fn suspend(&self) -> io::Result<()> {
-        self.group()?.suspend()
+        match &self.contained {
+            Some(contained) => contained.suspend(),
+            None => self.group()?.suspend(),
+        }
     }
 
     pub fn resume(&self) -> io::Result<()> {
-        self.group()?.resume()
+        match &self.contained {
+            Some(contained) => contained.resume(),
+            None => self.group()?.resume(),
+        }
     }
 
     fn group(&self) -> io::Result<&ProcessGroup> {
@@ -303,6 +357,65 @@ impl CodexSession {
                 "this CLI's processes cannot be suspended here",
             )
         })
+    }
+}
+
+/// What the CLI in a container is told besides: where its model is, unless it
+/// is signed in by itself, and that it searches nothing while it may go
+/// nowhere.
+fn contained_settings(sign_in: SignIn, is_shut: bool) -> Vec<String> {
+    let mut settings = Vec::new();
+    if sign_in == SignIn::Key {
+        let base = RunningBox::way_out();
+        settings.push("model_provider=\"phoenix\"".to_owned());
+        settings.push(format!(
+            "model_providers.phoenix={{name=\"OpenAI\",base_url=\"{base}/v1\",\
+             wire_api=\"responses\",env_key=\"{KEY_VARIABLE}\"}}"
+        ));
+    }
+    if is_shut {
+        settings.push("web_search=\"disabled\"".to_owned());
+    }
+    settings
+}
+
+/// The event with its places as they are on this computer.
+fn as_here(mut event: EventKind) -> EventKind {
+    match &mut event {
+        EventKind::SessionStarted { cwd, .. } => *cwd = outside(cwd),
+        EventKind::ToolStarted { input, .. } => name_here(input),
+        _ => {}
+    }
+    event
+}
+
+/// The same for what a call is about.
+fn name_here(input: &mut Value) {
+    let here = |place: &mut Value| {
+        if let Value::String(path) = place {
+            *path = outside(path);
+        }
+    };
+    if let Some(cwd) = input.get_mut("cwd") {
+        here(cwd);
+    }
+    let changes = input.get_mut("changes").and_then(Value::as_array_mut);
+    for change in changes.into_iter().flatten() {
+        if let Some(path) = change.get_mut("path") {
+            here(path);
+        }
+    }
+}
+
+async fn forward_notes(
+    mut notes: mpsc::UnboundedReceiver<Note>,
+    sender: mpsc::Sender<SessionOutput>,
+) {
+    while let Some(Note::Refused(place)) = notes.recv().await {
+        let line = format!("the container was not let out to {place}");
+        if sender.send(SessionOutput::Diagnostic(line)).await.is_err() {
+            return;
+        }
     }
 }
 
@@ -323,6 +436,7 @@ async fn read_messages(
     conversation: Arc<Mutex<Conversation>>,
     outgoing: mpsc::UnboundedSender<Value>,
     sender: mpsc::Sender<SessionOutput>,
+    is_contained: bool,
 ) {
     let mut lines = OutputLines::of(stdout);
     while let Some(line) = lines.next().await {
@@ -343,11 +457,17 @@ async fn read_messages(
         }
         for inbound in step.inbound {
             let output = match inbound {
+                Inbound::Event(event) if is_contained => SessionOutput::Event(as_here(event)),
                 Inbound::Event(event) => SessionOutput::Event(event),
-                Inbound::Approval(request) => SessionOutput::Approval(PendingApproval {
-                    request,
-                    outgoing: Some(outgoing.clone()),
-                }),
+                Inbound::Approval(mut request) => {
+                    if is_contained {
+                        name_here(&mut request.input);
+                    }
+                    SessionOutput::Approval(PendingApproval {
+                        request,
+                        outgoing: Some(outgoing.clone()),
+                    })
+                }
                 Inbound::ToolCall(request) => SessionOutput::ToolCall(PendingToolCall {
                     request,
                     outgoing: Some(outgoing.clone()),
@@ -379,4 +499,39 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[cfg(windows)]
+    #[test]
+    fn places_in_a_container_are_told_as_they_are_here() {
+        let mut input = json!({
+            "command": "cat /c/work/a.txt",
+            "cwd": "/c/work",
+            "changes": [{ "path": "/c/work/b.txt", "diff": "/c/work" }],
+        });
+
+        name_here(&mut input);
+
+        assert_eq!(
+            input,
+            json!({
+                "command": "cat /c/work/a.txt",
+                "cwd": r"C:\work",
+                "changes": [{ "path": r"C:\work\b.txt", "diff": "/c/work" }],
+            })
+        );
+    }
+
+    #[test]
+    fn cli_in_a_container_is_told_where_its_model_is() {
+        let settings = contained_settings(SignIn::Key, true).join("\n");
+        assert!(settings.contains("base_url=\"http://127.0.0.1:8790/v1\""));
+        assert!(settings.contains("web_search=\"disabled\""));
+        assert!(contained_settings(SignIn::Own, false).is_empty());
+    }
 }

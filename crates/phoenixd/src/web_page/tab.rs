@@ -71,6 +71,8 @@ pub(crate) fn is_the_windows_alone(request: &Request) -> bool {
         Request::WebPage { .. }
             | Request::Bridge { .. }
             | Request::LocalApi { .. }
+            // It takes keys, and opens a terminal of this computer.
+            | Request::Container { .. }
             | Request::ExportBackupKey { .. }
             // Nobody speaks to a tab.
             | Request::AskNothing { .. }

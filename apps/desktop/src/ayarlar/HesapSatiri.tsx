@@ -149,6 +149,8 @@ function hesapMetni(
   switch (state.status) {
     case "not_allowed":
       return surumlu(version, politika.ajanDurumu);
+    // Only the start of a session says so; the account itself is there.
+    case "container_not_ready":
     case "ready":
       return surumlu(version, s.girisYapildi);
     case "version_untested":
@@ -170,6 +172,7 @@ function eksigi(
 ): { metin: string; onClick: () => void } | null {
   const sayfa = KURULUM_SAYFASI[agent];
   switch (state.status) {
+    case "container_not_ready":
     case "ready":
     case "version_untested":
     case "not_allowed":

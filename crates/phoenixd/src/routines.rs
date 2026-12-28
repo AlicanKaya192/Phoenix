@@ -8,8 +8,8 @@ use crate::workspace::{Workspace, WorkspaceError, plain_name};
 use phoenix_core::{AgentLauncher, BatchPlace, Core, RoutineFault, RunStart, now_ms};
 use phoenix_git::Worktree;
 use phoenix_protocol::{
-    BoardRefusal, Event, RecipeRefusal, ResponseBody, RoutineDraft, RoutineRefusal, RoutineReply,
-    RoutineRequest, RpcError, RunOutcome,
+    BoardRefusal, Event, RecipeRefusal, ResponseBody, RoutineDraft, RoutineListing, RoutineRefusal,
+    RoutineReply, RoutineRequest, RpcError, RunOutcome,
 };
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -238,7 +238,10 @@ impl<L: AgentLauncher> CoreService<L> {
         };
         let reply = match done {
             Ok(()) => RoutineReply::Listing {
-                listing: routines.listing(),
+                listing: RoutineListing {
+                    contained: self.core.containers().is_on(),
+                    ..routines.listing()
+                },
             },
             Err(RoutineFault::Refused(refusal)) => RoutineReply::Refused { refusal },
             Err(RoutineFault::Store(failure)) => return Err(core_error(failure.into())),

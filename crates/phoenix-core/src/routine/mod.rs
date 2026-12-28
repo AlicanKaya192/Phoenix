@@ -346,6 +346,7 @@ impl Routines {
                 .filter(|agent| runs_unlimited(*agent))
                 .collect(),
             allowed: self.is_allowed(),
+            contained: false,
         }
     }
 

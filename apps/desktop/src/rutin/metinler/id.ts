@@ -7,7 +7,7 @@ export const id: RutinMetinleri = {
   geri: "Kembali ke daftar",
   yalitimsiz: "Tanpa isolasi",
   yalitimsizAciklama:
-    "Kontainer belum didukung. Tugas menjalankan program yang dapat menjangkau file di komputer Anda dan jaringan.",
+    "Tugas menjalankan program yang dapat menjangkau file di komputer Anda dan jaringan. Untuk menjalankan tugas di dalam kontainer, nyalakan di Pengaturan → Keamanan dan izin.",
   bekleyen: (sayi) => `${sayi} tugas menunggu Anda`,
   okunuyor: "Membaca tugas…",
   okunamadi: "Tugas tidak dapat dibaca.",

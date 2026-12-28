@@ -495,6 +495,8 @@ export interface SohbetDurumu {
   bitti: boolean;
   /** Where the chat's note is in the vault; `null` while it has none. */
   not: string | null;
+  /** Its agent runs in a container. */
+  kapsayicida: boolean;
   /** The programs whose windows are open to the chat's agent. */
   acikProgramlar: readonly string[];
   /** The user said aloud that nothing more is to be asked here. */
@@ -587,6 +589,7 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
     ogeler: [],
     baglam: null,
     not: null,
+    kapsayicida: false,
     acikProgramlar: [],
     sormaz: false,
     gosterilenler: [],
@@ -1133,6 +1136,9 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         break;
       case "note_saved":
         durum.not = olay.path;
+        break;
+      case "in_container":
+        durum.kapsayicida = true;
         break;
       case "answered_beside":
         durum.ogeler.push({

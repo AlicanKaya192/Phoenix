@@ -49,6 +49,8 @@ pub struct Session {
     pub is_spoken: bool,
     /// The agent may give pieces of its work to threads.
     pub starts_threads: bool,
+    /// The agent runs in a container, and a command with secrets would not.
+    pub is_contained: bool,
 }
 
 /// Answers one JSON-RPC message; `None` for a notification. `call` is how a
@@ -78,7 +80,11 @@ pub fn handle(
 /// The vault's tools are only named to an agent that may use them; the
 /// core decides on each call all the same.
 fn tools(session: &Session) -> Vec<Value> {
-    let mut tools = vec![approve_tool(), secret_tool(), show_tool()];
+    let mut tools = vec![approve_tool()];
+    if !session.is_contained {
+        tools.push(secret_tool());
+    }
+    tools.push(show_tool());
     if session.vault_key.is_some() {
         let open = VaultTool::ALL
             .into_iter()
@@ -305,7 +311,9 @@ fn call_tool(
 ) -> Value {
     match params["name"].as_str() {
         Some(APPROVE_TOOL) => approve(&params["arguments"], call),
-        Some(SECRET_TOOL) => run_with_secret(&params["arguments"], session.id.as_deref(), call),
+        Some(SECRET_TOOL) if !session.is_contained => {
+            run_with_secret(&params["arguments"], session.id.as_deref(), call)
+        }
         Some(SHOW_TOOL) => show_app(&params["arguments"], session.id.as_deref(), call),
         Some(PROPOSE_SETTINGS_TOOL) => {
             propose_settings(&params["arguments"], session.plan_key.as_deref(), call)
@@ -1096,6 +1104,23 @@ mod tests {
         assert_eq!(no_key.expect("reply")["result"]["isError"], true);
         assert!(names_offered(&session).contains(&"use_skill".to_owned()));
         assert!(!names_offered(&in_session()).contains(&"use_skill".to_owned()));
+    }
+
+    #[test]
+    fn command_with_secrets_is_not_offered_to_an_agent_in_a_container() {
+        let session = Session {
+            is_contained: true,
+            ..in_session()
+        };
+        let message = json!({ "jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {
+            "name": SECRET_TOOL, "arguments": { "command": "x", "names": ["A"] },
+        }});
+
+        let answer = handle(&message, &session, never_asked).expect("reply");
+
+        assert_eq!(answer["result"]["isError"], true);
+        assert!(!names_offered(&session).contains(&SECRET_TOOL.to_owned()));
+        assert!(names_offered(&in_session()).contains(&SECRET_TOOL.to_owned()));
     }
 
     #[test]

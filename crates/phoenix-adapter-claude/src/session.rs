@@ -6,9 +6,10 @@ use crate::context;
 use crate::instructions::InstructionFile;
 use crate::models::DEFAULT_MODEL;
 use crate::newer::NewerModels;
-use crate::servers::{ToolServer, mcp_config, shell_command};
+use crate::servers::{HelperCommand, ToolServer, mcp_config, shell_command};
 use crate::steps;
 use crate::translate::{StreamError, StreamTranslator};
+use phoenix_box::{BoxConfig, BoxError, Docker, Note, RunningBox, SignIn, outside};
 use phoenix_platform::{OutputLines, ProcessGroup, next_until_exit};
 use phoenix_protocol::{AgentState, EventKind};
 use serde_json::{Value, json};
@@ -24,6 +25,13 @@ use tokio::sync::mpsc;
 pub const BROKER_SERVER: &str = "phoenix";
 pub const APPROVE_TOOL: &str = "approve";
 const OUTPUT_BUFFER: usize = 256;
+/// The CLI's own tools for the internet.
+const WEB_TOOLS: &str = "WebSearch,WebFetch";
+/// What a CLI in a container is given for a key; the real one is put in on
+/// the way.
+const NO_KEY: &str = "outside";
+/// Where the tools of a call name a file.
+const PATHS: &[&str] = &["file_path", "notebook_path", "path"];
 const MICROS: u64 = 1_000_000;
 /// Longer than the broker waits for an answer, so the broker's refusal
 /// always arrives before the CLI gives up on the hook. The time runs on
@@ -43,6 +51,8 @@ pub enum AdapterError {
     Instructions(#[source] io::Error),
     #[error("the claude process no longer accepts input: {0}")]
     Input(#[source] io::Error),
+    #[error("the agent's container could not be started: {0}")]
+    Contained(#[from] BoxError),
 }
 
 /// The CLI's own permission modes that Phoenix offers.
@@ -126,6 +136,8 @@ pub enum SessionOutput {
 
 pub struct ClaudeSession {
     child: Child,
+    /// Where the CLI runs, if not on this computer itself.
+    contained: Option<RunningBox>,
     /// The CLI and what it starts, to suspend them together; `None` where
     /// that is not possible.
     group: Option<ProcessGroup>,
@@ -147,16 +159,47 @@ impl ClaudeSession {
         ) {
             return Err(AdapterError::NotReady(agent_state));
         }
-        let instructions = config
-            .instructions
-            .as_ref()
-            .map(|given| InstructionFile::write(&given.folder, &given.text))
-            .transpose()
-            .map_err(AdapterError::Instructions)?;
-        let mut command = command(cli, config);
+        let instructions = written(config)?;
+        let mut command = command(&Place::Here(cli), config);
         if let Some(file) = &instructions {
             command.arg("--append-system-prompt-file").arg(file.path());
         }
+        Self::open(command, None, agent_state, config, instructions)
+    }
+
+    /// Starts the CLI in a container made from `place`. Its image holds a
+    /// version that was tried, so the CLI is not asked for it.
+    pub async fn start_in(
+        docker: Docker,
+        mut place: BoxConfig,
+        config: &SessionConfig,
+    ) -> Result<Self, AdapterError> {
+        let instructions = written(config)?;
+        place.instructions = instructions.as_ref().map(|file| file.path().to_owned());
+        let sign_in = place.sign_in;
+        let is_shut = place.rules.allowed.is_empty();
+        let contained = RunningBox::start(docker, place).await?;
+        let mut command = command(&Place::Contained(&contained, sign_in), config);
+        if instructions.is_some() {
+            command
+                .arg("--append-system-prompt-file")
+                .arg(contained.instructions());
+        }
+        // They could reach nothing, and the agent would try all the same.
+        if is_shut {
+            command.args(["--disallowedTools", WEB_TOOLS]);
+        }
+        let state = AgentState::Ready;
+        Self::open(command, Some(contained), state, config, instructions)
+    }
+
+    fn open(
+        mut command: Command,
+        mut contained: Option<RunningBox>,
+        agent_state: AgentState,
+        config: &SessionConfig,
+        instructions: Option<InstructionFile>,
+    ) -> Result<Self, AdapterError> {
         let mut child = command.spawn().map_err(AdapterError::Spawn)?;
         let group = match child.id() {
             Some(pid) => ProcessGroup::let_go(pid).map_err(AdapterError::Spawn)?,
@@ -166,9 +209,18 @@ impl ClaudeSession {
         let stdout = child.stdout.take().expect("stdout is piped");
         let stderr = child.stderr.take().expect("stderr is piped");
         let (sender, output) = mpsc::channel(OUTPUT_BUFFER);
-        tokio::spawn(forward_events(stdout, sender.clone(), config.newer.clone()));
+        if let Some(notes) = contained.as_mut().and_then(RunningBox::notes) {
+            tokio::spawn(forward_notes(notes, sender.clone()));
+        }
+        tokio::spawn(forward_events(
+            stdout,
+            sender.clone(),
+            config.newer.clone(),
+            contained.is_some(),
+        ));
         tokio::spawn(forward_diagnostics(stderr, sender));
         Ok(Self {
+            contained,
             group,
             child,
             stdin,
@@ -237,20 +289,29 @@ impl ClaudeSession {
         }
         // Failure here means the process is already gone.
         let _ = self.child.kill().await;
+        // Ends what still runs in there.
+        self.contained = None;
     }
 
-    /// The CLI's process; `None` once it has exited.
+    /// The CLI's process; `None` once it has exited, and for one in a
+    /// container, whose processes are not this computer's.
     pub fn process_id(&self) -> Option<u32> {
-        self.child.id()
+        self.child.id().filter(|_| self.contained.is_none())
     }
 
     /// Suspends the CLI and every process it started, until `resume`.
     pub fn suspend(&self) -> io::Result<()> {
-        self.group()?.suspend()
+        match &self.contained {
+            Some(contained) => contained.suspend(),
+            None => self.group()?.suspend(),
+        }
     }
 
     pub fn resume(&self) -> io::Result<()> {
-        self.group()?.resume()
+        match &self.contained {
+            Some(contained) => contained.resume(),
+            None => self.group()?.resume(),
+        }
     }
 
     fn group(&self) -> io::Result<&ProcessGroup> {
@@ -280,15 +341,84 @@ fn settings(hook_command: &str, compact_at: Option<u32>) -> Value {
     settings
 }
 
-fn command(cli: &ClaudeCli, config: &SessionConfig) -> Command {
-    let broker = &config.broker;
-    let mcp_config = mcp_config(broker, &config.tool_servers);
+/// Where the CLI runs.
+enum Place<'a> {
+    Here(&'a ClaudeCli),
+    Contained(&'a RunningBox, SignIn),
+}
+
+impl Place<'_> {
+    fn helper(&self, broker: &BrokerLink) -> HelperCommand {
+        match self {
+            Self::Here(_) => HelperCommand {
+                program: broker.program.display().to_string(),
+                leading: Vec::new(),
+            },
+            // The one in there only passes on what is said.
+            Self::Contained(..) => {
+                let (program, script) = RunningBox::helper();
+                HelperCommand {
+                    program: program.to_owned(),
+                    leading: vec![script.to_owned()],
+                }
+            }
+        }
+    }
+
+    fn command(&self, config: &SessionConfig) -> Command {
+        let mut environment = config.newer.environment();
+        environment.push((steps::ENABLED.0.to_owned(), steps::ENABLED.1.to_owned()));
+        match self {
+            Self::Here(cli) => {
+                let mut command = Command::new(cli.program());
+                command
+                    .current_dir(&config.cwd)
+                    .envs(environment)
+                    .envs(config.broker.environment.iter().cloned());
+                command
+            }
+            Self::Contained(contained, sign_in) => {
+                environment.extend(contained_environment(*sign_in));
+                Command::from(contained.command("claude", &environment))
+            }
+        }
+    }
+}
+
+/// What the CLI in a container is told besides. Nothing in it is a secret.
+fn contained_environment(sign_in: SignIn) -> Vec<(String, String)> {
+    let mut told = vec![
+        // Its files cannot be written to, and what it reports goes nowhere.
+        ("DISABLE_AUTOUPDATER", "1"),
+        ("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "1"),
+    ];
+    if sign_in == SignIn::Key {
+        told.push(("ANTHROPIC_BASE_URL", RunningBox::way_out()));
+        told.push(("ANTHROPIC_API_KEY", NO_KEY));
+    }
+    told.into_iter()
+        .map(|(name, value)| (name.to_owned(), value.to_owned()))
+        .collect()
+}
+
+fn written(config: &SessionConfig) -> Result<Option<InstructionFile>, AdapterError> {
+    config
+        .instructions
+        .as_ref()
+        .map(|given| InstructionFile::write(&given.folder, &given.text))
+        .transpose()
+        .map_err(AdapterError::Instructions)
+}
+
+fn command(place: &Place, config: &SessionConfig) -> Command {
+    let helper = place.helper(&config.broker);
+    let mcp_config = mcp_config(&helper, &config.tool_servers);
     // The CLI blocks a call only on exit code 2. After any other failure, a
     // missing helper included, its own rules would decide.
-    let hook_command = format!("{} || exit 2", shell_command(broker, &["hook".to_owned()]));
+    let hook_command = format!("{} || exit 2", shell_command(&helper, &["hook".to_owned()]));
     let settings = settings(&hook_command, config.compact_at);
 
-    let mut command = Command::new(cli.program());
+    let mut command = place.command(config);
     command
         .args(["-p", "--verbose"])
         .args([
@@ -320,14 +450,11 @@ fn command(cli: &ClaudeCli, config: &SessionConfig) -> Command {
             command.arg("--fork-session");
         }
     }
-    if !config.load_user_settings {
+    // In a container the user's are not there; what is, an agent wrote.
+    if !config.load_user_settings || matches!(place, Place::Contained(..)) {
         command.args(["--setting-sources", "project"]);
     }
     command
-        .current_dir(&config.cwd)
-        .env(steps::ENABLED.0, steps::ENABLED.1)
-        .envs(config.newer.environment())
-        .envs(broker.environment.iter().map(|(name, value)| (name, value)))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -346,13 +473,18 @@ async fn forward_events(
     stdout: impl AsyncRead + Unpin,
     sender: mpsc::Sender<SessionOutput>,
     newer: NewerModels,
+    is_contained: bool,
 ) {
     let mut translator = StreamTranslator::new();
     let mut lines = OutputLines::of(stdout);
     while let Some(line) = lines.next().await {
         newer.note_refusal(&line);
         let outputs = match translator.translate(&line) {
-            Ok(events) => events.into_iter().map(SessionOutput::Event).collect(),
+            Ok(events) => events
+                .into_iter()
+                .map(|event| if is_contained { as_here(event) } else { event })
+                .map(SessionOutput::Event)
+                .collect(),
             // Not part of the event stream; worth a journal line, nothing more.
             Err(StreamError::Malformed(_)) => vec![SessionOutput::Diagnostic(line)],
             Err(halt) => {
@@ -365,6 +497,34 @@ async fn forward_events(
             if sender.send(output).await.is_err() {
                 return;
             }
+        }
+    }
+}
+
+/// The event with its places as they are on this computer.
+fn as_here(mut event: EventKind) -> EventKind {
+    match &mut event {
+        EventKind::SessionStarted { cwd, .. } => *cwd = outside(cwd),
+        EventKind::ToolStarted { input, .. } => {
+            for name in PATHS {
+                if let Some(Value::String(path)) = input.get_mut(name) {
+                    *path = outside(path);
+                }
+            }
+        }
+        _ => {}
+    }
+    event
+}
+
+async fn forward_notes(
+    mut notes: mpsc::UnboundedReceiver<Note>,
+    sender: mpsc::Sender<SessionOutput>,
+) {
+    while let Some(Note::Refused(place)) = notes.recv().await {
+        let line = format!("the container was not let out to {place}");
+        if sender.send(SessionOutput::Diagnostic(line)).await.is_err() {
+            return;
         }
     }
 }
@@ -417,6 +577,32 @@ mod tests {
         assert_eq!(message["message"]["role"], "user");
         let words = with_pictures("/compact", &[]);
         assert_eq!(words["message"]["content"], "/compact");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn places_in_a_container_are_told_as_they_are_here() {
+        let started = |path: &str| EventKind::ToolStarted {
+            tool_use_id: "1".to_owned(),
+            tool: "Write".to_owned(),
+            input: json!({ "file_path": path, "content": "/c/work" }),
+        };
+        assert_eq!(as_here(started("/c/work/a.txt")), started(r"C:\work\a.txt"));
+        assert_eq!(as_here(started("a.txt")), started("a.txt"));
+    }
+
+    #[test]
+    fn cli_in_a_container_is_told_where_its_model_is_and_no_key() {
+        let told = contained_environment(SignIn::Key);
+        let value = |name: &str| {
+            let found = told.iter().find(|(known, _)| known == name);
+            found.map(|(_, value)| value.as_str())
+        };
+        assert_eq!(value("ANTHROPIC_BASE_URL"), Some(RunningBox::way_out()));
+        assert_eq!(value("ANTHROPIC_API_KEY"), Some(NO_KEY));
+        // With a sign-in of its own a key would come before it.
+        let own = contained_environment(SignIn::Own);
+        assert!(own.iter().all(|(name, _)| !name.starts_with("ANTHROPIC_")));
     }
 
     #[test]

@@ -15,6 +15,7 @@ const COMMANDS: &[&str] = &[
     "prepare_web_page",
     "open_web_page",
     "open_sign_in_terminal",
+    "open_container_sign_in",
     "folder_places",
     "open_folder",
     "open_file",

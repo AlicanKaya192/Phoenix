@@ -167,6 +167,8 @@ export const ISTEK_SINIFI = {
   mcp: "onay",
   // Its keys open what was said to any program that has one.
   local_api: "onay",
+  // It says where agents run and where they may go from there, and takes keys.
+  container: "onay",
   // Lets a tab of the browser in.
   web_page: "onay",
   // Says who may write to the agents.

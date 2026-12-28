@@ -8,6 +8,7 @@ import type { BackupCare } from "./BackupCare";
 import type { BoardRequest } from "./BoardRequest";
 import type { BridgeRequest } from "./BridgeRequest";
 import type { BrowserRequest } from "./BrowserRequest";
+import type { ContainerRequest } from "./ContainerRequest";
 import type { Decision } from "./Decision";
 import type { Delivery } from "./Delivery";
 import type { DocumentTool } from "./DocumentTool";
@@ -258,7 +259,7 @@ version: string, } } | { "method": "save_library_file", "params": { id: string, 
 /**
  * The preview's.
  */
-fingerprint: string, } } | { "method": "local_api", "params": { request: LocalApiRequest, } } | { "method": "watcher", "params": { request: WatcherRequest, } } | { "method": "finish_notice", "params": { request: FinishNoticeRequest, } } | { "method": "find_skills", "params": { query: string, } } | { "method": "change_skills", "params": { change: SkillChange, } } | { "method": "list_backups" } | { "method": "set_backup_folder", "params": { folder: string, } } | { "method": "set_backup_care", "params": { care: BackupCare, } } | { "method": "make_backup", "params": { 
+fingerprint: string, } } | { "method": "local_api", "params": { request: LocalApiRequest, } } | { "method": "container", "params": { request: ContainerRequest, } } | { "method": "watcher", "params": { request: WatcherRequest, } } | { "method": "finish_notice", "params": { request: FinishNoticeRequest, } } | { "method": "find_skills", "params": { query: string, } } | { "method": "change_skills", "params": { change: SkillChange, } } | { "method": "list_backups" } | { "method": "set_backup_folder", "params": { folder: string, } } | { "method": "set_backup_care", "params": { care: BackupCare, } } | { "method": "make_backup", "params": { 
 /**
  * Hides what is shaped like a secret in the backup, now that the
  * user has seen where it is. The record stays as it is.

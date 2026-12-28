@@ -8,6 +8,7 @@ use crate::backup::{
 use crate::board::{BoardReply, BoardRequest};
 use crate::bridge::{BridgeReply, BridgeRequest};
 use crate::browser::{BrowserReply, BrowserRequest};
+use crate::container::{ContainerReply, ContainerRequest};
 use crate::document::DocumentTool;
 use crate::event::{
     AgentKind, AgentState, Decision, Event, EventKind, ModelSpend, MovedMessage, QuotaWindow,
@@ -813,6 +814,10 @@ pub enum Request {
     LocalApi {
         request: LocalApiRequest,
     },
+    /// Whether agents run in containers, and where those may go.
+    Container {
+        request: ContainerRequest,
+    },
     /// Which second model looks at the agents' calls, and whether.
     Watcher {
         request: WatcherRequest,
@@ -1071,6 +1076,9 @@ pub enum ResponseBody {
     },
     LocalApi {
         reply: LocalApiReply,
+    },
+    Container {
+        reply: ContainerReply,
     },
     FinishNotice {
         reply: FinishNoticeReply,

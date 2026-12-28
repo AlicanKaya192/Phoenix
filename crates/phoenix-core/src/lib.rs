@@ -10,6 +10,7 @@ mod browser;
 mod changed;
 mod chat_note;
 mod computer;
+mod container;
 mod core;
 mod cut_off;
 mod diagnostics;
@@ -79,6 +80,7 @@ pub use browser::{
 pub use computer::{
     ComputerAnswer, Desktop, Place, ShownElement, ShownThing, ShownWindow, WindowPicture,
 };
+pub use container::{Contained, ContainerFault, Containers};
 pub use core::{
     ApiMessages, BrokerAnswer, Core, CoreError, NewSession, PermissionSettings, Picked, SecretRun,
     Start, Writing, guideline_candidates,

@@ -9,7 +9,7 @@ export const fr: RutinMetinleri = {
   geri: "Retour à la liste",
   yalitimsiz: "Non isolée",
   yalitimsizAciklama:
-    "Les conteneurs ne sont pas encore pris en charge. Une tâche exécute un programme qui peut accéder aux fichiers de votre ordinateur et au réseau.",
+    "Une tâche exécute un programme qui peut accéder aux fichiers de votre ordinateur et au réseau. Pour exécuter les tâches dans un conteneur, activez-le dans Réglages → Sécurité et autorisations.",
   bekleyen: (sayi) => `${adet(sayi, "tâche vous attend", "tâches vous attendent")}`,
   okunuyor: "Lecture des tâches…",
   okunamadi: "Impossible de lire les tâches.",

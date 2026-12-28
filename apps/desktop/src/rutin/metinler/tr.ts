@@ -6,7 +6,7 @@ export const tr = {
   geri: "Listeye dön",
   yalitimsiz: "Yalıtımsız",
   yalitimsizAciklama:
-    "Kapsayıcı desteği henüz yok. Görev, bilgisayarındaki dosyalara ve ağa erişebilen bir programı çalıştırır.",
+    "Görev, bilgisayarındaki dosyalara ve ağa erişebilen bir programı çalıştırır. Görevi kapsayıcıda çalıştırmak için Ayarlar → Güvenlik ve izinler'den kapsayıcıyı aç.",
   bekleyen: (sayi: number) => `${sayi} görev seni bekliyor`,
   okunuyor: "Görevler okunuyor…",
   okunamadi: "Görevler okunamadı.",

@@ -6,7 +6,8 @@ export const zh: RutinMetinleri = {
   duzenle: "编辑",
   geri: "返回列表",
   yalitimsiz: "未隔离",
-  yalitimsizAciklama: "暂不支持容器。任务运行的程序可以访问你电脑上的文件和网络。",
+  yalitimsizAciklama:
+    "任务运行的程序可以访问你电脑上的文件和网络。要在容器中运行任务，请在“设置 → 安全与权限”中开启。",
   bekleyen: (sayi) => `${sayi} 个任务在等你`,
   okunuyor: "正在读取任务…",
   okunamadi: "无法读取任务。",

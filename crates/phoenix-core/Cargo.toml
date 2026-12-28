@@ -6,6 +6,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+phoenix-box = { path = "../phoenix-box" }
 getrandom = "0.4.4"
 phoenix-adapter-acp = { path = "../phoenix-adapter-acp" }
 phoenix-adapter-claude = { path = "../phoenix-adapter-claude" }

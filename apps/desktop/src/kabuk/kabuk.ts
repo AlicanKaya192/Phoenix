@@ -96,6 +96,11 @@ export function girisTerminaliAc(ajan: AjanTuru): Promise<void> {
   return cagir("open_sign_in_terminal", { agent: ajan });
 }
 
+/** The same for the CLI in a container the core has started; see `Kabuk`. */
+export function kapsayicidaGirisAc(ajan: AjanTuru, kapsayici: string): Promise<void> {
+  return cagir("open_container_sign_in", { agent: ajan, container: kapsayici });
+}
+
 /** Where a chat's folder can be opened on this computer. */
 export function klasorYerleri(): Promise<KlasorYeri[]> {
   return cagir("folder_places");

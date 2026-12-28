@@ -7,6 +7,7 @@ use crate::agent::{
 };
 use crate::awake::AwakeCounter;
 use crate::chat_note;
+use crate::container;
 use crate::core::Shared;
 use crate::cut_off::{self, CutOffCall};
 use crate::documents;
@@ -213,6 +214,8 @@ pub(crate) struct SessionContext<L: AgentLauncher> {
     pub fork: Option<AgentFork>,
     /// Kept in a scratch folder of its own.
     pub confined: bool,
+    /// Its agent runs in a container.
+    pub contained: bool,
     /// It does a piece of another chat's work.
     pub is_a_thread: bool,
     /// It is a run of a routine, or was one.
@@ -887,6 +890,7 @@ async fn deliver_as_new_turn<L: AgentLauncher>(
     turn.was_lost &= message.goes_on;
     context.shared.hold_turn(&context.session_id, message);
     let is_watched = context.unwatched.is_none();
+    let reaches_out = is_watched && !context.contained;
     let has_room_tools = is_watched
         && context
             .shared
@@ -897,8 +901,8 @@ async fn deliver_as_new_turn<L: AgentLauncher>(
         || turn.compact_at != context.shared.compact_at()
         || turn.codex != codex_access(context)
         || turn.has_room_tools != has_room_tools
-        || (is_watched && (context.shared).computer_changed(context.agent, turn.has_computer))
-        || (is_watched && (context.shared).browser_changed(context.agent, turn.has_browser))
+        || (reaches_out && (context.shared).computer_changed(context.agent, turn.has_computer))
+        || (reaches_out && (context.shared).browser_changed(context.agent, turn.has_browser))
     {
         restart(context, agent, turn).await?;
     }
@@ -952,8 +956,17 @@ async fn restart<L: AgentLauncher>(
     };
     let instructions = progress::with_told(instructions, context.agent);
     let is_watched = context.unwatched.is_none();
+    let contained = if context.contained {
+        let contained = context.shared.containers.contain(context.agent);
+        Some(contained.map_err(|_| EndReason::AgentExited)?)
+    } else {
+        None
+    };
+    let instructions = container::with_told(instructions, contained.as_ref());
+    // It has no way out to them, and they would lead it out.
+    let reaches_out = is_watched && !context.contained;
     let instructions = chat_note::with_answer(instructions, context.note.as_ref());
-    let is_computer_off = context.shared.computer_is_off(context.agent);
+    let is_computer_off = !context.contained && context.shared.computer_is_off(context.agent);
     let instructions = spoken::with_told(instructions, context.spoken.as_ref(), is_computer_off);
     // A model that was switched off meanwhile is not talked to again.
     let local = context
@@ -971,7 +984,7 @@ async fn restart<L: AgentLauncher>(
     let own_session = turn.agent_session_id.clone().filter(|_| turn.spoken_to);
     let resume = own_session.or_else(|| context.resume.clone());
     let starts_over = resume.is_none();
-    let instructions = if is_watched {
+    let instructions = if reaches_out {
         (context.shared).with_computer_told(instructions, context.agent, !starts_over)
     } else {
         instructions
@@ -991,6 +1004,7 @@ async fn restart<L: AgentLauncher>(
         effort: turn.effort.clone(),
         instructions,
         codex: codex_access(context),
+        contained,
         local,
         plugin,
         vault: if context.confined || !is_watched {
@@ -1020,11 +1034,15 @@ async fn restart<L: AgentLauncher>(
         }),
         computer_key: only_watched(&|| {
             let shared = &context.shared;
-            shared.computer_key(context.agent, &context.session_id)
+            (!context.contained)
+                .then(|| shared.computer_key(context.agent, &context.session_id))
+                .flatten()
         }),
         browser_key: only_watched(&|| {
             let shared = &context.shared;
-            shared.browser_key(context.agent, &context.session_id)
+            (!context.contained)
+                .then(|| shared.browser_key(context.agent, &context.session_id))
+                .flatten()
         }),
         suggest_skills: is_watched && context.shared.suggests_skills(context.agent),
         starts_threads: is_watched && context.agent.takes_tools() && !context.is_a_thread,
@@ -1034,7 +1052,7 @@ async fn restart<L: AgentLauncher>(
                 .map(|left| turn.spent.left_of(left)),
             ..run
         }),
-        tool_servers: if context.confined || !is_watched {
+        tool_servers: if context.confined || !reaches_out {
             Vec::new()
         } else {
             context

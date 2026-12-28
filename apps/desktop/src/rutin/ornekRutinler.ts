@@ -151,6 +151,7 @@ export const ORNEK_LISTE: RoutineListing = {
   opened_ms: an(12, 18, 9, 40),
   agents: ["claude"],
   agents_without_limit: ["claude", "codex", "gemini"],
+  contained: false,
   allowed: true,
 };
 

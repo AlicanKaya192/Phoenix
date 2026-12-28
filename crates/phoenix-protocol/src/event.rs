@@ -1,5 +1,6 @@
 use crate::app::AppPage;
 use crate::asked::AskedModel;
+use crate::container::ContainerProblem;
 use crate::context::ContextBreakdown;
 use crate::document::{DocumentAuthor, DocumentChoices};
 use crate::local::LocalNotice;
@@ -62,6 +63,9 @@ pub enum EventKind {
     OpenedUnder {
         parent_session_id: String,
     },
+    /// The session's agent runs in a container, for as long as the session
+    /// is continued.
+    InContainer,
     /// The session is a run of one of the user's routines. Nobody watches it,
     /// so only the routine's own rules let anything through, for as long as
     /// the session is continued.
@@ -797,6 +801,10 @@ pub enum AgentState {
     },
     /// The policy file does not allow this provider.
     NotAllowed,
+    /// The agent is to run in a container and cannot.
+    ContainerNotReady {
+        problem: ContainerProblem,
+    },
 }
 
 /// Reads one line of an event stream.

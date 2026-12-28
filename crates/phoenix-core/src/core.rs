@@ -30,6 +30,7 @@ use crate::bridge::{Bridge, BridgeNet};
 use crate::browser::{AgentBrowsers, CLOSED_FIELD};
 use crate::chat_note;
 use crate::computer::{Computers, this_computer};
+use crate::container::{self, Contained, Containers, is_contained};
 use crate::cut_off;
 use crate::diagnostics;
 use crate::draft::{DraftError, DraftReply, Drafts};
@@ -693,6 +694,7 @@ pub(crate) struct Shared {
     local: LocalServers,
     pub(crate) plugins: Plugins,
     pub(crate) mcp: McpServers,
+    pub(crate) containers: Containers,
     definitions: Mutex<Vec<AgentDefinition>>,
     roles: Mutex<Vec<AgentRole>>,
     sessions: Mutex<HashMap<String, SessionEntry>>,
@@ -801,6 +803,7 @@ impl<L: AgentLauncher> Core<L> {
                     Arc::clone(&policy),
                 )),
                 mcp: McpServers::new(Arc::clone(&recorder), Arc::clone(&policy)),
+                containers: Containers::new(Arc::clone(&recorder)),
                 plugins: Plugins::new(Arc::clone(&recorder), Arc::clone(&policy)),
                 plans: Plans::new(Arc::clone(&recorder)),
                 drafts: Drafts::new(Arc::clone(&recorder)),
@@ -932,6 +935,7 @@ impl<L: AgentLauncher> Core<L> {
         Arc::get_mut(&mut shared.browsers)
             .expect("no chat has one yet")
             .set_vault(Arc::clone(&vault));
+        shared.containers.set_vault(Arc::clone(&vault));
         shared.mcp.set_vault(vault);
         self
     }
@@ -979,6 +983,17 @@ impl<L: AgentLauncher> Core<L> {
     }
 
     /// The door for scripts of this computer.
+    /// Has agents in containers ask `port` of this computer in place of their
+    /// provider. For tests, which have none.
+    pub fn asking_models_at(mut self, port: u16) -> Self {
+        self.shared_before_start().containers.ask_models_at(port);
+        self
+    }
+
+    pub fn containers(&self) -> &Containers {
+        &self.shared.containers
+    }
+
     pub fn local_api(&self) -> &LocalApi {
         &self.local_api
     }
@@ -1782,6 +1797,7 @@ impl<L: AgentLauncher> Core<L> {
             effort,
             instructions: None,
             codex: CodexAccess::default(),
+            contained: None,
             local: None,
             plugin: None,
             vault: None,
@@ -1902,15 +1918,28 @@ impl<L: AgentLauncher> Core<L> {
         let record = self.recorder.events_after(&request.session_id, 0)?;
         request.unwatched = request.unwatched.or_else(|| routines::run_on(&record));
         let is_watched = request.unwatched.is_none();
+        let is_new = request.resume.is_none() && request.fork.is_none() && record.is_empty();
+        let begins_so = is_new && self.shared.begins_contained(agent);
+        if request.contained.is_none() && (begins_so || is_contained(&record)) {
+            request.contained = Some(self.shared.contain(agent)?);
+        }
+        // An agent in a container has no way out to what is outside of it.
+        let reaches_out = is_watched && request.contained.is_none();
         request.instructions = match &request.unwatched {
             Some(run) => self.shared.with_routine_told(request.instructions, run),
             None => {
                 let told = self.shared.with_skills_told(request.instructions, agent);
-                self.shared
-                    .with_computer_told(told, agent, request.resume.is_some())
+                if reaches_out {
+                    self.shared
+                        .with_computer_told(told, agent, request.resume.is_some())
+                } else {
+                    told
+                }
             }
         };
         request.instructions = progress::with_told(request.instructions, agent);
+        request.instructions =
+            container::with_told(request.instructions, request.contained.as_ref());
         request.compact_at = self.shared.compact_at();
         request.note = request.note.or_else(|| chat_note::answer(&record));
         request.instructions = chat_note::with_answer(request.instructions, request.note.as_ref());
@@ -1918,7 +1947,7 @@ impl<L: AgentLauncher> Core<L> {
         request.instructions = spoken::with_told(
             request.instructions,
             request.spoken.as_ref(),
-            self.shared.computer_is_off(agent),
+            request.contained.is_none() && self.shared.computer_is_off(agent),
         );
         request.codex = self.shared.codex_access(
             agent,
@@ -1934,8 +1963,10 @@ impl<L: AgentLauncher> Core<L> {
             request.room_key =
                 self.shared
                     .room_key(agent, &request.session_id, &request.cwd, confined);
-            request.computer_key = self.shared.computer_key(agent, &request.session_id);
-            request.browser_key = self.shared.browser_key(agent, &request.session_id);
+            if reaches_out {
+                request.computer_key = self.shared.computer_key(agent, &request.session_id);
+                request.browser_key = self.shared.browser_key(agent, &request.session_id);
+            }
             request.suggest_skills = self.shared.suggests_skills(agent);
         }
         request.starts_threads &=
@@ -1951,7 +1982,9 @@ impl<L: AgentLauncher> Core<L> {
                 self.shared
                     .vault_key(agent, &request.session_id, definition_id.as_deref());
             // Before the agent runs: its CLI asks for them as it starts.
-            request.tool_servers = self.shared.mcp.give_to(&request.session_id, agent);
+            if reaches_out {
+                request.tool_servers = self.shared.mcp.give_to(&request.session_id, agent);
+            }
         }
         let launched = self.launcher.launch(&request).await;
         let process = launched.map_err(|state| {
@@ -1966,6 +1999,10 @@ impl<L: AgentLauncher> Core<L> {
         // On record before the agent hears anything: a continued session
         // reads its choices back from here. A branch has them already.
         let is_new = request.resume.is_none() && record.is_empty();
+        if request.contained.is_some() && !is_contained(&record) {
+            self.recorder
+                .record(&request.session_id, &EventKind::InContainer)?;
+        }
         if is_new {
             self.record_choices(&request, definition_id.as_deref())?;
         }
@@ -1989,6 +2026,7 @@ impl<L: AgentLauncher> Core<L> {
             resume: request.resume,
             fork: request.fork,
             confined,
+            contained: request.contained.is_some(),
             codex: request.codex,
             note: request.note,
             spoken: request.spoken.clone(),
@@ -2210,6 +2248,7 @@ impl<L: AgentLauncher> Core<L> {
                 effort: chosen_effort(&events),
                 instructions: None,
                 codex: CodexAccess::default(),
+                contained: None,
                 local: None,
                 plugin: None,
                 vault: None,
@@ -2255,6 +2294,7 @@ impl<L: AgentLauncher> Core<L> {
             effort,
             instructions: None,
             codex: CodexAccess::default(),
+            contained: None,
             local: None,
             plugin: None,
             vault: None,
@@ -2553,6 +2593,7 @@ impl<L: AgentLauncher> Core<L> {
             effort: None,
             instructions: None,
             codex: CodexAccess::default(),
+            contained: None,
             local: None,
             plugin: None,
             vault: None,
@@ -2633,6 +2674,7 @@ impl<L: AgentLauncher> Core<L> {
             effort: None,
             instructions: None,
             codex: CodexAccess::default(),
+            contained: None,
             local: None,
             plugin: None,
             vault: None,
@@ -3136,6 +3178,30 @@ impl<L: AgentLauncher> Core<L> {
 }
 
 impl Shared {
+    /// Whether a new session of `agent` begins in a container. A model of
+    /// this computer only writes text.
+    fn begins_contained(&self, agent: AgentKind) -> bool {
+        agent != AgentKind::Local && self.containers.is_on()
+    }
+
+    fn contain(&self, agent: AgentKind) -> Result<Contained, CoreError> {
+        let contained = self.containers.contain(agent);
+        contained
+            .map_err(|problem| CoreError::AgentNotReady(AgentState::ContainerNotReady { problem }))
+    }
+
+    /// The container for a session that works for the one of `record`, where
+    /// that is in one.
+    fn contained_like(
+        &self,
+        agent: AgentKind,
+        record: &[Event],
+    ) -> Result<Option<Contained>, CoreError> {
+        is_contained(record)
+            .then(|| self.contain(agent))
+            .transpose()
+    }
+
     /// What holds of the permission settings now.
     fn settings(&self) -> PermissionSettings {
         lock(&self.settings).within(&self.limits)

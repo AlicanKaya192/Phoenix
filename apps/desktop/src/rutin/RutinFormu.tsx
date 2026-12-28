@@ -116,6 +116,8 @@ interface RutinFormuProps {
   ajanlar: readonly AgentKind[];
   /** Those there are to choose from without one. */
   sinirsizAjanlar: readonly AgentKind[];
+  /** Every run begins in a container. */
+  kapsayicida?: boolean;
   /** `null` when the core cannot read the schedule. */
   sonrakiler: (zaman: RoutineSchedule) => Promise<number[] | null>;
   /** Resolves to why it was not kept, or `null` once it was. */
@@ -136,6 +138,7 @@ export function RutinFormu({
   tarifler,
   ajanlar,
   sinirsizAjanlar,
+  kapsayicida = false,
   sonrakiler,
   onKaydet,
   onVazgec,
@@ -497,10 +500,12 @@ export function RutinFormu({
             onDegistir={(ayri) => degistir({ in_project: !ayri })}
           />
         </Satir>
-        <div className="rtn-uyari">
-          <Simge ad="alert" boyut={15} />
-          <span>{m.yalitimsizAciklama}</span>
-        </div>
+        {!kapsayicida && (
+          <div className="rtn-uyari">
+            <Simge ad="alert" boyut={15} />
+            <span>{m.yalitimsizAciklama}</span>
+          </div>
+        )}
       </Grup>
 
       {sorun && (

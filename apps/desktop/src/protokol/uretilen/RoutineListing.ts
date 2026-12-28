@@ -24,4 +24,8 @@ agents_without_limit: Array<AgentKind>,
 /**
  * The policy file lets routines run.
  */
-allowed: boolean, };
+allowed: boolean, 
+/**
+ * Each run begins in a container, as every new session does.
+ */
+contained: boolean, };

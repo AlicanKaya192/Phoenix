@@ -162,6 +162,8 @@ impl<L: AgentLauncher> Core<L> {
             effort: chosen_effort(&record),
             instructions: None,
             codex: CodexAccess::default(),
+            // What an agent in a container starts gets no further than it.
+            contained: self.shared.contained_like(agent, &record)?,
             local: None,
             plugin: None,
             vault: None,

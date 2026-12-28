@@ -3,9 +3,9 @@
 
 use crate::{ask_core, call_core, hook, mcp, server};
 use phoenix_protocol::{
-    BROWSER_KEY_VARIABLE, COMPUTER_KEY_VARIABLE, MEMORY_KEY_VARIABLE, PLAN_KEY_VARIABLE,
-    ROOM_KEY_VARIABLE, SESSION_VARIABLE, SPOKEN_VARIABLE, SUGGEST_SKILLS_VARIABLE,
-    THREADS_VARIABLE, VAULT_KEY_VARIABLE, VAULT_WRITE_VARIABLE,
+    BROWSER_KEY_VARIABLE, COMPUTER_KEY_VARIABLE, CONTAINED_VARIABLE, MEMORY_KEY_VARIABLE,
+    PLAN_KEY_VARIABLE, ROOM_KEY_VARIABLE, SESSION_VARIABLE, SPOKEN_VARIABLE,
+    SUGGEST_SKILLS_VARIABLE, THREADS_VARIABLE, VAULT_KEY_VARIABLE, VAULT_WRITE_VARIABLE,
 };
 use std::io::{self, BufRead, Read, Write};
 use std::panic;
@@ -84,6 +84,7 @@ fn serve_mcp() -> io::Result<()> {
         suggests_skills: std::env::var_os(SUGGEST_SKILLS_VARIABLE).is_some(),
         is_spoken: std::env::var_os(SPOKEN_VARIABLE).is_some(),
         starts_threads: std::env::var_os(THREADS_VARIABLE).is_some(),
+        is_contained: std::env::var_os(CONTAINED_VARIABLE).is_some(),
     };
     let mut output = io::stdout().lock();
     for line in io::stdin().lock().lines() {

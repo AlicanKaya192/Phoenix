@@ -38,6 +38,7 @@ test = false
 phoenix-adapter-acp = { path = "../../crates/phoenix-adapter-acp" }
 phoenix-adapter-claude = { path = "../../crates/phoenix-adapter-claude" }
 phoenix-adapter-gemini = { path = "../../crates/phoenix-adapter-gemini" }
+phoenix-box = { path = "../../crates/phoenix-box" }
 phoenix-broker = { path = "../../crates/phoenix-broker" }
 phoenix-core = { path = "../../crates/phoenix-core" }
 phoenix-platform = { path = "../../crates/phoenix-platform" }

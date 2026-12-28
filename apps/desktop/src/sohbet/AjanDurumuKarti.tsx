@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { birlestir } from "../dil/dil";
+import { useKapsayiciMetinleri } from "../kapsayici/metinler";
 import { AJAN_ADLARI, type AjanTuru, KURULUM_SAYFASI } from "../ortak/ajanlar";
 import { IkincilDugme } from "../ortak/Dugme";
 import { Simge, type SimgeAdi } from "../ortak/Simge";
@@ -58,6 +59,7 @@ export function AjanDurumuKarti({
 }: AjanDurumuKartiProps) {
   const m = useSohbetMetinleri();
   const politika = usePolitikaMetinleri();
+  const kapsayici = useKapsayiciMetinleri();
   const { ad, urun, komut } = AJAN_ADLARI[ajan];
   const { kurulum, guncelleme } = KURULUM_SAYFASI[ajan];
 
@@ -67,6 +69,15 @@ export function AjanDurumuKarti({
         <Kart cesit="hata" simge="lock" baslik={politika.ajanBaslik(urun)}>
           <div className="x4a-act">
             <span>{politika.ajanAciklama}</span>
+          </div>
+        </Kart>
+      );
+    case "container_not_ready":
+      return (
+        <Kart cesit="hata" simge="shield" baslik={kapsayici.baslamadi}>
+          <div className="x4a-act">
+            <span>{kapsayici.engel[durum.problem]}</span>
+            <IkincilDugme onClick={onYeniden}>{m.yenidenDene}</IkincilDugme>
           </div>
         </Kart>
       );

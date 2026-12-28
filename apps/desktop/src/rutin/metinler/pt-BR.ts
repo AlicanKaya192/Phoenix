@@ -9,7 +9,7 @@ export const ptBR: RutinMetinleri = {
   geri: "Voltar à lista",
   yalitimsiz: "Sem isolamento",
   yalitimsizAciklama:
-    "Ainda não há suporte a contêineres. Uma tarefa executa um programa que pode acessar os arquivos do seu computador e a rede.",
+    "Uma tarefa executa um programa que pode acessar os arquivos do seu computador e a rede. Para executar tarefas em contêiner, ative-o em Configurações → Segurança e permissões.",
   bekleyen: (sayi) => `${adet(sayi, "tarefa espera", "tarefas esperam")} por você`,
   okunuyor: "Lendo as tarefas…",
   okunamadi: "Não foi possível ler as tarefas.",

@@ -48,6 +48,8 @@ export interface Kabuk extends PencereKabugu {
    * window closes, or at once where the system does not tell.
    */
   girisTerminaliAc(ajan: AjanTuru): Promise<void>;
+  /** Opens the sign-in of the CLI in a container of Phoenix's; absent in a tab of the browser. */
+  kapsayicidaGirisAc?(ajan: AjanTuru, kapsayici: string): Promise<void>;
   /** Whether Phoenix starts when the user signs in to the computer; absent where a page cannot say. */
   acilistaBaslat?(): Promise<boolean>;
   acilistaBaslatAyarla?(acik: boolean): Promise<void>;

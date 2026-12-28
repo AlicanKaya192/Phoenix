@@ -258,6 +258,14 @@ async fn open_sign_in_terminal(agent: sign_in::Agent) -> Result<(), String> {
         .map_err(|error| error.to_string())?
 }
 
+/// The same for a CLI in a container of Phoenix's.
+#[tauri::command]
+async fn open_container_sign_in(agent: sign_in::Agent, container: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || sign_in::open_in(agent, &container))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
 #[tauri::command]
 fn autostart_enabled(app: AppHandle) -> Result<bool, String> {
     app.autolaunch()
@@ -421,6 +429,7 @@ fn main() {
             prepare_web_page,
             open_web_page,
             open_sign_in_terminal,
+            open_container_sign_in,
             folder_places,
             open_folder,
             open_file,

@@ -1072,6 +1072,13 @@ impl<L: AgentLauncher> CoreService<L> {
                 .await
                 .map(|reply| ResponseBody::Mcp { reply })
                 .map_err(|failure| core_error(failure.into())),
+            Request::Container { request } => self
+                .core
+                .containers()
+                .answer(request)
+                .await
+                .map(|reply| ResponseBody::Container { reply })
+                .map_err(|failure| core_error(failure.into())),
             Request::LocalApi { request } => match &self.api {
                 Some(api) => api
                     .on_request(request)

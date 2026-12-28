@@ -13,6 +13,7 @@ mod board;
 mod bridge;
 mod browser;
 mod computer;
+mod container;
 mod context;
 mod document;
 mod effort;
@@ -72,6 +73,10 @@ pub use browser::{
 pub use computer::{
     COMPUTER_TOLD, ComputerAction, ComputerButton, ComputerUse, LONGEST_POINTED, LONGEST_TYPED,
     MOST_DRAGGED, USE_COMPUTER_TOOL, use_computer_description, use_computer_schema,
+};
+pub use container::{
+    ContainedAgent, ContainerEngine, ContainerImage, ContainerProblem, ContainerRefusal,
+    ContainerReply, ContainerRequest, ContainerSignIn, ContainerState, MOST_CONTAINER_HOSTS,
 };
 pub use context::{ContextBreakdown, ContextItem, ContextLists, ContextPart, ContextPartKind};
 pub use document::{
@@ -257,6 +262,10 @@ pub const BROWSER_KEY_VARIABLE: &str = "PHOENIX_BROWSER_KEY";
 pub const SPOKEN_VARIABLE: &str = "PHOENIX_SPOKEN";
 /// Set while the agent may start threads.
 pub const THREADS_VARIABLE: &str = "PHOENIX_THREADS";
+
+/// Set where the agent runs in a container: a command with the user's secrets
+/// would run outside of it.
+pub const CONTAINED_VARIABLE: &str = "PHOENIX_CONTAINED";
 
 /// Set while nobody watches the session: an answer may take hours.
 pub const UNWATCHED_VARIABLE: &str = "PHOENIX_UNWATCHED";

@@ -90,6 +90,7 @@ export function CanliRutinler({
     return (
       <RutinSayfasi
         baslik={yazilan.kimlik === null ? m.form.yeniBaslik : m.form.duzenleBaslik}
+        kapsayicida={liste?.contained}
         bas={bas}
         onKapat={onKapat}
       >
@@ -103,6 +104,7 @@ export function CanliRutinler({
           tarifler={tarifler.liste?.recipes ?? []}
           ajanlar={liste?.agents ?? []}
           sinirsizAjanlar={liste?.agents_without_limit ?? []}
+          kapsayicida={liste?.contained}
           sonrakiler={sonrakiler}
           onKaydet={async (draft) => {
             const { kimlik } = yazilan;
@@ -170,6 +172,7 @@ export function CanliRutinler({
   return (
     <RutinSayfasi
       baslik={m.baslik}
+      kapsayicida={liste?.contained}
       bas={bas}
       sekmeler={sekmeler}
       onYeni={
