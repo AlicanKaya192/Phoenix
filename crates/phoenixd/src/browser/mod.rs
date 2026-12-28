@@ -9,9 +9,10 @@ use crate::service::{CoreService, core_error};
 use page::Page;
 use phoenix_core::{AgentLauncher, BrowserFault, BrowserPage, Browsers, LoginFault, MayVisit};
 use phoenix_protocol::{
-    BrowserReply, BrowserRequest, LoginReply, LoginRequest, ResponseBody, RpcError,
+    BrowserReply, BrowserRequest, BrowserView, LoginReply, LoginRequest, ResponseBody, RpcError,
 };
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::thread;
 use tokio::runtime::Handle;
 
@@ -138,6 +139,17 @@ impl<L: AgentLauncher> CoreService<L> {
             BrowserRequest::Close { session_id } => {
                 browsers.close(&session_id);
                 Ok(())
+            }
+            BrowserRequest::Watch { session_id } => {
+                let core = Arc::clone(&self.core);
+                // Drawing the page takes as long as it takes.
+                let looked = move || core.browsers().watched(&session_id);
+                let view = tokio::task::spawn_blocking(looked).await;
+                return Ok(ResponseBody::Browser {
+                    reply: BrowserReply::View {
+                        view: view.unwrap_or(BrowserView::Busy),
+                    },
+                });
             }
         };
         let reply = match done {

@@ -21,6 +21,8 @@ interface YonlendirmeGruplariProps {
   onAcik?: (acik: boolean) => void;
   /** Whether a word of a rule is found with a Turkish ending as well. */
   onEklerle?: (eklerle: boolean) => void;
+  /** Whether the user is asked before a dearer model. */
+  onSorulsun?: (sorulsun: boolean) => void;
   onEkle?: () => void;
   onDuzenle?: (kural: RoutingRule) => void;
   onTasi?: (kural: RoutingRule, yon: -1 | 1) => void;
@@ -43,6 +45,7 @@ export function YonlendirmeGruplari({
   bilinenler,
   onAcik,
   onEklerle,
+  onSorulsun,
   onEkle,
   onDuzenle,
   onTasi,
@@ -114,8 +117,17 @@ export function YonlendirmeGruplari({
         />
       </Grup>
       <Grup baslik={m.yukseltme}>
-        <Satir ad={m.sor} aciklama={m.sorAciklama}>
-          <span className="pill">{a.herZamanAcik}</span>
+        <Satir
+          ad={m.sor}
+          aciklama={m.sorAciklama}
+          isaret={ayar.goes_up_unasked && <GevsetildiIsareti />}
+        >
+          <Anahtar
+            acik={!ayar.goes_up_unasked}
+            etiket={m.sor}
+            bekliyor={bekliyor}
+            onDegistir={onSorulsun}
+          />
         </Satir>
       </Grup>
       {soruyor && (

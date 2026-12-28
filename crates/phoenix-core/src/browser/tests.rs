@@ -438,6 +438,27 @@ fn browser_that_ended_by_itself_is_started_anew() {
 }
 
 #[test]
+fn user_who_looks_on_sees_the_page_and_holds_up_no_step() {
+    let bench = bench("izle");
+    assert_eq!(bench.browsers.watched(CHAT), BrowserView::Closed);
+    assert!(bench.opens("https://ornek.example/a").done);
+
+    let shown = BrowserView::Shown {
+        site: Some("ornek.example".to_owned()),
+        png: "cG5n".to_owned(),
+    };
+    assert_eq!(bench.browsers.watched(CHAT), shown);
+    assert_eq!(bench.browsers.watched("s-2"), BrowserView::Closed);
+    {
+        let hold = bench.browsers.hold(CHAT).expect("it is open");
+        let _step = lock(&hold.page);
+        assert_eq!(bench.browsers.watched(CHAT), BrowserView::Busy);
+    }
+    bench.does(json!({ "action": "close" }));
+    assert_eq!(bench.browsers.watched(CHAT), BrowserView::Closed);
+}
+
+#[test]
 fn it_is_off_at_first_and_turning_it_off_ends_every_one() {
     let mut browsers = AgentBrowsers::new(recorder("kapali"), Arc::default());
     let refusal = |done: Result<(), BrowserFault>| match done.expect_err("it is refused") {

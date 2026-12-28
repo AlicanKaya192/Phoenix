@@ -152,6 +152,14 @@
   border-top: 1px solid var(--line);
 }
 
+/* What it does, and under it how far it is. */
+.oda .acell-is {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
 .oda .x4c-stuck {
   margin: 0 -16px;
   padding: 0 16px;

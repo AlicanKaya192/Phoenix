@@ -461,6 +461,8 @@ fn main() {
             preview::reload_preview,
             preview::close_preview,
             preview::pick_in_preview,
+            preview::mark_preview,
+            preview::picture_preview,
             notices::show_notice,
             notices::hear_notices,
             terminal::open_terminal,

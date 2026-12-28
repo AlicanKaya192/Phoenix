@@ -8,6 +8,8 @@ interface CanliTasimaProps {
   /** The session whose chat moves; it stays as it is. */
   oturum: string;
   hedef: AjanTuru;
+  /** The chat has no project, so its agent is kept in a folder as far as it can be. */
+  projesiz?: boolean;
   onTasindi: (yeniOturum: string) => void;
   onKapat: () => void;
 }
@@ -16,7 +18,14 @@ interface CanliTasimaProps {
  * The move dialog connected to the core. The core makes the text and names
  * it; only the name of the text on the screen goes back with the user's yes.
  */
-export function CanliTasima({ cekirdek, oturum, hedef, onTasindi, onKapat }: CanliTasimaProps) {
+export function CanliTasima({
+  cekirdek,
+  oturum,
+  hedef,
+  projesiz = false,
+  onTasindi,
+  onKapat,
+}: CanliTasimaProps) {
   const [durum, setDurum] = useState<OnizlemeDurumu>({ tur: "hazirlaniyor" });
   const [sorun, setSorun] = useState<TasimaSorunu | null>(null);
   const [suruyor, setSuruyor] = useState(false);
@@ -71,6 +80,7 @@ export function CanliTasima({ cekirdek, oturum, hedef, onTasindi, onKapat }: Can
   return (
     <TasimaPenceresi
       hedef={hedef}
+      projesiz={projesiz}
       durum={durum}
       sorun={sorun}
       suruyor={suruyor}

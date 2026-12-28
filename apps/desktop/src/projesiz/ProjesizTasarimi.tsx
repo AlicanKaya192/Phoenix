@@ -151,7 +151,7 @@ export function ProjesizTasarimi({ calisma = false }: { calisma?: boolean }) {
         ) : (
           <SohbetAcilisi
             klasor={{ durum: "hazir", yol: YOL }}
-            ajanOlmaz={null}
+            ajan="claude"
             onYenidenDene={hicbirSey}
           />
         )}

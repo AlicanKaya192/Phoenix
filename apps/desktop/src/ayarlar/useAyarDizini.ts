@@ -100,6 +100,7 @@ export function useAyarDizini(sayfalar: readonly CanliSayfa[]): AyarYeri[] {
         [kayit.ayar, kayit.ayarAciklama],
         [m.worktree, m.worktreeAciklama],
         [tasima.ayar, tasima.ayarAciklama],
+        [tarayici.izle.ayar, tarayici.izle.ayarAciklama],
       ],
     ],
     ajanlar: [],

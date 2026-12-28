@@ -4,6 +4,7 @@ import { AjanLogosu } from "../ortak/AjanLogosu";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { SimgeDugmesi } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
+import { type Arac, CizimCubugu } from "./CizimCubugu";
 import { useOnizlemeMetinleri } from "./metinler";
 import { ogeYazisi, type SecilenOge } from "./oge";
 import "./onizleme.css";
@@ -18,6 +19,12 @@ export interface OnizlemeProps {
   sorun: string | null;
   tasarim: boolean;
   onTasarim: (acik: boolean) => void;
+  arac?: Arac;
+  onArac?: (arac: Arac) => void;
+  /** The page's picture goes along, with what the user drew on it. */
+  cizili?: boolean;
+  onGeriAl?: () => void;
+  onTemizle?: () => void;
   secilen: SecilenOge | null;
   istek: string;
   onIstek: (istek: string) => void;
@@ -36,6 +43,7 @@ export interface OnizlemeProps {
 /** The preview beside the chat (v5b.py `onizleme`). */
 export function Onizleme(ozellikler: OnizlemeProps) {
   const { adres, onAdres, onGit, sayfa, sorun, tasarim, onTasarim, secilen, alan } = ozellikler;
+  const { arac = "sec", cizili = false, ajan } = ozellikler;
   const m = useOnizlemeMetinleri();
   const { stil, kenar } = usePanelGenisligi("onizleme");
   return (
@@ -99,16 +107,17 @@ export function Onizleme(ozellikler: OnizlemeProps) {
             </div>
           ))}
       </div>
-      {secilen ? (
-        <Secim {...ozellikler} secilen={secilen} />
-      ) : (
-        tasarim && (
-          <p className="onz-ipucu" role="status">
-            <Simge ad="imlec" boyut={14} />
-            {m.sec}
-          </p>
-        )
+      {tasarim && (
+        <CizimCubugu
+          arac={arac}
+          onArac={(yeni) => ozellikler.onArac?.(yeni)}
+          resimsiz={ajan === "local"}
+          cizili={cizili}
+          onGeriAl={() => ozellikler.onGeriAl?.()}
+          onTemizle={() => ozellikler.onTemizle?.()}
+        />
       )}
+      {(secilen || cizili) && <Secim {...ozellikler} />}
       <div className="onz-alt">
         <Simge ad="lock" boyut={13} />
         <span>{m.ayri}</span>
@@ -119,12 +128,13 @@ export function Onizleme(ozellikler: OnizlemeProps) {
 
 function Secim({
   secilen,
+  cizili = false,
   istek,
   onIstek,
   ajan,
   gonderiliyor = false,
   onGonder,
-}: OnizlemeProps & { secilen: SecilenOge }) {
+}: OnizlemeProps) {
   const m = useOnizlemeMetinleri();
   return (
     <form
@@ -134,11 +144,15 @@ function Secim({
         onGonder();
       }}
     >
-      <span className="flbl">{m.secilen}</span>
-      <div className="onz-veri">
-        <span className="onz-veri-ad">{m.disMetin}</span>
-        <span className="mono">{ogeYazisi(secilen)}</span>
-      </div>
+      {secilen && (
+        <>
+          <span className="flbl">{m.secilen}</span>
+          <div className="onz-veri">
+            <span className="onz-veri-ad">{m.disMetin}</span>
+            <span className="mono">{ogeYazisi(secilen)}</span>
+          </div>
+        </>
+      )}
       <textarea
         className="inp"
         value={istek}
@@ -148,7 +162,7 @@ function Secim({
         onChange={(olay) => onIstek(olay.target.value)}
       />
       <div className="onz-gonder">
-        <span className="help">{ajan ? m.nasilGider : m.sohbetYok}</span>
+        <span className="help">{!ajan ? m.sohbetYok : cizili ? m.resimleGider : m.nasilGider}</span>
         <button
           type="submit"
           className="btn2 pri"

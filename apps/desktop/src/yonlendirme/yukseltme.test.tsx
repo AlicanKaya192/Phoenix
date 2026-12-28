@@ -93,6 +93,7 @@ class SahteCekirdek implements Cekirdek {
             rules: [],
             fallback: { tier: "medium", agent: "claude", model: null },
             whole_words: false,
+            goes_up_unasked: false,
           },
         };
       case "start_session":

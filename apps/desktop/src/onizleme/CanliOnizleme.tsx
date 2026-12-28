@@ -3,10 +3,11 @@ import { McpPencere, Risk } from "../mcp/McpPencere";
 import type { AjanTuru } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
 import { PolitikaBaglami } from "../politika/kilitler";
+import type { Arac } from "./CizimCubugu";
 import type { OnizlemeHaberi, OnizlemeKabugu, OnizlemeYeri } from "./kabuk";
 import { useOnizlemeMetinleri } from "./metinler";
 import { Onizleme } from "./Onizleme";
-import { ogeliMesaj, type SecilenOge } from "./oge";
+import { ciziliMesaj, ogeliMesaj, type SecilenOge } from "./oge";
 import { useYer, yeriOlc } from "./useYer";
 
 /** Where the page is made before its room was measured. */
@@ -17,8 +18,8 @@ interface CanliOnizlemeProps {
   /** The link the user came by; opened at once. */
   ilkAdres?: string;
   ajan: AjanTuru | null;
-  /** Rejects when the message did not reach the core. */
-  onMesaj: (mesaj: string) => Promise<void>;
+  /** `goruntu` is a PNG as base64. Rejects when the message did not reach the core. */
+  onMesaj: (mesaj: string, goruntu: string | null) => Promise<void>;
   onKapat: () => void;
 }
 
@@ -33,6 +34,9 @@ export function CanliOnizleme({ kabuk, ilkAdres, ajan, onMesaj, onKapat }: Canli
   const [sorulan, setSorulan] = useState<{ adres: string; site: string } | null>(null);
   const [sorun, setSorun] = useState<string | null>(null);
   const [tasarim, setTasarim] = useState(false);
+  const [arac, setArac] = useState<Arac>("sec");
+  /** Something may be drawn on the page. */
+  const [cizili, setCizili] = useState(false);
   const [secilen, setSecilen] = useState<SecilenOge | null>(null);
   const [istek, setIstek] = useState("");
   const [gonderiliyor, setGonderiliyor] = useState(false);
@@ -67,6 +71,11 @@ export function CanliOnizleme({ kabuk, ilkAdres, ajan, onMesaj, onKapat }: Canli
         setSorulan(null);
         setSorun(null);
         setSecilen(null);
+        // The page before took what was drawn on it along.
+        setCizili(tasarim && arac !== "sec");
+        if (tasarim && arac !== "sec") {
+          kabuk.isaretle({ do: "draw", tool: arac }).catch(olmadi);
+        }
         break;
       case "asked":
         setSorulan({ adres: gelen.address, site: gelen.site });
@@ -91,10 +100,32 @@ export function CanliOnizleme({ kabuk, ilkAdres, ajan, onMesaj, onKapat }: Canli
   };
   const tasarimaGec = (acik: boolean) => {
     setTasarim(acik);
+    setArac("sec");
     if (!acik) {
       setSecilen(null);
+      setCizili(false);
+      kabuk.isaretle({ do: "clear" }).catch(olmadi);
     }
     kabuk.ogeSec(acik).catch(olmadi);
+  };
+  const aracSec = (yeni: Arac) => {
+    setArac(yeni);
+    setSorun(null);
+    kabuk.ogeSec(yeni === "sec").catch(olmadi);
+    if (yeni === "sec") {
+      kabuk.isaretle({ do: "rest" }).catch(olmadi);
+      return;
+    }
+    setCizili(true);
+    kabuk.isaretle({ do: "draw", tool: yeni }).catch(olmadi);
+  };
+  const temizle = () => {
+    kabuk.isaretle({ do: "clear" }).catch(olmadi);
+    if (arac === "sec") {
+      setCizili(false);
+    } else {
+      kabuk.isaretle({ do: "draw", tool: arac }).catch(olmadi);
+    }
   };
   const yanitla = (izin: boolean) => {
     if (sorulan) {
@@ -103,12 +134,21 @@ export function CanliOnizleme({ kabuk, ilkAdres, ajan, onMesaj, onKapat }: Canli
     }
   };
   const gonder = async () => {
-    if (!secilen || !sayfa) {
+    if (!sayfa || !(secilen || cizili)) {
       return;
     }
     setGonderiliyor(true);
+    setSorun(null);
     try {
-      await onMesaj(ogeliMesaj(istek, secilen, sayfa.adres));
+      const goruntu = cizili ? await kabuk.goruntu() : null;
+      if (cizili && goruntu === null) {
+        setSorun(m.goruntuYok);
+        return;
+      }
+      const mesaj = secilen
+        ? ogeliMesaj(istek, secilen, sayfa.adres, cizili)
+        : ciziliMesaj(istek, sayfa.adres);
+      await onMesaj(mesaj, goruntu);
       setIstek("");
       tasarimaGec(false);
     } catch {
@@ -142,6 +182,11 @@ export function CanliOnizleme({ kabuk, ilkAdres, ajan, onMesaj, onKapat }: Canli
         sorun={sorun}
         tasarim={tasarim}
         onTasarim={tasarimaGec}
+        arac={arac}
+        onArac={aracSec}
+        cizili={cizili}
+        onGeriAl={() => kabuk.isaretle({ do: "undo" }).catch(olmadi)}
+        onTemizle={temizle}
         secilen={secilen}
         istek={istek}
         onIstek={setIstek}

@@ -126,6 +126,7 @@ class SahteCekirdek implements AyarlarCekirdegi {
             rules: [],
             fallback: { tier: "medium", agent: "claude", model: null },
             whole_words: false,
+            goes_up_unasked: false,
           },
         };
       case "get_agent_limits":
@@ -339,11 +340,12 @@ describe("Ayarlar: general", () => {
 
     expect(screen.getByRole("heading", { name: "Genel" })).toBeTruthy();
     await waitFor(() => expect(anahtar().getAttribute("aria-checked")).toBe("false"));
-    // Starting with the computer, worktrees and moving chats; all off.
+    // Starting with the computer, worktrees and moving chats; all off. The agent's page comes up.
     expect(screen.getAllByRole("switch").map((acma) => acma.getAttribute("aria-checked"))).toEqual([
       "false",
       "false",
       "false",
+      "true",
     ]);
     expect(kabuk.acilistaBaslatAyarla).not.toHaveBeenCalled();
   });

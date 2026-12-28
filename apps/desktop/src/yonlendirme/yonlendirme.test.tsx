@@ -34,6 +34,7 @@ const AYAR: RoutingSettings = {
   rules: [kural("belge"), kural("test"), kural("plan", "opus")],
   fallback: { tier: "medium", agent: "claude", model: null },
   whole_words: false,
+  goes_up_unasked: false,
 };
 
 /** Holds the rules as the core does, and lists two models for Claude. */
@@ -145,11 +146,21 @@ describe("the switch", () => {
 
 it("words are found with their endings until the user wants only whole ones", async () => {
   await ac();
-  const eklerle = () => screen.getByRole("switch", { name: "Kelimeleri Türkçe ekleriyle de bul" });
+  const eklerle = () => screen.getByRole("switch", { name: "Kelimeleri ekleriyle de bul" });
   expect(eklerle().getAttribute("aria-checked")).toBe("true");
   await userEvent.click(eklerle());
   await waitFor(() => expect(eklerle().getAttribute("aria-checked")).toBe("false"));
   expect(cekirdek.ayar).toEqual({ ...AYAR, whole_words: true });
+});
+
+it("a dearer model is asked about until the user wants no question", async () => {
+  await ac();
+  const sor = () => screen.getByRole("switch", { name: "Daha pahalı modele geçmeden sor" });
+  expect(sor().getAttribute("aria-checked")).toBe("true");
+  await userEvent.click(sor());
+  await waitFor(() => expect(sor().getAttribute("aria-checked")).toBe("false"));
+  expect(cekirdek.ayar).toEqual({ ...AYAR, goes_up_unasked: true });
+  expect(screen.getByText("Gevşetildi")).toBeTruthy();
 });
 
 describe("the rules", () => {

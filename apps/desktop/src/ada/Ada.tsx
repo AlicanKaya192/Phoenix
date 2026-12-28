@@ -2,7 +2,10 @@ import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { useAdaSorMetinleri } from "../adaSor/metinler";
 import type { BilgisayarAdimi } from "../bilgisayar/adim";
 import { useBilgisayarMetinleri } from "../bilgisayar/metinler";
+import { useOranSozleri } from "../ilerleme/IlerlemeCubugu";
+import type { Oran } from "../ilerleme/oran";
 import { ajanAdi } from "../oda/parcalar";
+import { Halka } from "../ortak/Halka";
 import { Logo } from "../ortak/Logo";
 import { Simge } from "../ortak/Simge";
 import { komutMu } from "../sohbet/arac";
@@ -135,6 +138,20 @@ export function Karakter({ hal, boyut }: { hal: KarakterHali; boyut: number }) {
   );
 }
 
+/** The character in a ring that fills as the agent goes on, with the number under it. */
+function IlerleyenKarakter({ hal, oran }: { hal: KarakterHali; oran: Oran }) {
+  const { sayi, yazi, oznitelikler } = useOranSozleri(oran);
+  return (
+    <span className="ada-ilerleme" {...oznitelikler}>
+      <span className="ada-halka">
+        <Halka yuzde={sayi} boyut={30} kalinlik={2.4} iz="var(--ada-cizgi)" />
+        <Karakter hal={hal} boyut={18} />
+      </span>
+      <span className="mono">{yazi}</span>
+    </span>
+  );
+}
+
 /** Long enough to see that code is written, and too short to have to understand it. */
 const KOD_MS = 1_500;
 
@@ -155,10 +172,15 @@ function useYazilanKod(son: AdaAdimi | undefined): string | null {
 export function Ozet({ icerik, karakter, simdiMs, acik }: AdaProps) {
   const m = useAdaMetinleri();
   const { baslik, alt } = yazilar(m, icerik);
+  const oran = "adim" in icerik ? icerik.adim?.oran : null;
   const kod = useYazilanKod("adimlar" in icerik ? icerik.adimlar.at(-1) : undefined);
   return (
     <div className="ada-bas">
-      <Karakter hal={karakter} boyut={30} />
+      {oran ? (
+        <IlerleyenKarakter hal={karakter} oran={oran} />
+      ) : (
+        <Karakter hal={karakter} boyut={30} />
+      )}
       {(icerik.tur !== "bosta" || acik) && (
         <div className="ada-yazi" role="status">
           <b>{baslik}</b>

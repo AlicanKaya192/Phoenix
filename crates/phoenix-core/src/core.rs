@@ -84,7 +84,9 @@ use phoenix_permission::{
     UNWATCHED_ANSWER_TIMEOUT, Unanswered, VaultAccess, Verdict, WEB_SEARCH_TOOL, can_confine,
     can_enforce, is_inside, memory_tool_name, vault_tool, vault_tool_name,
 };
-use phoenix_platform::{make_scratch_folder, names_scratch_folder, scratch_folder_of};
+use phoenix_platform::{
+    make_scratch_folder, names_scratch_folder, restore_scratch_folder, scratch_folder_of,
+};
 use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentQuota, AgentReport,
     AgentRole, AgentStanding, AgentState, AskedModel, AskedQuestion, BranchSummary, CodexAccess,
@@ -1343,6 +1345,10 @@ impl<L: AgentLauncher> Core<L> {
         self.shared.pictures.take(&self.shared.computers, window)
     }
 
+    pub fn keep_picture(&self, name: &str, png: String) -> Option<TakenPicture> {
+        self.shared.pictures.keep(name, png)
+    }
+
     pub fn forget_picture(&self, id: &str) {
         self.shared.pictures.forget(&[id.to_owned()]);
     }
@@ -1681,7 +1687,8 @@ impl<L: AgentLauncher> Core<L> {
             .shared
             .starting_policy(settings, agent, definition_id, folder);
         // No session is meant, so no plan holds it back.
-        let codex = self.shared.codex_access(agent, "", definition_id);
+        let confined = names_scratch_folder(folder);
+        let codex = self.shared.codex_access(agent, "", definition_id, confined);
         start_access(&policy, agent, codex)
     }
 
@@ -1872,6 +1879,8 @@ impl<L: AgentLauncher> Core<L> {
             return Err(CoreError::PermissionNotEnforceable);
         }
         if let Some(folder) = scratch {
+            // A chat lasts longer than what the system keeps for a while.
+            restore_scratch_folder(&folder).map_err(CoreError::NoScratchFolder)?;
             request.cwd = folder;
         }
         // There the agent would reach the notes without naming their folder.
@@ -1903,9 +1912,12 @@ impl<L: AgentLauncher> Core<L> {
             request.spoken.as_ref(),
             self.shared.computer_is_off(agent),
         );
-        request.codex =
-            self.shared
-                .codex_access(agent, &request.session_id, definition_id.as_deref());
+        request.codex = self.shared.codex_access(
+            agent,
+            &request.session_id,
+            definition_id.as_deref(),
+            confined,
+        );
         // Not even made for one that nobody watches: what the helper's token
         // opens needs no question.
         if is_watched {
@@ -3345,21 +3357,26 @@ impl Shared {
 
     /// How far `agent` may go unasked when it runs as `definition_id`. One
     /// that is denied something is held to it only while it asks.
-    /// So is one the user wants a plan from.
+    /// So is one the user wants a plan from, and one kept in a scratch folder,
+    /// out of which its own sandbox lets it write nothing either.
     pub(crate) fn codex_access(
         &self,
         agent: AgentKind,
         session_id: &str,
         definition_id: Option<&str>,
+        confined: bool,
     ) -> CodexAccess {
         if agent != AgentKind::Codex {
             return CodexAccess::default();
         }
-        let chosen = self.settings().codex;
+        let mut chosen = self.settings().codex;
+        if confined {
+            chosen.write_scope = chosen.write_scope.min(CodexWriteScope::ProjectFolder);
+        }
         // Of a turn another agent asked for it shows every step.
         let is_free = self.permissions_of(definition_id) == AgentPermissions::ALL
             && self.turn_limit(session_id).is_none();
-        if is_free && !self.plans.is_on(session_id) {
+        if is_free && !confined && !self.plans.is_on(session_id) {
             return chosen;
         }
         CodexAccess {

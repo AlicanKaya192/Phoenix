@@ -1,9 +1,9 @@
 import type { YonlendirmeMetinleri } from "./tr";
 
 export const ko: YonlendirmeMetinleri = {
-  eklerle: "터키어 어미가 붙은 단어도 찾기",
+  eklerle: "조사나 어미가 붙은 단어도 찾기",
   eklerleAciklama:
-    "“test” 규칙이 “testleri”, “testten”에도 일치합니다. 끄면 단어 자체만 인정됩니다.",
+    "“테스트” 규칙이 “테스트를”, “테스트에서”에도 일치하며, Phoenix의 모든 언어에서 작동합니다. 끄면 단어 자체만 인정됩니다.",
   baslik: "규칙으로 모델 선택",
   anahtar: "작업 크기에 따라 모델 선택",
   uyari:

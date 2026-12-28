@@ -30,6 +30,7 @@ export const AJANLAR: OdaAjani[] = [
     dosyalar: [{ yol: "app/ders/oynatici.py", eylem: "okudu", anMs: saat(51, 58) }],
     sessizDakika: null,
     baglam: { yuzde: 41, kullanilan: 82_400, pencere: 200_000 },
+    oran: null,
     turBasladiMs: null,
   },
   {
@@ -48,6 +49,7 @@ export const AJANLAR: OdaAjani[] = [
     ],
     sessizDakika: null,
     baglam: { yuzde: 23, kullanilan: 61_000, pencere: 258_400 },
+    oran: { biten: 2, toplam: 5 },
     turBasladiMs: saat(51, 51),
   },
   {
@@ -66,6 +68,7 @@ export const AJANLAR: OdaAjani[] = [
     ],
     sessizDakika: 5,
     baglam: { yuzde: 12, kullanilan: 24_100, pencere: 200_000 },
+    oran: null,
     turBasladiMs: null,
   },
   {
@@ -81,6 +84,7 @@ export const AJANLAR: OdaAjani[] = [
     dosyalar: [],
     sessizDakika: null,
     baglam: null,
+    oran: null,
     turBasladiMs: null,
   },
 ];

@@ -5,7 +5,7 @@
 
 use phoenix_platform::{
     Area, Combination, GlobalKey, area_of, element_at, hidden_fields, open_windows, picture_of,
-    window_at,
+    picture_of_part, window_at,
 };
 use std::ptr;
 use std::thread;
@@ -118,6 +118,26 @@ fn key_is_held_only_while_it_is_wanted() {
     drop(first);
 
     assert!(watch().is_some());
+}
+
+#[test]
+fn part_of_a_window_is_pictured_alone() {
+    with_window(|window| {
+        let area = area_of(window).expect("it is there");
+        let part = Area {
+            left: area.left + 10,
+            top: area.top + 20,
+            width: 80,
+            height: 40,
+        };
+
+        let whole = picture_of_part(window, part, 4_000).expect("a picture");
+        let small = picture_of_part(window, part, 40).expect("a picture");
+
+        assert_eq!((whole.width, whole.height, whole.area), (80, 40, part));
+        assert_eq!((small.width, small.height), (40, 20));
+        assert!(whole.png.starts_with(b"\x89PNG\r\n\x1a\n"));
+    });
 }
 
 #[test]

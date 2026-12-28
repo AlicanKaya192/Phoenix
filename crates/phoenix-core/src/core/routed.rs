@@ -168,7 +168,8 @@ impl<L: AgentLauncher> Core<L> {
             if let Some(problem) = self.problem_with(&to, project).await {
                 return Ok(stopped(Some(rule), to, problem));
             }
-            let mut route = Route::new(rule, to, input.answer.clone());
+            let mut route = Route::new(rule, to, input.answer.clone())
+                .going_up_unasked(settings.goes_up_unasked);
             let question = route.question(&self.shared.routing, Place::New, &new.prompt, &from);
             if let Some(question) = question {
                 return Ok(Picked::Held(RoutingHeld::Asks { question }));
@@ -291,8 +292,13 @@ impl<L: AgentLauncher> Core<L> {
             attached: input.attached,
             plan_first: self.shared.plans.is_on(session_id),
         };
-        Ok(first_match(&settings, &work)
-            .map(|(rule, to)| (Route::new(rule, to, input.answer), standing.runs)))
+        Ok(first_match(&settings, &work).map(|(rule, to)| {
+            let route = Route::new(rule, to, input.answer);
+            (
+                route.going_up_unasked(settings.goes_up_unasked),
+                standing.runs,
+            )
+        }))
     }
 
     /// Why a session could not run on `to` now.

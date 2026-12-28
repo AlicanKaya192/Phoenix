@@ -75,6 +75,10 @@ export const zh: McpMetinleri = {
   kaydet: "保存",
   kaldir: "移除",
   kaldirOnay: "连同值一起移除",
+  kaldirAdi: (ad) => `移除：${ad}`,
+  kaldirBasligi: (ad) => `要移除 ${ad} 吗？`,
+  kaldirAciklama:
+    "已连接的账号和 Phoenix 保存的值也会一并删除。代理将无法再使用它；你可以重新添加。",
   iptal: "取消",
   kapat: "关闭",
 

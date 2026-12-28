@@ -66,7 +66,7 @@ pub use board::{
 };
 pub use browser::{
     BROWSER_MINUTES, BrowserAction, BrowserListing, BrowserRefusal, BrowserReply, BrowserRequest,
-    LONGEST_WRITTEN, MOST_BROWSERS, MOST_SITES, OpenBrowser, USE_BROWSER_TOOL,
+    BrowserView, LONGEST_WRITTEN, MOST_BROWSERS, MOST_SITES, OpenBrowser, USE_BROWSER_TOOL,
     USUAL_BROWSER_MINUTES, use_browser_description, use_browser_schema,
 };
 pub use computer::{

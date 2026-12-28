@@ -93,6 +93,10 @@ export const ru: McpMetinleri = {
   kaydet: "Сохранить",
   kaldir: "Удалить",
   kaldirOnay: "Удалить вместе со значениями",
+  kaldirAdi: (ad) => `Удалить: ${ad}`,
+  kaldirBasligi: (ad) => `Удалить ${ad}?`,
+  kaldirAciklama:
+    "Привязанный аккаунт и значения, сохранённые в Phoenix, тоже удаляются. Агенты больше не смогут им пользоваться; его можно добавить снова.",
   iptal: "Отмена",
   kapat: "Закрыть",
 

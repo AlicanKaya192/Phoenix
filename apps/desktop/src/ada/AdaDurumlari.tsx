@@ -11,6 +11,7 @@ const ACIK: AdaProps["icerik"] = {
     metin: "Cevapları yaz",
     sira: 2,
     toplam: 7,
+    oran: { biten: 1, toplam: 7 },
     hepsi: [
       "Ödevi oku",
       "Cevapları yaz",

@@ -203,26 +203,44 @@ describe("asking on the island", () => {
     expect(kutu()?.value).toBe("bir de şu");
   });
 
-  it("puts an agent that needs a project into the last one", async () => {
-    sec({ ajan: "gemini" });
+  it.each(["codex", "gemini"])("starts %s without a project as well", async (ajan) => {
+    sec({ ajan });
     await sor();
     yaz("merhaba");
     await enter();
 
     expect(baslatmalar()).toMatchObject([
-      { method: "start_session", params: { agent: "gemini", cwd: "C:\\kod\\odyssey" } },
+      { method: "start_scratch_session", params: { agent: ajan } },
+    ]);
+  });
+
+  it("says of Codex alone that it can read other files without a project", async () => {
+    sec({ ajan: "codex" });
+    await sor();
+    fireEvent.click(cip("Nerede çalışsın: Projesiz") as HTMLElement);
+    expect(screen.getByText(/^Codex .*başka dosyaları sormadan okuyabilir/)).toBeTruthy();
+  });
+
+  it("puts an agent that needs a project into the last one", async () => {
+    sec({ ajan: "plugin" });
+    await sor();
+    yaz("merhaba");
+    await enter();
+
+    expect(baslatmalar()).toMatchObject([
+      { method: "start_session", params: { agent: "plugin", cwd: "C:\\kod\\odyssey" } },
     ]);
   });
 
   it("says why such an agent cannot be asked while there is no project", async () => {
     oturumlar = [{ ...ODYSSEY, scratch: true }];
-    sec({ ajan: "codex" });
+    sec({ ajan: "plugin" });
     await sor();
     yaz("merhaba");
     await enter();
 
     expect(baslatmalar()).toEqual([]);
-    expect(screen.getByRole("alert").textContent).toContain("Codex projesiz çalışamaz");
+    expect(screen.getByRole("alert").textContent).toContain("projesiz çalışamaz");
     expect(kutu()?.value).toBe("merhaba");
   });
 

@@ -1,5 +1,6 @@
 import { bilgisayarAdimi } from "../bilgisayar/adim";
 import { yazdiklari } from "../canli/canliDurum";
+import { type Oran, oranVarsa } from "../ilerleme/oran";
 import type { Event } from "../protokol/uretilen/Event";
 import type { JsonValue } from "../protokol/uretilen/serde_json/JsonValue";
 import { aracHedefi, aracSimgesi, goreliYol, komutMu } from "../sohbet/arac";
@@ -42,6 +43,8 @@ export interface SurenAdim {
   metin: string;
   sira: number;
   toplam: number;
+  /** How much of it is done. */
+  oran: Oran | null;
   hepsi: readonly { metin: string; biter: boolean }[];
 }
 
@@ -53,7 +56,7 @@ export function surenAdim(olaylar: readonly Event[]): SurenAdim | null {
   if (liste?.type !== "progress_updated") {
     return null;
   }
-  const { steps, total } = liste;
+  const { steps, done, total } = liste;
   const suren = steps.findIndex(({ state }) => state === "running");
   // Between two steps none is marked: the next one is what it goes on with.
   const siradaki = steps.findIndex(({ state }) => state !== "done");
@@ -64,6 +67,7 @@ export function surenAdim(olaylar: readonly Event[]): SurenAdim | null {
         metin: adim.text,
         sira: yer + 1,
         toplam: total,
+        oran: oranVarsa(done, total),
         hepsi: steps.map(({ text, state }) => ({ metin: text, biter: state === "done" })),
       }
     : null;

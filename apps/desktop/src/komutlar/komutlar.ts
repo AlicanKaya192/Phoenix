@@ -120,6 +120,7 @@ export const ISTEK_SINIFI = {
   send_message: "yerinde",
   send_queued_now: "yerinde",
   take_picture: "yerinde",
+  keep_picture: "yerinde",
   forget_picture: "yerinde",
   answer_permission: "onay",
   ask_nothing: "onay",
@@ -316,6 +317,7 @@ export const RUTIN_ISTEK_SINIFI = {
 /** The same for what one `recipes` request holds. */
 export const TARAYICI_ISTEK_SINIFI = {
   look: "okur",
+  watch: "okur",
   remove_site: "yerinde",
   set_minutes: "yerinde",
   close: "yerinde",

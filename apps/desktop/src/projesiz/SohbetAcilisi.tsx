@@ -1,7 +1,9 @@
+import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { IkincilDugme } from "../ortak/Dugme";
 import { Logo } from "../ortak/Logo";
 import { Simge } from "../ortak/Simge";
 import { useProjesizMetinleri } from "./metinler";
+import { disariOkurMu, projesizCalisirMi } from "./useProjesiz";
 import "../sohbet/sohbet.css";
 import "./projesiz.css";
 
@@ -11,13 +13,12 @@ export type GeciciKlasor =
 
 interface SohbetEngeliProps {
   klasor: GeciciKlasor;
-  /** The chosen agent's name when it cannot work without a project. */
-  ajanOlmaz: string | null;
+  ajan: AjanTuru;
   onYenidenDene: () => void;
 }
 
 /** What keeps the next chat from starting; nothing when nothing does. */
-export function SohbetEngeli({ klasor, ajanOlmaz, onYenidenDene }: SohbetEngeliProps) {
+export function SohbetEngeli({ klasor, ajan, onYenidenDene }: SohbetEngeliProps) {
   const m = useProjesizMetinleri();
   if (klasor.durum === "olmadi") {
     return (
@@ -30,10 +31,10 @@ export function SohbetEngeli({ klasor, ajanOlmaz, onYenidenDene }: SohbetEngeliP
       </div>
     );
   }
-  return ajanOlmaz === null ? null : (
+  return projesizCalisirMi(ajan) ? null : (
     <div className="note2" role="alert">
       <Simge ad="alert" boyut={14} renk="var(--warn)" />
-      {m.ajanOlmaz(ajanOlmaz)}
+      {m.ajanOlmaz(AJAN_ADLARI[ajan].ad)}
     </div>
   );
 }
@@ -45,7 +46,7 @@ export function SohbetAcilisi(engel: SohbetEngeliProps) {
     <section className="prj-acilis" aria-label={m.yeniSohbet}>
       <Logo size={44} />
       <h1>{m.acilis}</h1>
-      <p>{m.acilisNotu}</p>
+      <p>{disariOkurMu(engel.ajan) ? m.disariOkur(AJAN_ADLARI[engel.ajan].ad) : m.acilisNotu}</p>
       <SohbetEngeli {...engel} />
     </section>
   );

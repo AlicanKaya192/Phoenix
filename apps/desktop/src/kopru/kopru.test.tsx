@@ -180,21 +180,13 @@ describe("the permissions the user has given", () => {
 });
 
 describe("the agent of a new chat", () => {
-  it("gets a folder with the choice when it cannot work without one", async () => {
+  it("needs no folder, and of Codex it is said that it can read other files", async () => {
     const { cekirdek, klasorSec } = ac(BOTLU);
     await userEvent.click(await dugme("Codex"));
 
-    await screen.findByText("C:\\kod");
-    expect(klasorSec).toHaveBeenCalledOnce();
-    expect(cekirdek.degisenler).toEqual([{ do: "set_start", agent: "codex", folder: "C:\\kod" }]);
-    expect(screen.queryByRole("button", { name: m.projesizYap })).toBeNull();
-  });
-
-  it("stays what it was when no folder is picked", async () => {
-    const { cekirdek, klasorSec } = ac(BOTLU, null);
-    await userEvent.click(await dugme("Codex"));
-    await waitFor(() => expect(klasorSec).toHaveBeenCalled());
-    expect(cekirdek.degisenler).toEqual([]);
+    await screen.findByText(/Codex .*başka dosyaları sormadan okuyabilir/);
+    expect(klasorSec).not.toHaveBeenCalled();
+    expect(cekirdek.degisenler).toEqual([{ do: "set_start", agent: "codex", folder: null }]);
   });
 });
 

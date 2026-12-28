@@ -90,6 +90,30 @@ html[data-ada] body {
   flex: none;
 }
 
+.ada-ilerleme {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  flex: none;
+  font-size: 10px;
+  line-height: 11px;
+  color: var(--ada-soluk);
+}
+
+.ada-halka {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.ada-halka > * {
+  grid-area: 1 / 1;
+}
+
+[data-hareket="tam"] .ada-halka circle {
+  transition: stroke-dasharray 0.4s ease-out;
+}
+
 .ada-yazi {
   flex: 1;
   min-width: 0;

@@ -187,3 +187,45 @@
 .ile-app-son.ile-uyari {
   color: var(--warn);
 }
+
+/* How far an agent is: the number over a thin bar, or at the end of a wide one. */
+.ile-cubuk {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: none;
+  width: 56px;
+  font-size: 12px;
+  line-height: 14px;
+  color: var(--fg);
+}
+
+.ile-cubuk.genis {
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+}
+
+.ile-yol {
+  flex: none;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.genis > .ile-yol {
+  flex: 1;
+}
+
+.ile-dolu {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+[data-hareket="tam"] .ile-dolu {
+  transition: width 0.4s ease-out;
+}

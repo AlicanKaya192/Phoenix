@@ -17,6 +17,7 @@ function ajan(kimlik: string, klasor: string): OdaAjani {
     sessizDakika: null,
     baglam: null,
     turBasladiMs: null,
+    oran: null,
   };
 }
 

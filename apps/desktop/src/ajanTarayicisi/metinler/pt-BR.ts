@@ -74,4 +74,16 @@ export const ptBR: TarayiciMetinleri = {
     scroll: "rolou",
     close: "fechou o navegador",
   },
+  izle: {
+    baslik: "Navegador do agente",
+    kapat: "Fechar",
+    bekliyor: "Aguardando a página…",
+    kapali: "O agente não está usando um navegador agora.",
+    kapandi: "O navegador foi fechado; esta é a última página vista.",
+    yalnizBakilir: "A página que o agente vê. Você só pode assistir.",
+    sayfa: (site) => `Página aberta pelo agente: ${site}`,
+    ayar: "Mostrar a página do agente à direita",
+    ayarAciklama:
+      "Quando um agente cria um site ou navega no próprio navegador, a página abre sozinha ao lado da conversa.",
+  },
 };

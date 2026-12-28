@@ -78,6 +78,10 @@ export const tr = {
   kaydet: "Kaydet",
   kaldir: "Kaldır",
   kaldirOnay: "Değerleriyle birlikte kaldır",
+  kaldirAdi: (ad: string) => `Kaldır: ${ad}`,
+  kaldirBasligi: (ad: string) => `${ad} kaldırılsın mı?`,
+  kaldirAciklama:
+    "Bağlı hesabı ve Phoenix'te saklanan değerleri de silinir. Ajanlar onu bir daha kullanamaz; istersen yeniden eklersin.",
   iptal: "İptal",
   kapat: "Kapat",
 

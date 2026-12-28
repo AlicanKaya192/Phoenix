@@ -1,6 +1,7 @@
 /** The agent's own list and its small page in the chat (v5d.py `progress_app`). */
 export const tr = {
   ilerleme: "İlerleme",
+  bitenAdim: (biten: number, toplam: number) => `${toplam} adımdan ${biten} tanesi bitti`,
   /** What stands for a step's icon to who does not see it. */
   durum: {
     done: "bitti",

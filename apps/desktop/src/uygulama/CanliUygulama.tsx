@@ -29,6 +29,7 @@ import {
 } from "../ajanSecimi/sonSecim";
 import { YeniModelBandi } from "../ajanSecimi/YeniModelBandi";
 import { useYeniModeller } from "../ajanSecimi/yeniModel";
+import { TarayiciIzleme } from "../ajanTarayicisi/TarayiciIzleme";
 import { AlintiEkleri } from "../alinti/AlintiEkleri";
 import { alintiEkle, alintiliMesaj, alintisizBaslik, EN_COK_ALINTI } from "../alinti/alinti";
 import { AltSohbetSeridi } from "../altSohbet/AltSohbetSeridi";
@@ -67,6 +68,7 @@ import { FarkPaneli } from "../fark/FarkPaneli";
 import { useDegisiklikler } from "../fark/useDegisiklikler";
 import type { FarkYorumu } from "../fark/yorum";
 import { hafizaSorucu } from "../hafiza/istek";
+import { surenOran } from "../ilerleme/oran";
 import { useIsaretler } from "../isaret/useIsaretler";
 import { KayitBaglami } from "../kayit/KayitSaglayici";
 import { KayitSorusu } from "../kayit/KayitSorusu";
@@ -82,7 +84,10 @@ import { useKotaSor } from "../kullanim/useKotaSor";
 import { CanliNoktalar } from "../noktalar/CanliNoktalar";
 import { CanliOda } from "../oda/CanliOda";
 import { CanliOnizleme } from "../onizleme/CanliOnizleme";
+import { useOnizlemeMetinleri } from "../onizleme/metinler";
 import { yerelAdresMi } from "../onizleme/oge";
+import { useWebAcilisi } from "../onizleme/useWebAcilisi";
+import { type WebIsi, webIsi } from "../onizleme/webIsi";
 import { useAcilirMenu } from "../ortak/acilirMenu";
 import { AJAN_ADLARI, type AjanTuru, aracAlirMi } from "../ortak/ajanlar";
 import { type Cikis, cikarken } from "../ortak/cikis";
@@ -482,6 +487,7 @@ function CanliEkranlar({
   const [secilenKol, setSecilenKol] = useState<string | null>(null);
   const [secilenBelge, setSecilenBelge] = useState<string | null>(null);
   const belgeMetni = useBelgelerMetinleri();
+  const onizlemeMetni = useOnizlemeMetinleri();
   const noktalarAcik = yanPanel === "noktalar";
   const agacAcik = yanPanel === "agac";
   const farkAcik = yanPanel === "fark";
@@ -503,6 +509,9 @@ function CanliEkranlar({
     setOnizlenen(adres);
     setYanPanel("onizleme");
   };
+  const webGorunen = onizlemeAcik || yanPanel === "tarayici";
+  const webeBak = (is?: WebIsi) =>
+    is?.tur === "tarayici" ? setYanPanel("tarayici") : onizlemeyiAc(is?.adres);
   const baglantiAc = (adres: string) =>
     kabuk.onizleme && yerelAdresMi(adres) ? onizlemeyiAc(adres) : void kabuk.disaridaAc(adres);
   const [geriYukleme, setGeriYukleme] = useState(0);
@@ -894,6 +903,16 @@ function CanliEkranlar({
       : oturumHali(canliOlaylar.get(kimlik) ?? OLAY_YOK, oturumOzeti(kimlik)?.running ?? true);
 
   const acik = secili === null ? null : acikOturum(secili);
+  useWebAcilisi({
+    oturum: secili,
+    olaylar: acik?.durum.turSuruyor ? acik.olaylar : null,
+    yerBos: yanPanel === null,
+    onAc: (is) => {
+      if (is.tur === "tarayici" || kabuk.onizleme) {
+        webeBak(is);
+      }
+    },
+  });
   useEffect(() => {
     if (secili !== null && !cliOturumuMu(secili)) {
       acikSohbetiBildir(secili);
@@ -1977,7 +1996,7 @@ function CanliEkranlar({
     !acikAyar && !odaAcik && !vaultAcik && devirPenceresiYok && !iceAktarmaAcik && !aramaAcik;
 
   const hazirAjanlar = (hesapliAjanlar ?? []).filter(kullanilabilir).map(({ agent }) => agent);
-  // Codex cannot be kept in the folder of a session without a project; the core refuses it.
+  // The core refuses an agent it cannot keep in the folder of a session without a project.
   const yanindaCalisir = (kaynak: SessionSummary | null) => (ajan: AjanTuru) =>
     !kaynak?.scratch || projesizCalisirMi(ajan);
   const catal = durum && catalBasi(durum);
@@ -2448,17 +2467,27 @@ function CanliEkranlar({
 
   const sohbetEngeli = {
     klasor: projesiz.klasor,
-    ajanOlmaz: projesizCalisirMi(secilenAjan) ? null : AJAN_ADLARI[secilenAjan].ad,
+    ajan: secilenAjan,
     onYenidenDene: projesiz.ac,
   };
 
   const yorumlariYaz = (kimlik: string, yeni: FarkYorumu[]) =>
     setYorumlar((onceki) => new Map(onceki).set(kimlik, yeni));
   /** By itself it waits behind a running turn: most of what is sent this way is no reason to break into it. */
-  const arkadanGonder = async (kimlik: string, mesaj: string, delivery: Delivery = "queue") => {
+  const arkadanGonder = async (
+    kimlik: string,
+    mesaj: string,
+    delivery: Delivery = "queue",
+    pictures: string[] = [],
+  ) => {
     const cevap = await cekirdek.istek({
       method: "send_message",
-      params: { session_id: kimlik, text: mesaj, delivery },
+      params: {
+        session_id: kimlik,
+        text: mesaj,
+        delivery,
+        ...(pictures.length > 0 && { pictures }),
+      },
     });
     if (cevap.type === "routing_held") {
       // It waits where the question about it is asked, behind what is written there.
@@ -2466,6 +2495,15 @@ function CanliEkranlar({
       taslagiYaz(kimlik, { metin: [yazilan, mesaj].filter(Boolean).join("\n\n") });
       tutulanlar.tut(kimlik, { neden: cevap.held, metin: mesaj, gonderim: delivery });
     }
+  };
+  /** Hands the core a picture of the previewed page, and gives the name a message calls it by. */
+  const goruntuyuTut = async (png: string): Promise<string> => {
+    const name = onizlemeMetni.onizleme;
+    const cevap = await cekirdek.istek({ method: "keep_picture", params: { name, png } });
+    if (cevap.type !== "picture_taken" || cevap.picture === null) {
+      throw new Error("the core took no picture of the preview");
+    }
+    return cevap.picture.id;
   };
   /** What to change about a plan: a no while it waits, and the words into the turn that hears it. */
   const planaYorumYolla = async (kimlik: string, plan: Plan, mesaj: string) => {
@@ -2497,7 +2535,7 @@ function CanliEkranlar({
               onAltSohbet: acik.yazilabilir ? () => altSohbetAc(acik.kimlik) : undefined,
               onDegisiklikler: kodda ? () => farkiAc() : undefined,
               onNoktalar: kodda ? () => setYanPanel("noktalar") : undefined,
-              onOnizleme: kodda && kabuk.onizleme ? () => onizlemeyiAc() : undefined,
+              onOnizleme: kabuk.onizleme ? () => onizlemeyiAc() : undefined,
               onAgac: acik.yazilabilir ? () => setYanPanel("agac") : undefined,
               oncePlan: planIstenir
                 ? { acik: planIsteniyor, onDegistir: (on) => void planIste(acik.kimlik, on) }
@@ -2516,6 +2554,7 @@ function CanliEkranlar({
           : undefined
       }
       ajanlar={secili ? [seciliAjan] : []}
+      oran={acik && surenOran(acik.durum)}
       calisiyor={turSuruyor}
       onKontrolOdasi={() => setOdaAcik(true)}
       canli={
@@ -2523,6 +2562,15 @@ function CanliEkranlar({
           ? {
               acik: yanPanel === "canli",
               onDegistir: () => setYanPanel((onceki) => (onceki === "canli" ? null : "canli")),
+            }
+          : undefined
+      }
+      web={
+        acik && (kabuk.onizleme || webGorunen)
+          ? {
+              acik: webGorunen,
+              onDegistir: () =>
+                webGorunen ? setYanPanel(null) : webeBak(webIsi(acik.olaylar) ?? undefined),
             }
           : undefined
       }
@@ -2651,9 +2699,10 @@ function CanliEkranlar({
             kabuk={kabuk.onizleme}
             ilkAdres={onizlenen}
             ajan={acik?.yazilabilir ? acik.ajan : null}
-            onMesaj={async (mesaj) => {
+            onMesaj={async (mesaj, goruntu) => {
               if (acik) {
-                await arkadanGonder(acik.kimlik, mesaj);
+                const resimler = goruntu === null ? [] : [await goruntuyuTut(goruntu)];
+                await arkadanGonder(acik.kimlik, mesaj, "queue", resimler);
               }
             }}
             onKapat={() => setYanPanel(null)}
@@ -2694,6 +2743,19 @@ function CanliEkranlar({
               simdi={simdi}
             />
           </FarkPaneli>
+        ),
+      };
+    }
+    if (yanPanel === "tarayici" && acik) {
+      return {
+        ad: "tarayici",
+        icerik: (
+          <TarayiciIzleme
+            key={acik.kimlik}
+            cekirdek={cekirdek}
+            oturum={acik.kimlik}
+            onKapat={() => setYanPanel(null)}
+          />
         ),
       };
     }
@@ -3169,6 +3231,7 @@ function CanliEkranlar({
                 <CanliTasima
                   cekirdek={cekirdek}
                   {...tasinan}
+                  projesiz={oturumOzeti(tasinan.oturum)?.scratch === true}
                   onTasindi={(yeni) => {
                     setTasinan(null);
                     setBaslatilanlar((onceki) => new Map(onceki).set(yeni, tasinan.hedef));

@@ -2,8 +2,10 @@
 //! the same text, files and rules always give the same answer.
 //!
 //! The one thing held to everywhere is in [`Route::settled`]: a session goes
-//! up to a higher tier only with the user's yes to this very message.
+//! up to a higher tier only with the user's yes to this very message, unless
+//! they said once that they need not be asked.
 
+use crate::endings::{is_other_form, is_turkish_form};
 use crate::guidelines::is_one_line;
 use crate::recorder::Recorder;
 use crate::session::lock;
@@ -12,10 +14,9 @@ use phoenix_protocol::{
     RoutingOutcome, RoutingQuestion, RoutingRule, RoutingSettings, RoutingStanding, RoutingTarget,
 };
 use phoenix_store::StoreError;
-use regex::Regex;
 use std::collections::{HashMap, HashSet};
 use std::hash::{BuildHasher, RandomState};
-use std::sync::{Arc, LazyLock, Mutex};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 /// The store's name for the rules.
@@ -161,7 +162,7 @@ impl LookedAt {
     }
 
     /// Whether `wanted`, a word or a few, stands in the text as it is, or
-    /// with a Turkish ending at its end.
+    /// with an ending at its end.
     fn holds(&self, wanted: &str) -> bool {
         // Between these letters no space says where a word ends.
         if wanted.chars().any(is_written_together) {
@@ -174,7 +175,7 @@ impl LookedAt {
         self.words.windows(wanted.len()).any(|here| {
             let (end, start) = here.split_last().expect("as long as what is wanted");
             start.iter().zip(first).all(|(one, other)| one.is(other))
-                && (end.is(last) || (!self.whole_words && end.is_with_an_ending(last)))
+                && (end.is(last) || (!self.whole_words && end.is_a_form_of(last)))
         })
     }
 }
@@ -199,41 +200,12 @@ impl Word {
         self.turkish == other.turkish || self.other == other.other
     }
 
-    /// Whether it is `stem` with one or more Turkish endings.
-    fn is_with_an_ending(&self, stem: &Self) -> bool {
-        [(&self.turkish, &stem.turkish), (&self.other, &stem.other)]
-            .into_iter()
-            .any(|(word, stem)| {
-                word.strip_prefix(stem.as_str())
-                    .is_some_and(|ending| is_an_ending(ending, stem))
-            })
+    /// Whether it is `stem` as a language of the window bends it.
+    fn is_a_form_of(&self, stem: &Self) -> bool {
+        is_turkish_form(&self.turkish, &stem.turkish)
+            || is_turkish_form(&self.other, &stem.other)
+            || is_other_form(&self.other, &stem.other)
     }
-}
-
-/// The endings of nouns, one after another ("-ler-imiz-den"), and those that
-/// make a noun of a verb ("-me-si"). `A` stands for a and e, `I` for ı, i, u
-/// and ü.
-const ENDINGS: &str = concat!(
-    r"^(?:mAk?)?(?:lAr)?(?:ImIz|InIz|Im|In|[sy]?I|m|n)?",
-    r"(?:n?I|[yn]?A|n?[dt]An?|n?In|y?lA)?(?:ki)?$"
-);
-static AFTER_BACK: LazyLock<Regex> = LazyLock::new(|| endings("a", "[ıu]"));
-static AFTER_FRONT: LazyLock<Regex> = LazyLock::new(|| endings("e", "[iü]"));
-
-fn endings(open: &str, closed: &str) -> Regex {
-    let pattern = ENDINGS.replace('A', open).replace('I', closed);
-    Regex::new(&pattern).expect("the pattern of endings compiles")
-}
-
-/// Whether `ending` is one that Turkish puts after `stem`. Its vowels follow
-/// the last one there, so that "plane" is no "plan"; words from other
-/// languages that end in `l` go either way, as "kontrolü" does.
-fn is_an_ending(ending: &str, stem: &str) -> bool {
-    let last = stem.chars().rev().find(|char| "aıoueiöü".contains(*char));
-    let is_free = last.is_none() || stem.ends_with('l');
-    let is_back = last.is_some_and(|vowel| "aıou".contains(vowel));
-    ((is_back || is_free) && AFTER_BACK.is_match(ending))
-        || ((!is_back || is_free) && AFTER_FRONT.is_match(ending))
 }
 
 fn words(text: &str) -> Vec<Word> {
@@ -308,6 +280,7 @@ pub(crate) fn are_valid(settings: &RoutingSettings, is_model_id: fn(&str) -> boo
         rules,
         fallback,
         whole_words: _,
+        goes_up_unasked: _,
     } = settings;
     let ids: HashSet<&str> = rules.iter().map(|rule| rule.id.as_str()).collect();
     let is_target = |to: &RoutingTarget| match (&to.model, to.agent) {
@@ -419,6 +392,8 @@ pub(crate) struct Route {
     answer: Option<RoutingAnswer>,
     /// The user's yes or no to the question about this message.
     accepted: Option<bool>,
+    /// The user wants no question about a dearer model.
+    goes_up_unasked: bool,
 }
 
 /// What a message runs on, and why.
@@ -439,6 +414,14 @@ impl Route {
             to,
             answer,
             accepted: None,
+            goes_up_unasked: false,
+        }
+    }
+
+    pub fn going_up_unasked(self, goes_up_unasked: bool) -> Self {
+        Self {
+            goes_up_unasked,
+            ..self
         }
     }
 
@@ -473,7 +456,7 @@ impl Route {
                 ..stays(RoutingOutcome::Picked)
             });
         }
-        if from.tier.is_some_and(|now| *tier <= now) {
+        if self.goes_up_unasked || from.tier.is_some_and(|now| *tier <= now) {
             return Ok(goes(RoutingOutcome::Picked));
         }
         match self.accepted {
@@ -585,6 +568,7 @@ mod tests {
             rules,
             fallback: RoutingTarget::default(),
             whole_words: false,
+            goes_up_unasked: false,
         }
     }
 
@@ -642,8 +626,10 @@ mod tests {
         }
         for (word, text) in [
             ("test", "testere al"),
-            ("test", "testing"),
             ("plan", "a plane"),
+            ("test", "tester"),
+            ("car", "take care"),
+            ("тест", "тестер"),
             ("test", "latest"),
             ("test", "test_geri_tusu"),
             ("sınır", "sinir bozucu"),
@@ -656,7 +642,7 @@ mod tests {
     }
 
     #[test]
-    fn word_is_found_with_a_turkish_ending_unless_only_whole_ones_count() {
+    fn word_is_found_with_the_endings_of_every_language_unless_only_whole_ones_count() {
         let whole = |word: &str, text: &str| {
             let work = Work {
                 text,
@@ -678,6 +664,25 @@ mod tests {
             ("düzelt", "düzeltmeni istiyorum"),
             ("çoklu modül", "çoklu modülleri"),
             ("ışık", "IŞIKLARI"),
+            ("test", "run the tests"),
+            ("test", "while TESTING"),
+            ("fix", "it is fixed"),
+            ("plan", "the planned work"),
+            ("write", "writing a page"),
+            ("query", "slow queries"),
+            ("Test", "die Tests"),
+            ("plan", "wir planen"),
+            ("fichier", "les fichiers"),
+            ("journal", "les journaux"),
+            ("função", "duas funções"),
+            ("erro", "os erros"),
+            ("berkas", "berkasnya"),
+            ("тест", "напиши тесты"),
+            ("тест", "с тестами"),
+            ("ошибка", "исправь ошибку"),
+            ("модуль", "в модуле"),
+            ("테스트", "테스트를 작성해"),
+            ("test", "test를 고쳐"),
         ] {
             assert!(holds(&any(&[word]), text), "{word:?} is in {text:?}");
             assert!(!whole(word, text), "{word:?} is not whole in {text:?}");
@@ -876,6 +881,11 @@ mod tests {
     #[test]
     fn same_model_under_a_higher_name_does_not_lift_the_session() {
         let here = standing(Some(ModelTier::Light), "haiku");
+
+        let free = route(ModelTier::Heavy, "opus", None).going_up_unasked(true);
+        let went = free.settled(Place::Open("s1"), &here).expect("no question");
+        assert_eq!(went.outcome, RoutingOutcome::Picked);
+        assert_eq!(went.standing.model.as_deref(), Some("opus"));
 
         let settled = route(ModelTier::Heavy, "haiku", None).settled(Place::Open("s1"), &here);
 

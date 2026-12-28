@@ -128,6 +128,7 @@ fn rules() -> RoutingSettings {
         ],
         fallback: RoutingTarget::default(),
         whole_words: false,
+        goes_up_unasked: false,
     }
 }
 

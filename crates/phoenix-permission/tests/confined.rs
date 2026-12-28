@@ -315,7 +315,7 @@ fn session_with_a_project_is_judged_as_before() {
 }
 
 #[test]
-fn codex_cannot_be_kept_in_a_folder() {
-    assert!(can_confine(AgentKind::Claude) && can_confine(AgentKind::Local));
-    assert!(!can_confine(AgentKind::Codex));
+fn agent_of_a_plugin_cannot_be_kept_in_a_folder() {
+    assert!(can_confine(AgentKind::Codex) && can_confine(AgentKind::Gemini));
+    assert!(!can_confine(AgentKind::Plugin));
 }

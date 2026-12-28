@@ -2,6 +2,7 @@ import type { IlerlemeMetinleri } from "./tr";
 
 export const zh: IlerlemeMetinleri = {
   ilerleme: "进度",
+  bitenAdim: (biten, toplam) => `已完成 ${biten}/${toplam} 个步骤`,
   durum: {
     done: "已完成",
     running: "进行中",

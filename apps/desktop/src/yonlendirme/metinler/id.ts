@@ -1,9 +1,9 @@
 import type { YonlendirmeMetinleri } from "./tr";
 
 export const id: YonlendirmeMetinleri = {
-  eklerle: "Temukan juga kata dengan akhiran bahasa Turki",
+  eklerle: "Temukan juga bentuk lain dari kata",
   eklerleAciklama:
-    "Aturan dengan “test” juga cocok dengan “testleri” dan “testten”. Jika dimatikan, hanya kata itu sendiri yang dihitung.",
+    "Aturan dengan “berkas” juga cocok dengan “berkasnya”, dalam semua bahasa Phoenix. Jika dimatikan, hanya kata itu sendiri yang dihitung.",
   baslik: "Pemilihan model dengan aturan",
   anahtar: "Pilih model menurut ukuran tugas",
   uyari:

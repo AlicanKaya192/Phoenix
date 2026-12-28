@@ -16,6 +16,7 @@ import { DuzenlePenceresi } from "./DuzenlePenceresi";
 import { HesapPenceresi } from "./HesapPenceresi";
 import { bosAd, type Hizmet } from "./hizmetler";
 import { IceAktarPenceresi } from "./IceAktarPenceresi";
+import { McpPencere } from "./McpPencere";
 import { McpSayfasi } from "./McpSayfasi";
 import { useMcpMetinleri } from "./metinler";
 import { OnayPenceresi } from "./OnayPenceresi";
@@ -25,6 +26,7 @@ type AcikPencere =
   | { tur: "ekle" }
   | { tur: "duzenle"; sunucu: McpServer }
   | { tur: "onay"; sunucu: McpServer }
+  | { tur: "kaldir"; sunucu: McpServer }
   | { tur: "dene"; sunucu: McpServer; sonuc: McpTrial | null }
   | { tur: "aktar"; dosyalar: McpCliFile[] | null }
   /** `giris`: whose page is open in the browser, and where it is. */
@@ -235,6 +237,7 @@ export function CanliMcp({ cekirdek, simdi = () => new Date() }: CanliMcpProps) 
           void hesapBagla(sunucu.name, sunucu, false);
         }}
         onKes={(sunucu) => void dene({ kind: "disconnect", id: sunucu.id })}
+        onKaldir={(sunucu) => ac({ tur: "kaldir", sunucu })}
       />
       {pencere?.tur === "hesap" && (
         <HesapPenceresi
@@ -261,6 +264,25 @@ export function CanliMcp({ cekirdek, simdi = () => new Date() }: CanliMcpProps) 
           onKaydet={(draft) => void yapVeKapat({ kind: "save", id: pencere.sunucu.id, draft })}
           onKaldir={() => void yapVeKapat({ kind: "remove", id: pencere.sunucu.id })}
         />
+      )}
+      {pencere?.tur === "kaldir" && (
+        <McpPencere
+          {...pencereDurumu}
+          simge="cop"
+          baslik={m.kaldirBasligi(pencere.sunucu.name)}
+          dugmeler={
+            <button
+              type="button"
+              className="btn2 danger"
+              disabled={suruyor}
+              onClick={() => void yapVeKapat({ kind: "remove", id: pencere.sunucu.id })}
+            >
+              {m.kaldir}
+            </button>
+          }
+        >
+          <p className="mcp-p">{m.kaldirAciklama}</p>
+        </McpPencere>
       )}
       {pencere?.tur === "onay" && (
         <OnayPenceresi

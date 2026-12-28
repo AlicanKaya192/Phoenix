@@ -312,6 +312,20 @@ describe("adding and changing a server", () => {
     ]);
   });
 
+  it("removes one from its own row, once the user says so again", async () => {
+    cekirdek.sunucular = [sunucu()];
+    await sayfayiAc();
+    await userEvent.click(dugme("Kaldır: db"));
+    expect(cekirdek.isler).toEqual([]);
+    await bas("İptal");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await userEvent.click(dugme("Kaldır: db"));
+    await bas("Kaldır");
+
+    expect(cekirdek.isler).toEqual([{ kind: "remove", id: "s1" }]);
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Kaldır: db" })).toBeNull());
+  });
+
   it("removes one only on a second press", async () => {
     cekirdek.sunucular = [sunucu()];
     await sayfayiAc();

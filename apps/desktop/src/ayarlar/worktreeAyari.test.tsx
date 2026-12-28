@@ -77,10 +77,11 @@ describe("the worktree switch on the general page", () => {
         "Yalnızca git depolarında ve yeni oturumlarda geçerlidir. Değişiklikler kendi dalında kalır.",
       ),
     ).toBeTruthy();
-    // Beside it only moving chats works; the design's other rows have nothing behind them yet.
+    // Beside it moving chats and showing the agent's page work; the design's other rows have nothing behind them yet.
     expect(grup.getAllByRole("switch").map((dugme) => dugme.getAttribute("aria-label"))).toEqual([
       AD,
       "Sohbeti başka sağlayıcıya taşıma",
+      "Ajanın açtığı sayfa sağda görünsün",
     ]);
     expect(grup.queryAllByRole("button")).toEqual([]);
     expect(cekirdek.kayitlar).toEqual([]);

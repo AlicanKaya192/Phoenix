@@ -49,11 +49,29 @@ pub fn make_scratch_folder(base: &Path, id: &str) -> io::Result<PathBuf> {
         return Err(ErrorKind::InvalidInput.into());
     }
     let folder = canonical(base)?.join(name);
+    create(&folder)?;
+    Ok(folder)
+}
+
+/// Makes the scratch folder `folder` again, empty, where the system has
+/// removed it from its temporary folder meanwhile.
+pub fn restore_scratch_folder(folder: &Path) -> io::Result<()> {
+    if folder.is_dir() {
+        return Ok(());
+    }
+    let name = folder.file_name().unwrap_or_default();
+    if !is_scratch_name(&name.to_string_lossy()) {
+        return Err(ErrorKind::InvalidInput.into());
+    }
+    create(folder)
+}
+
+/// For this user alone.
+fn create(folder: &Path) -> io::Result<()> {
     let builder = &mut DirBuilder::new();
     #[cfg(unix)]
     std::os::unix::fs::DirBuilderExt::mode(builder, 0o700);
-    builder.create(&folder)?;
-    Ok(folder)
+    builder.create(folder)
 }
 
 /// Copies the file at `source` into the scratch folder called `name` in
@@ -162,6 +180,23 @@ mod tests {
             made.expect_err("it is taken").kind(),
             ErrorKind::AlreadyExists
         );
+    }
+
+    #[test]
+    fn folder_the_system_removed_is_made_again_and_no_other_is() {
+        let base = base("scratch-restored");
+        let folder = make_scratch_folder(&base, ID).expect("made");
+        fs::write(folder.join("a.txt"), "a").expect("written");
+
+        restore_scratch_folder(&folder).expect("it is there");
+        assert!(folder.join("a.txt").is_file());
+        fs::remove_dir_all(&folder).expect("removed");
+        restore_scratch_folder(&folder).expect("made again");
+        assert!(folder.is_dir());
+
+        let other = base.join("proje");
+        assert!(restore_scratch_folder(&other).is_err());
+        assert!(!other.exists());
     }
 
     #[cfg(unix)]

@@ -16,9 +16,9 @@ use crate::recorder::{Recorder, now_ms};
 use crate::session::{lock, new_id};
 use phoenix_permission::BrowserGate;
 use phoenix_protocol::{
-    BROWSER_MINUTES, BrowserAction, BrowserListing, BrowserRefusal, FillOutcome, KeptLogin,
-    LONGEST_WRITTEN, LoginListing, MOST_BROWSERS, MOST_SITES, OpenBrowser, Risk, SecretText,
-    USUAL_BROWSER_MINUTES,
+    BROWSER_MINUTES, BrowserAction, BrowserListing, BrowserRefusal, BrowserView, FillOutcome,
+    KeptLogin, LONGEST_WRITTEN, LoginListing, MOST_BROWSERS, MOST_SITES, OpenBrowser, Risk,
+    SecretText, USUAL_BROWSER_MINUTES,
 };
 use phoenix_store::{SecretVault, StoreError};
 use serde::{Deserialize, Serialize};
@@ -615,6 +615,27 @@ impl AgentBrowsers {
             ways: Arc::clone(&chat.ways),
             filled: Arc::clone(&chat.filled),
         })
+    }
+
+    /// What the user sees who looks on. It waits for no step of the agent's,
+    /// and what was filled in from a kept login is covered here too.
+    pub fn watched(&self, session_id: &str) -> BrowserView {
+        let Ok(hold) = self.hold(session_id) else {
+            return BrowserView::Closed;
+        };
+        let hidden = lock(&hold.filled).all();
+        let Ok(mut page) = hold.page.try_lock() else {
+            return BrowserView::Busy;
+        };
+        if page.has_ended() {
+            return BrowserView::Closed;
+        }
+        let site = lock(&self.chats)
+            .get(session_id)
+            .and_then(|chat| chat.site.clone());
+        // A page that is on its way to another one gives no picture.
+        page.picture(&hidden)
+            .map_or(BrowserView::Busy, |png| BrowserView::Shown { site, png })
     }
 
     /// Does the step, which was decided on before. Beside the answer, which

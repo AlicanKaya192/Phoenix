@@ -73,4 +73,16 @@ export const ko: TarayiciMetinleri = {
     scroll: "스크롤했습니다",
     close: "브라우저를 닫았습니다",
   },
+  izle: {
+    baslik: "에이전트의 브라우저",
+    kapat: "닫기",
+    bekliyor: "페이지를 기다리는 중…",
+    kapali: "에이전트가 지금 브라우저를 쓰고 있지 않습니다.",
+    kapandi: "브라우저가 닫혔습니다. 마지막으로 본 페이지입니다.",
+    yalnizBakilir: "에이전트가 보는 페이지입니다. 볼 수만 있습니다.",
+    sayfa: (site) => `에이전트가 연 페이지: ${site}`,
+    ayar: "에이전트의 페이지를 오른쪽에 표시",
+    ayarAciklama:
+      "에이전트가 사이트를 만들거나 자기 브라우저로 이동하면 페이지가 채팅 옆에 저절로 열립니다.",
+  },
 };

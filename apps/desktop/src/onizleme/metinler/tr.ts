@@ -14,7 +14,21 @@ export const tr = {
   bosBaslik: "Sunucunun adresini yaz",
   bosAciklama:
     "Yalnızca bu bilgisayardaki sayfalar sormadan açılır. Sayfanın kendi içine dışarıdan yükledikleri (yazı tipi, resim) sorulmaz.",
-  sec: "Sayfada bir öğeye tıkla.",
+  /** Under the page while the user shows what is to change. */
+  araclar: {
+    ad: "İşaretleme araçları",
+    sec: "Öğe seç",
+    pen: "Kalem",
+    box: "Kare",
+    text: "Yazı ekle",
+    geriAl: "Son çizileni geri al",
+    temizle: "Çizilenleri temizle",
+    secIpucu: "Sayfada bir öğeye tıkla.",
+    cizIpucu: "Sayfanın üstüne çiz; görüntüsü mesajınla gider.",
+    resimsiz: "Yerel modeller görüntü alamaz; öğe seçebilirsin.",
+  },
+  resimleGider: "Yazdığın mesaj olarak, sayfanın çizdiğin hâlinin görüntüsüyle gider.",
+  goruntuYok: "Sayfanın görüntüsü alınamadı. Çizdiklerin duruyor.",
   secilen: "Seçilen öğe",
   disMetin: "dışarıdan gelen metin · ajana veri olarak gider",
   istek: "Ne değişsin?",

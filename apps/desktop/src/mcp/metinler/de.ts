@@ -86,6 +86,10 @@ export const de: McpMetinleri = {
   kaydet: "Speichern",
   kaldir: "Entfernen",
   kaldirOnay: "Samt Werten entfernen",
+  kaldirAdi: (ad) => `Entfernen: ${ad}`,
+  kaldirBasligi: (ad) => `${ad} entfernen?`,
+  kaldirAciklama:
+    "Auch das verbundene Konto und die in Phoenix gespeicherten Werte werden gelöscht. Agenten können ihn nicht mehr nutzen; du kannst ihn wieder hinzufügen.",
   iptal: "Abbrechen",
   kapat: "Schließen",
 

@@ -133,6 +133,15 @@ pub enum Request {
     TakePicture {
         window: String,
     },
+    /// Keeps a picture the window made itself, such as of the previewed page
+    /// with what the user drew over it. It too goes nowhere until a message
+    /// names it.
+    KeepPicture {
+        /// What it is of.
+        name: String,
+        /// A PNG, as base64.
+        png: String,
+    },
     /// Lets go of a picture that was not sent.
     ForgetPicture {
         id: String,

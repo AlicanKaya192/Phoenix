@@ -60,12 +60,7 @@ pub fn picture_of(window: isize, longest: u32, covered: &[Area]) -> io::Result<P
     let (width, height) = fitted(area.width, area.height, longest);
     let screen = Screen::open()?;
     let whole = Canvas::new(&screen, area.width, area.height)?;
-    // SAFETY: the canvas is as large as the window and outlives the call.
-    #[allow(unsafe_code)]
-    let drawn = unsafe { PrintWindow(window as HWND, whole.context, WHOLE_CONTENT) };
-    if drawn == 0 {
-        return Err(io::Error::last_os_error());
-    }
+    whole.draw(window)?;
     for part in covered {
         whole.blacken(part, &area)?;
     }
@@ -76,6 +71,28 @@ pub fn picture_of(window: isize, longest: u32, covered: &[Area]) -> io::Result<P
         width,
         height,
         area,
+    })
+}
+
+/// The same of one part of the screen alone, as the window shows it.
+pub fn picture_of_part(window: isize, part: Area, longest: u32) -> io::Result<Picture> {
+    let _pixels = TruePixels::on_this_thread();
+    let area = area_of(window).ok_or_else(|| io::Error::other("the window is not to be seen"))?;
+    let screen = Screen::open()?;
+    let whole = Canvas::new(&screen, area.width, area.height)?;
+    whole.draw(window)?;
+    let cut = Canvas::new(&screen, part.width, part.height)?;
+    let left = part.left.saturating_sub(area.left);
+    let top = part.top.saturating_sub(area.top);
+    cut.take_from(&whole, left, top)?;
+    let (width, height) = fitted(part.width, part.height, longest);
+    let small = Canvas::new(&screen, width, height)?;
+    small.take(&cut)?;
+    Ok(Picture {
+        png: small.png()?,
+        width,
+        height,
+        area: part,
     })
 }
 
@@ -148,6 +165,40 @@ impl Canvas {
             SelectObject(canvas.context, canvas.bitmap)
         };
         Ok(canvas)
+    }
+
+    /// Draws the window on a canvas of its size.
+    fn draw(&self, window: isize) -> io::Result<()> {
+        // SAFETY: the canvas is as large as the window and outlives the call.
+        #[allow(unsafe_code)]
+        let drawn = unsafe { PrintWindow(window as HWND, self.context, WHOLE_CONTENT) };
+        if drawn == 0 {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(())
+    }
+
+    /// Draws over all of this one what `other` shows from that point on.
+    fn take_from(&self, other: &Self, left: i32, top: i32) -> io::Result<()> {
+        // SAFETY: both contexts live; what lies outside `other` stays empty.
+        #[allow(unsafe_code)]
+        let done = unsafe {
+            BitBlt(
+                self.context,
+                0,
+                0,
+                self.width,
+                self.height,
+                other.context,
+                left,
+                top,
+                SRCCOPY,
+            )
+        };
+        if done == 0 {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(())
     }
 
     /// Blackens what `part` of the screen shows, on a canvas that shows

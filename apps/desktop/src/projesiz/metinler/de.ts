@@ -18,8 +18,10 @@ export const de: ProjesizMetinleri = {
   kabuk:
     "Shell-Befehle können den Ordner verlassen; Phoenix kann das nicht verhindern und fragt dich deshalb bei jedem Befehl.",
   silinmez: "Phoenix löscht diesen Ordner nicht.",
+  disariOkur: (ajan) =>
+    `${ajan} ändert Dateien nur im temporären Ordner dieses Chats; andere Dateien auf deinem Computer kann es ungefragt lesen.`,
   ajanOlmaz: (ajan) =>
-    `${ajan} ist ohne Projekt nicht nutzbar: Was es liest, lässt sich nicht auf diesen Ordner beschränken.`,
+    `${ajan} ist ohne Projekt nicht nutzbar: Der Agent eines Plugins lässt sich nicht in diesem Ordner halten.`,
   dosyaEkle: "Datei hinzufügen",
   kopyalandi: (adlar) => `In den Ordner der Sitzung kopiert: ${adlar}`,
   sirDosyasi: (ad) =>

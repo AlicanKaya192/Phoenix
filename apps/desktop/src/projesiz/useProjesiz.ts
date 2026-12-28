@@ -4,12 +4,14 @@ import type { Istemci } from "../protokol/istemci";
 import type { SuggestedSession } from "../protokol/uretilen/SuggestedSession";
 import type { GeciciKlasor } from "./SohbetAcilisi";
 
-/**
- * Codex does not ask before it reads, and Gemini searches files only through
- * commands, so the core cannot keep them in a folder. A plugin's agent need not ask at all.
- */
+/** A plugin's agent need not ask before it does something, so the core cannot keep it in a folder. */
 export function projesizCalisirMi(ajan: AjanTuru): boolean {
-  return ajan === "claude" || ajan === "local";
+  return ajan !== "plugin";
+}
+
+/** Codex asks before it changes a file or runs what changes one, but not before it reads. */
+export function disariOkurMu(ajan: AjanTuru): boolean {
+  return ajan === "codex";
 }
 
 interface Projesiz {

@@ -17,6 +17,12 @@ export type OnizlemeHaberi =
   | { kind: "refused"; address: string }
   | { kind: "picked"; element: SecilenOge };
 
+/** What the user draws with over the page. */
+export type CizimAraci = "pen" | "box" | "text";
+/** What becomes of what is drawn; `rest` gives the page its clicks back. */
+export type IsaretIsi =
+  { do: "draw"; tool: CizimAraci } | { do: "rest" } | { do: "undo" } | { do: "clear" };
+
 /** What the preview needs from the desktop shell. Its page stands above everything the window draws. */
 export interface OnizlemeKabugu {
   ac(adres: string, yer: OnizlemeYeri, haber: (haber: OnizlemeHaberi) => void): Promise<void>;
@@ -26,5 +32,8 @@ export interface OnizlemeKabugu {
   yerlestir(yer: OnizlemeYeri | null): Promise<void>;
   yenile(): Promise<void>;
   ogeSec(acik: boolean): Promise<void>;
+  isaretle(is: IsaretIsi): Promise<void>;
+  /** The page with what is drawn on it, a PNG as base64; `null` where none can be taken. */
+  goruntu(): Promise<string | null>;
   kapat(): Promise<void>;
 }

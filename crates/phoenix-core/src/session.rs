@@ -893,6 +893,7 @@ fn codex_access<L: AgentLauncher>(context: &SessionContext<L>) -> CodexAccess {
         context.agent,
         &context.session_id,
         context.definition_id.as_deref(),
+        context.confined,
     )
 }
 

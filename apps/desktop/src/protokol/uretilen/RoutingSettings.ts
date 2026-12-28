@@ -17,6 +17,10 @@ rules: Array<RoutingRule>,
 fallback: RoutingTarget, 
 /**
  * Whether a word of a rule stands only for itself. Else it is also found
- * with a Turkish ending: "test" in "testleri".
+ * as the languages of the window bend it: "test" in "tests".
  */
-whole_words: boolean, };
+whole_words: boolean, 
+/**
+ * A session goes up to a dearer model without a question.
+ */
+goes_up_unasked: boolean, };

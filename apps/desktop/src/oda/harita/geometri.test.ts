@@ -26,6 +26,7 @@ function ekip(projeBoylari: number[], ad = "Uygulayıcı", projeAdi = "proje"): 
         sessizDakika: null,
         baglam: null,
         turBasladiMs: null,
+        oran: null,
       } satisfies OdaAjani;
     }),
   );

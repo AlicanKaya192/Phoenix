@@ -48,7 +48,7 @@ export function AjanTarayicisi({ cekirdek, ilkListe, ilkUyari = false }: AjanTar
         setListe(cevap.reply.listing);
         return null;
       }
-      return cevap.reply.refusal;
+      return cevap.reply.kind === "refused" ? cevap.reply.refusal : null;
     },
     [cekirdek],
   );

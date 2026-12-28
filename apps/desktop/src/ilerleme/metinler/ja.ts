@@ -2,6 +2,7 @@ import type { IlerlemeMetinleri } from "./tr";
 
 export const ja: IlerlemeMetinleri = {
   ilerleme: "進行状況",
+  bitenAdim: (biten, toplam) => `${toplam} ステップ中 ${biten} 完了`,
   durum: {
     done: "完了",
     running: "進行中",

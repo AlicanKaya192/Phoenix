@@ -1,8 +1,9 @@
 import type { YonlendirmeMetinleri } from "./tr";
 
 export const zh: YonlendirmeMetinleri = {
-  eklerle: "也匹配带土耳其语词尾的词",
-  eklerleAciklama: "写有“test”的规则也会匹配“testleri”和“testten”。关闭后只匹配该词本身。",
+  eklerle: "也匹配单词的其他形式",
+  eklerleAciklama:
+    "写有“test”的规则也会匹配“tests”和“testing”，在 Phoenix 的所有语言中都有效。关闭后只匹配该词本身。",
   baslik: "按规则选择模型",
   anahtar: "按任务大小选择模型",
   uyari: "开启后，每个任务都会交给你的规则选出的模型；任务和代码可能会发送给其他提供商。",

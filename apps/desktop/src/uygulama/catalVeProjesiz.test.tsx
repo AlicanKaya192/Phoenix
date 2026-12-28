@@ -581,8 +581,8 @@ describe("a session without a project", () => {
     await waitFor(() => expect(screen.queryByRole("region", { name: "Yeni sohbet" })).toBeNull());
   });
 
-  it("starts nothing with Codex, which the core cannot keep in the folder", async () => {
-    await projesizeGec();
+  it("starts with Codex too, and says that it can read other files", async () => {
+    const acilis = await projesizeGec();
     await waitFor(() => expect(mesaj().disabled).toBe(false));
     await userEvent.click(screen.getByRole("button", { name: /^Ajan ve model/ }));
     const menu = within(screen.getByRole("dialog"));
@@ -591,10 +591,13 @@ describe("a session without a project", () => {
       within(menu.getByRole("group", { name: "Codex CLI" })).getAllByRole("button")[0] as Element,
     );
 
-    expect((await screen.findByRole("alert")).textContent).toContain(
-      "Codex projesiz oturumda kullanılamaz",
-    );
-    expect(mesaj().disabled).toBe(true);
+    expect(acilis.getByText(/^Codex .*başka dosyaları sormadan okuyabilir/)).toBeTruthy();
+    expect(acilis.queryByText(/yalnızca bu sohbetin geçici klasöründe dokunur/)).toBeNull();
+    expect(acilis.queryByRole("alert")).toBeNull();
+    await userEvent.type(mesaj(), "karşılaştır{Enter}");
+    expect(cekirdek.gonderilen("start_session", "start_scratch_session")).toMatchObject([
+      { method: "start_scratch_session", params: { agent: "codex" } },
+    ]);
   });
 
   it("waits for its folder, and asks again when none could be made", async () => {
@@ -688,7 +691,7 @@ describe("a session without a project", () => {
     expect(dosyaEkle.mock.calls).toEqual([["phoenix-session-0123456789abcdef0123456789abcdef"]]);
   });
 
-  it("is not moved to Codex, and a session with a project takes no files", async () => {
+  it("moves to Codex after saying what it can read; one with a project takes no files", async () => {
     cekirdek.oturumlar = [
       ozet("s-1", { cwd: GECICI, scratch: true }),
       ozet("s-2", { title: "Projeli", last_event_at_ms: an(9, 0) }),
@@ -696,7 +699,9 @@ describe("a session without a project", () => {
     localStorage.setItem("phoenix.anaKip", "sohbet");
     await oturumuAc();
     await userEvent.click(screen.getByRole("button", { name: BASLIK, expanded: false }));
-    expect(screen.queryByRole("menuitem", { name: /Codex'e taşı/ })).toBeNull();
+    await userEvent.click(screen.getByRole("menuitem", { name: /Codex'e taşı/ }));
+    const pencere = within(screen.getByRole("dialog"));
+    expect(pencere.getByText(/başka dosyaları sormadan okuyabilir/)).toBeTruthy();
     await userEvent.keyboard("{Escape}");
 
     await userEvent.click(screen.getByRole("radio", { name: "Kod" }));

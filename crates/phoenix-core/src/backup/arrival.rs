@@ -668,6 +668,7 @@ fn model_routing(was: Option<&str>, _: Option<&str>, closed: &mut Vec<BackupClos
         rules,
         fallback,
         whole_words,
+        goes_up_unasked: _,
     } = was
         .and_then(|saved| serde_json::from_str(saved).ok())
         .unwrap_or_default();
@@ -679,6 +680,8 @@ fn model_routing(was: Option<&str>, _: Option<&str>, closed: &mut Vec<BackupClos
         rules,
         fallback,
         whole_words,
+        // What spends more without a question is for the user to say here.
+        goes_up_unasked: false,
     })
 }
 
@@ -871,6 +874,7 @@ mod tests {
                     "on": true,
                     "rules": [routing_rule()],
                     "fallback": {"tier": "heavy", "agent": "codex", "model": null},
+                    "goes_up_unasked": true,
                 }),
             ),
             (AGENT_LIMITS, json!({"max_running_turns": 6})),
@@ -920,6 +924,7 @@ mod tests {
                 "rules": [routing_rule()],
                 "fallback": {"tier": "heavy", "agent": "codex", "model": null},
                 "whole_words": false,
+                "goes_up_unasked": false,
             })
         );
         let routing = arrival

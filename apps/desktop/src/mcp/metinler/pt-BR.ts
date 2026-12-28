@@ -85,6 +85,10 @@ export const ptBR: McpMetinleri = {
   kaydet: "Salvar",
   kaldir: "Remover",
   kaldirOnay: "Remover com os valores",
+  kaldirAdi: (ad) => `Remover: ${ad}`,
+  kaldirBasligi: (ad) => `Remover ${ad}?`,
+  kaldirAciklama:
+    "A conta vinculada e os valores guardados no Phoenix também são apagados. Os agentes não poderão mais usá-lo; você pode adicioná-lo de novo.",
   iptal: "Cancelar",
   kapat: "Fechar",
 

@@ -1,4 +1,5 @@
 import { type ReactNode, useId, useState } from "react";
+import { IlerlemeCubugu } from "../ilerleme/IlerlemeCubugu";
 import { AjanLogosu } from "../ortak/AjanLogosu";
 import { AJAN_ADLARI, AVATAR_RENGI } from "../ortak/ajanlar";
 import { IkincilDugme } from "../ortak/Dugme";
@@ -278,14 +279,17 @@ function AjanSatiri({ ajan }: { ajan: OdaAjani }) {
         <i />
         {m.haller[ajan.durum]}
       </span>
-      {ajan.sessizDakika === null ? (
-        <span className="mono now">{ajan.simdi}</span>
-      ) : (
-        <span className="x4c-warnt">
-          <Simge ad="alert" boyut={14} />
-          <span>{m.olayYok(ajan.sessizDakika)}</span>
-        </span>
-      )}
+      <span className="acell-is">
+        {ajan.sessizDakika === null ? (
+          <span className="mono now">{ajan.simdi}</span>
+        ) : (
+          <span className="x4c-warnt">
+            <Simge ad="alert" boyut={14} />
+            <span>{m.olayYok(ajan.sessizDakika)}</span>
+          </span>
+        )}
+        {ajan.oran && <IlerlemeCubugu oran={ajan.oran} genis />}
+      </span>
       <BaglamHucreleri ajan={ajan} />
     </div>
   );

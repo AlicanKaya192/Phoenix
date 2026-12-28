@@ -81,6 +81,10 @@ export const en: McpMetinleri = {
   kaydet: "Save",
   kaldir: "Remove",
   kaldirOnay: "Remove with its values",
+  kaldirAdi: (ad) => `Remove: ${ad}`,
+  kaldirBasligi: (ad) => `Remove ${ad}?`,
+  kaldirAciklama:
+    "Its linked account and the values Phoenix keeps for it are deleted too. Agents can no longer use it; you can add it again.",
   iptal: "Cancel",
   kapat: "Close",
 

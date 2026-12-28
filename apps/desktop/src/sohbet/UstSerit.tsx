@@ -1,7 +1,10 @@
 import type { ReactNode } from "react";
 import { useCanliMetinleri } from "../canli/metinler";
 import { useDevirMetinleri } from "../devir/metinler";
+import { IlerlemeCubugu } from "../ilerleme/IlerlemeCubugu";
+import type { Oran } from "../ilerleme/oran";
 import { VaultIsareti } from "../kayit/KayitSorusu";
+import { useOnizlemeMetinleri } from "../onizleme/metinler";
 import { AjanLogosu } from "../ortak/AjanLogosu";
 import type { AjanTuru } from "../ortak/ajanlar";
 import { IkincilDugme, SimgeDugmesi } from "../ortak/Dugme";
@@ -21,6 +24,8 @@ interface UstSeritProps {
   onNot?: () => void;
   /** The agents in the session; a new session shows none. */
   ajanlar: AjanTuru[];
+  /** How far the agent is with what it does now; `null` where nobody can tell. */
+  oran?: Oran | null;
   /** Shown before the agents, such as the sleep indicator of the sample data. */
   ek?: ReactNode;
   onKontrolOdasi?: () => void;
@@ -28,6 +33,8 @@ interface UstSeritProps {
   terminal?: { acik: boolean; onDegistir: () => void };
   /** Shows and hides what the agent writes and runs right now; absent without a chat. */
   canli?: { acik: boolean; onDegistir: () => void };
+  /** Shows and hides the page the agent works on; absent where there is none to show. */
+  web?: { acik: boolean; onDegistir: () => void };
   /** Hands the session's work to another; absent where there is nothing to hand over. */
   onDevret?: () => void;
   /** Before the title: opens the sidebar where the panes took its place. */
@@ -47,10 +54,12 @@ export function UstSerit({
   dal,
   onNot,
   ajanlar,
+  oran = null,
   ek,
   onKontrolOdasi,
   terminal,
   canli,
+  web,
   onDevret,
   bas,
   duzen,
@@ -61,6 +70,7 @@ export function UstSerit({
   const devir = useDevirMetinleri();
   const terminalMetni = useTerminalMetinleri();
   const canliMetni = useCanliMetinleri();
+  const { onizleme } = useOnizlemeMetinleri();
   const surukleme = useSurukleme();
   return (
     <header className="top" {...surukleme} data-calisiyor={calisiyor || undefined}>
@@ -74,6 +84,7 @@ export function UstSerit({
         </span>
       )}
       <span className="sp" />
+      {oran && <IlerlemeCubugu oran={oran} />}
       {ek}
       {onDevret && (
         <IkincilDugme simge="devret" onClick={onDevret}>
@@ -97,6 +108,18 @@ export function UstSerit({
           onClick={canli.onDegistir}
         >
           <Simge ad="kod" boyut={16} />
+        </button>
+      )}
+      {web && (
+        <button
+          type="button"
+          className={web.acik ? "ibtn on" : "ibtn"}
+          aria-label={onizleme}
+          aria-pressed={web.acik}
+          title={onizleme}
+          onClick={web.onDegistir}
+        >
+          <Simge ad="globe" boyut={16} />
         </button>
       )}
       {terminal && (

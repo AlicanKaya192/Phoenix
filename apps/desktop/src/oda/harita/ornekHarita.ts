@@ -172,6 +172,7 @@ function uye(proje: string, [rol, durum]: Uye, sira: number): OdaAjani {
       kullanilan: (12 + ((sira * 29) % 140)) * 1_000,
       pencere: 200_000,
     },
+    oran: suren ? { biten: 1 + (sira % 6), toplam: 8 } : null,
     turBasladiMs: suren ? SIMDI_MS - 134_000 : null,
   };
 }

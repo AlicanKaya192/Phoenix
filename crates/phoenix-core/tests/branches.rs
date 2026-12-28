@@ -8,7 +8,8 @@ use phoenix_core::{
 use phoenix_permission::ShellMode;
 use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentReport, AgentState,
-    Decision, DecisionSource, Delivery, Event, EventKind, ModelSpend, Starter, SuggestionReason,
+    CodexAccess, CodexApproval, CodexWriteScope, Decision, DecisionSource, Delivery, Event,
+    EventKind, ModelSpend, Starter, SuggestionReason,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenix_testkit::fresh_dir;
@@ -942,21 +943,89 @@ async fn whoever_comes_to_work_in_the_folder_is_kept_in_it() {
     }
 }
 
+/// What the user loosened for Codex holds in a project. Here its changes are
+/// refused outside the folder only because it asks about each of them.
 #[tokio::test]
-async fn codex_is_not_started_where_it_cannot_be_kept() {
-    let mut rig = rig("scratch-codex");
-    let alone = new(AgentKind::Codex, Path::new(""), None);
+async fn codex_and_gemini_work_without_a_project_and_change_nothing_outside() {
+    let mut rig = rig("scratch-others");
+    rig.core.set_permission_settings(PermissionSettings {
+        shell_mode: ShellMode::NeverAsk,
+        codex: CodexAccess {
+            approval: CodexApproval::Never,
+            write_scope: CodexWriteScope::Everywhere,
+        },
+        ..PermissionSettings::default()
+    });
+    let (claude, folder) = rig.scratch().await;
+
+    for agent in [AgentKind::Codex, AgentKind::Gemini] {
+        let alone = new(agent, Path::new(""), None);
+        let alone = rig.core.start_scratch_session(alone).await.expect("starts");
+        let (_, handed) = rig
+            .core
+            .hand_off_to_new(&claude, agent, "devral".to_owned())
+            .await
+            .expect("handed on");
+        assert_eq!(rig.launch_of(&handed).cwd, folder);
+        for session in [alone, handed] {
+            rig.turn(&session, "tamam").await;
+            let launch = rig.launch_of(&session);
+            if agent == AgentKind::Codex {
+                let held = CodexAccess {
+                    approval: CodexApproval::EveryAction,
+                    write_scope: CodexWriteScope::ProjectFolder,
+                };
+                assert_eq!(launch.codex, held);
+            }
+            let write = |path: PathBuf| json!({ "file_path": path, "content": "x" });
+            let outside = write(rig.cwd.join("a.txt"));
+            assert!(!rig.ask(&session, "Write", outside).await.allow);
+            let inside = write(launch.cwd.join("a.txt"));
+            assert!(rig.ask(&session, "Write", inside).await.allow);
+            let command = json!({ "command": "ls" });
+            assert!(rig.is_asked(&session, "Bash", command).await);
+        }
+    }
+}
+
+/// The system empties its temporary folder by itself; the chat stays.
+#[tokio::test]
+async fn chat_goes_on_after_the_system_removed_its_folder() {
+    let mut rig = rig("scratch-gone");
+    let (session, folder) = rig.scratch().await;
+    rig.core.stop_session(&session).await.expect("it runs");
+    rig.until(&session, |kind| {
+        matches!(kind, EventKind::SessionEnded { .. })
+    })
+    .await;
+    fs::remove_dir(&folder).expect("it is empty");
+    let listed = rig.core.sessions().expect("listed");
+    assert!(listed.iter().any(|it| it.session_id == session));
+
+    rig.say(&session, "devam").await;
+    rig.turn(&session, "tamam").await;
+
+    assert_eq!(rig.launch_of(&session).cwd, folder);
+    assert!(folder.is_dir());
+    let outside = json!({ "file_path": rig.cwd.join("a.txt") });
+    assert!(!rig.ask(&session, "Read", outside).await.allow);
+}
+
+#[tokio::test]
+async fn agent_of_a_plugin_is_not_started_where_it_cannot_be_kept() {
+    let mut rig = rig("scratch-plugin");
+    let alone = new(AgentKind::Plugin, Path::new(""), None);
     let refused = rig.core.start_scratch_session(alone).await;
     assert!(matches!(refused, Err(CoreError::PermissionNotEnforceable)));
 
     let (session, folder) = rig.scratch().await;
     let by_path = rig
         .core
-        .start_session(new(AgentKind::Codex, &folder, None))
+        .start_session(new(AgentKind::Plugin, &folder, None))
         .await;
     let handed = rig
         .core
-        .hand_off_to_new(&session, AgentKind::Codex, "devral".to_owned())
+        .hand_off_to_new(&session, AgentKind::Plugin, "devral".to_owned())
         .await;
 
     assert!(matches!(by_path, Err(CoreError::PermissionNotEnforceable)));

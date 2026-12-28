@@ -546,6 +546,7 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       menu={ETKISIZ_MENU}
       dal={veri.DAL}
       ajanlar={["claude", "codex"]}
+      oran={{ biten: 4, toplam: 10 }}
     />
   );
 

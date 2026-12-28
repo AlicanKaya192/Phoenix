@@ -27,6 +27,7 @@ function ajan(kimlik: string, ek: Partial<OdaAjani> = {}): OdaAjani {
     sessizDakika: null,
     baglam: null,
     turBasladiMs: null,
+    oran: null,
     ...ek,
   };
 }

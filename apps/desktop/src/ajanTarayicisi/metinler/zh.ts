@@ -70,4 +70,15 @@ export const zh: TarayiciMetinleri = {
     scroll: "滚动了",
     close: "关闭了浏览器",
   },
+  izle: {
+    baslik: "代理的浏览器",
+    kapat: "关闭",
+    bekliyor: "正在等待页面…",
+    kapali: "代理现在没有使用浏览器。",
+    kapandi: "浏览器已关闭；这是最后看到的页面。",
+    yalnizBakilir: "代理看到的页面，只能观看。",
+    sayfa: (site) => `代理打开的页面：${site}`,
+    ayar: "在右侧显示代理的页面",
+    ayarAciklama: "代理制作网站或在自己的浏览器中浏览时，页面会自动在聊天旁边打开。",
+  },
 };

@@ -2,6 +2,7 @@ import type { IlerlemeMetinleri } from "./tr";
 
 export const ru: IlerlemeMetinleri = {
   ilerleme: "Ход работы",
+  bitenAdim: (biten, toplam) => `Готово шагов: ${biten} из ${toplam}`,
   durum: {
     done: "готово",
     running: "выполняется",

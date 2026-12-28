@@ -1,23 +1,12 @@
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import { SimgeDugmesi } from "../ortak/Dugme";
 import { odagiIcerideTut, useIlkOdak } from "../ortak/pencereOdagi";
 import { Simge } from "../ortak/Simge";
 import type { SentPicture } from "../protokol/uretilen/SentPicture";
 import type { TakenPicture } from "../protokol/uretilen/TakenPicture";
+import { Goruntu } from "./Goruntu";
 import { useResimMetinleri } from "./metinler";
 import "./resim.css";
-
-/** The page's policy lets it draw a blob and no address with the content in it. */
-function Goruntu({ png, alt }: { png: string; alt: string }) {
-  const [adres, setAdres] = useState<string | null>(null);
-  useEffect(() => {
-    const baytlar = Uint8Array.from(atob(png), (harf) => harf.charCodeAt(0));
-    const yeni = URL.createObjectURL(new Blob([baytlar], { type: "image/png" }));
-    setAdres(yeni);
-    return () => URL.revokeObjectURL(yeni);
-  }, [png]);
-  return adres && <img src={adres} alt={alt} />;
-}
 
 const boy = ({ width, height }: { width: number; height: number }) => `${width}×${height}`;
 

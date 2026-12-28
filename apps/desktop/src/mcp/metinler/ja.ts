@@ -79,6 +79,10 @@ export const ja: McpMetinleri = {
   kaydet: "保存",
   kaldir: "削除",
   kaldirOnay: "値ごと削除",
+  kaldirAdi: (ad) => `削除: ${ad}`,
+  kaldirBasligi: (ad) => `${ad} を削除しますか？`,
+  kaldirAciklama:
+    "つないだアカウントと Phoenix が保存している値も削除されます。エージェントは使えなくなりますが、もう一度追加できます。",
   iptal: "キャンセル",
   kapat: "閉じる",
 

@@ -188,6 +188,8 @@ describe("the island's window", () => {
     expect(document.querySelectorAll(".ada-adimlar .bitti")).toHaveLength(1);
     adimda(4);
     expect(gorunen()).toEqual(["4/10", "Adım 4", "Adım 5", "Adım 6"]);
+    const cubuk = screen.getByRole("progressbar");
+    expect([cubuk.textContent, cubuk.getAttribute("aria-valuenow")]).toEqual(["%30", "30"]);
     adimda(10);
     expect(gorunen()).toEqual(["10/10", "Adım 8", "Adım 9", "Adım 10"]);
   });

@@ -70,9 +70,12 @@ pub struct RoutingSettings {
     /// What a new session starts with when none does.
     pub fallback: RoutingTarget,
     /// Whether a word of a rule stands only for itself. Else it is also found
-    /// with a Turkish ending: "test" in "testleri".
+    /// as the languages of the window bend it: "test" in "tests".
     #[serde(default)]
     pub whole_words: bool,
+    /// A session goes up to a dearer model without a question.
+    #[serde(default)]
+    pub goes_up_unasked: bool,
 }
 
 /// A rule as it was when it picked; it may be changed or removed since.

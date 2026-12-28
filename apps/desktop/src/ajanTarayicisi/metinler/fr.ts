@@ -76,4 +76,16 @@ export const fr: TarayiciMetinleri = {
     scroll: "a fait défiler",
     close: "a fermé le navigateur",
   },
+  izle: {
+    baslik: "Navigateur de l’agent",
+    kapat: "Fermer",
+    bekliyor: "En attente de la page…",
+    kapali: "L’agent n’utilise pas de navigateur en ce moment.",
+    kapandi: "Le navigateur est fermé ; voici la dernière page vue.",
+    yalnizBakilir: "La page que voit l’agent. Tu peux seulement regarder.",
+    sayfa: (site) => `Page ouverte par l’agent : ${site}`,
+    ayar: "Afficher la page de l’agent à droite",
+    ayarAciklama:
+      "Quand un agent construit un site ou navigue dans son navigateur, la page s’ouvre d’elle-même à côté du chat.",
+  },
 };

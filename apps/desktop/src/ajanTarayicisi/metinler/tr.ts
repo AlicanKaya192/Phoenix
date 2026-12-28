@@ -72,6 +72,19 @@ export const tr = {
     scroll: "kaydırdı",
     close: "tarayıcıyı kapattı",
   },
+  /** The page beside the chat the user watches the agent on. */
+  izle: {
+    baslik: "Ajanın tarayıcısı",
+    kapat: "Kapat",
+    bekliyor: "Sayfa bekleniyor…",
+    kapali: "Ajan şu an tarayıcı kullanmıyor.",
+    kapandi: "Tarayıcı kapandı; son görünen sayfa.",
+    yalnizBakilir: "Ajanın gördüğü sayfa. Yalnızca izlenir.",
+    sayfa: (site: string) => `Ajanın açtığı sayfa: ${site}`,
+    ayar: "Ajanın açtığı sayfa sağda görünsün",
+    ayarAciklama:
+      "Ajan bir site hazırlayınca ya da kendi tarayıcısında gezinince sayfa sohbetin yanında kendiliğinden açılır.",
+  },
 };
 
 export type TarayiciMetinleri = typeof tr;

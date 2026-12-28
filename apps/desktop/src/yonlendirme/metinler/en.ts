@@ -1,9 +1,9 @@
 import type { YonlendirmeMetinleri } from "./tr";
 
 export const en: YonlendirmeMetinleri = {
-  eklerle: "Find words with Turkish endings too",
+  eklerle: "Find words in their other forms too",
   eklerleAciklama:
-    "A rule with “test” also matches “testleri” and “testten”. When this is off, only the word itself counts.",
+    "A rule with “test” also matches “tests” and “testing”, in every language of Phoenix. When this is off, only the word itself counts.",
   baslik: "Model routing",
   anahtar: "Pick the model by the size of the task",
   uyari:

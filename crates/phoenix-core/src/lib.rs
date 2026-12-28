@@ -15,6 +15,7 @@ mod cut_off;
 mod diagnostics;
 mod documents;
 mod draft;
+mod endings;
 mod fork;
 mod guidelines;
 mod handoff;

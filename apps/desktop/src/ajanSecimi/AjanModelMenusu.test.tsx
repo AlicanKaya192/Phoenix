@@ -208,8 +208,10 @@ describe("the model menu", () => {
     ac({ listeler: [HAZIR] });
     const caba = await cabayiAc();
 
-    await userEvent.hover(dugme(/^Haiku/));
-    await userEvent.hover(caba.getByRole("button", { name: /^Yüksek/ }));
+    // Looked for before: on a busy computer that alone takes as long as the menu waits.
+    const [ustunden, vardigi] = [dugme(/^Haiku/), caba.getByRole("button", { name: /^Yüksek/ })];
+    await userEvent.hover(ustunden);
+    await userEvent.hover(vardigi);
     await new Promise((bitti) => setTimeout(bitti, 250));
 
     expect(screen.getByRole("group", { name: "Çaba" })).toBeTruthy();

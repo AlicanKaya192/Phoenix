@@ -211,6 +211,15 @@ export const sesli: SesliKabuk = {
   cevabiKapat: () => cagir("close_answer"),
 };
 
+function base64(veri: ArrayBuffer): Promise<string> {
+  return new Promise((coz, reddet) => {
+    const okuyucu = new FileReader();
+    okuyucu.onload = () => coz(String(okuyucu.result).replace(/^[^,]*,/, ""));
+    okuyucu.onerror = () => reddet(okuyucu.error);
+    okuyucu.readAsDataURL(new Blob([veri]));
+  });
+}
+
 /** See `OnizlemeKabugu`; the shell alone decides which addresses open. */
 export const onizleme: OnizlemeKabugu = {
   ac: (address, place, haber) => {
@@ -221,6 +230,11 @@ export const onizleme: OnizlemeKabugu = {
   yerlestir: (place) => cagir("place_preview", { place }),
   yenile: () => cagir("reload_preview"),
   ogeSec: (on) => cagir("pick_in_preview", { on }),
+  isaretle: (marking) => cagir("mark_preview", { marking }),
+  goruntu: async () => {
+    const png = await cagir<ArrayBuffer>("picture_preview");
+    return png.byteLength === 0 ? null : base64(png);
+  },
   kapat: () => cagir("close_preview"),
 };
 

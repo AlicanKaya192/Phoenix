@@ -13,7 +13,21 @@ export const en: OnizlemeMetinleri = {
   bosBaslik: "Type your server's address",
   bosAciklama:
     "Only pages on this computer open without asking. What a page loads into itself from elsewhere (fonts, pictures) is not asked about.",
-  sec: "Click an element on the page.",
+  araclar: {
+    ad: "Markup tools",
+    sec: "Pick an element",
+    pen: "Pen",
+    box: "Box",
+    text: "Add text",
+    geriAl: "Undo the last mark",
+    temizle: "Clear the marks",
+    secIpucu: "Click an element on the page.",
+    cizIpucu: "Draw on the page; a picture of it goes with your message.",
+    resimsiz: "Local models take no pictures; you can pick an element.",
+  },
+  resimleGider:
+    "What you write goes as your message, with a picture of the page as you drew on it.",
+  goruntuYok: "No picture of the page could be taken. Your marks are still there.",
   secilen: "Picked element",
   disMetin: "text from outside · goes to the agent as data",
   istek: "What should change?",

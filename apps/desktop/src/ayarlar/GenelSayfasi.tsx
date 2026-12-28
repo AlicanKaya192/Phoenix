@@ -4,6 +4,7 @@ import type { BildirimAyari } from "../bildirim/useBildirimler";
 import { useDiscordMetinleri } from "../discord/metinler";
 import type { DiscordAyari } from "../discord/useDiscordDurumu";
 import { KayitAyari } from "../kayit/KayitAyari";
+import { WebAyari } from "../onizleme/WebAyari";
 import { TasimaAyari } from "../tasima/TasimaAyari";
 import { DilSecici } from "./DilSecici";
 import { useAyarMetinleri } from "./metinler";
@@ -109,6 +110,7 @@ export function GenelSayfasi({
             />
           </Satir>
           {tasima && <TasimaAyari {...tasima} bekliyor={bekliyor} />}
+          {!tumu && <WebAyari />}
           {tumu && (
             <>
               <Satir ad={m.varsayilanIzinKipi}>

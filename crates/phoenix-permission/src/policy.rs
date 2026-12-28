@@ -1187,13 +1187,14 @@ pub fn can_enforce(agent: AgentKind, permissions: AgentPermissions) -> bool {
     }
 }
 
-/// Whether an agent can be kept in one folder. Codex reads files through
-/// commands it was not shown to ask about, and its sandbox lets them read
-/// anywhere. Gemini searches files only through commands.
+/// Whether an agent can be kept in one folder: what it changes and runs
+/// comes to Phoenix first. So it is with Codex while it asks about every
+/// action, but not with what it only reads: the window says that it may read
+/// anywhere. A plugin's program need not ask at all.
 pub fn can_confine(agent: AgentKind) -> bool {
     match agent {
-        AgentKind::Claude | AgentKind::Local => true,
-        AgentKind::Codex | AgentKind::Gemini | AgentKind::Plugin => false,
+        AgentKind::Claude | AgentKind::Codex | AgentKind::Gemini | AgentKind::Local => true,
+        AgentKind::Plugin => false,
     }
 }
 
@@ -2330,16 +2331,17 @@ mod tests {
     }
 
     #[test]
-    fn only_an_agent_whose_reads_are_seen_with_their_place_is_kept_in_a_folder() {
+    fn every_agent_but_a_plugins_shows_what_it_changes_and_runs() {
         let kept = [
             AgentKind::Claude,
             AgentKind::Codex,
             AgentKind::Gemini,
             AgentKind::Local,
+            AgentKind::Plugin,
         ]
         .map(can_confine);
 
-        assert_eq!(kept, [true, false, false, true]);
+        assert_eq!(kept, [true, true, true, true, false]);
     }
 
     #[test]

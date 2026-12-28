@@ -87,6 +87,10 @@ export const fr: McpMetinleri = {
   kaydet: "Enregistrer",
   kaldir: "Retirer",
   kaldirOnay: "Retirer avec ses valeurs",
+  kaldirAdi: (ad) => `Retirer : ${ad}`,
+  kaldirBasligi: (ad) => `Retirer ${ad} ?`,
+  kaldirAciklama:
+    "Son compte lié et les valeurs gardées par Phoenix sont aussi supprimés. Les agents ne pourront plus l’utiliser ; tu peux l’ajouter à nouveau.",
   iptal: "Annuler",
   kapat: "Fermer",
 

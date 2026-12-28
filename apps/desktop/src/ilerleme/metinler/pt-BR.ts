@@ -2,6 +2,7 @@ import type { IlerlemeMetinleri } from "./tr";
 
 export const ptBR: IlerlemeMetinleri = {
   ilerleme: "Progresso",
+  bitenAdim: (biten, toplam) => `${biten} de ${toplam} etapas concluídas`,
   durum: {
     done: "concluído",
     running: "em andamento",

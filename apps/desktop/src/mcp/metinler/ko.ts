@@ -77,6 +77,10 @@ export const ko: McpMetinleri = {
   kaydet: "저장",
   kaldir: "제거",
   kaldirOnay: "값까지 함께 제거",
+  kaldirAdi: (ad) => `제거: ${ad}`,
+  kaldirBasligi: (ad) => `${ad}: 제거할까요?`,
+  kaldirAciklama:
+    "연결된 계정과 Phoenix가 보관하는 값도 삭제됩니다. 에이전트는 더 이상 사용할 수 없으며, 다시 추가할 수 있습니다.",
   iptal: "취소",
   kapat: "닫기",
 

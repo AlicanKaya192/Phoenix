@@ -8,6 +8,8 @@ import { DilBaglami } from "../dil/dil";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
 import { useKilitler } from "../politika/kilitler";
+import { useProjesizMetinleri } from "../projesiz/metinler";
+import { disariOkurMu } from "../projesiz/useProjesiz";
 import type { Istemci } from "../protokol/istemci";
 import type { BridgeReply } from "../protokol/uretilen/BridgeReply";
 import type { BridgeRequest } from "../protokol/uretilen/BridgeRequest";
@@ -27,8 +29,6 @@ export const KOPRU_YOK: BridgeState = {
   trouble: null,
 };
 const AJANLAR: readonly AjanTuru[] = ["claude", "codex", "gemini", "local"];
-/** The agents that can be kept in a folder of their own (`can_confine` of the core). */
-const PROJESIZ_CALISAN: ReadonlySet<AjanTuru> = new Set(["claude", "local"]);
 /** Somebody may come in, or the line may break, while the page is open. */
 const YENIDEN_BAKMA_MS = 3000;
 
@@ -44,6 +44,7 @@ interface KopruProps {
 /** The user's own bot, by which they write to an agent from their phone: off until they set it up. */
 export function Kopru({ cekirdek, klasorSec, ilkDurum, ilkUyari = false }: KopruProps) {
   const m = useKopruMetinleri();
+  const projesizMetni = useProjesizMetinleri();
   const dil = useContext(DilBaglami);
   const { kopru: kilit } = useKilitler();
   const [durum, setDurum] = useState<BridgeState>(ilkDurum ?? KOPRU_YOK);
@@ -129,13 +130,12 @@ export function Kopru({ cekirdek, klasorSec, ilkDurum, ilkUyari = false }: Kopru
       await yap({ do: "set_start", agent, folder });
     }
   };
-  /** An agent that cannot work without a project gets one with the choice. */
-  const ajanSec = (agent: AjanTuru) =>
-    durum.folder === null && !PROJESIZ_CALISAN.has(agent)
-      ? void klasorleBasla(agent)
-      : void yap({ do: "set_start", agent, folder: durum.folder });
+  const ajanSec = (agent: AjanTuru) => void yap({ do: "set_start", agent, folder: durum.folder });
 
   const { bot, agent, folder, keeps_permissions, people, invitation, trouble } = durum;
+  const projesizNotu = disariOkurMu(agent)
+    ? projesizMetni.disariOkur(AJAN_ADLARI[agent].ad)
+    : m.projesiz;
   const kullaniciVar = people.some(({ is_user }) => is_user);
   const dugme = (yazi: string, onClick: () => void, etiket?: string) => (
     <button
@@ -201,7 +201,7 @@ export function Kopru({ cekirdek, klasorSec, ilkDurum, ilkUyari = false }: Kopru
             </Satir>
             {bot !== null && (
               <>
-                <Satir ad={m.baslangic} aciklama={folder ?? m.projesiz}>
+                <Satir ad={m.baslangic} aciklama={folder ?? projesizNotu}>
                   <div className="kpr-satir">
                     <Secim
                       etiket={m.baslangic}
@@ -212,7 +212,6 @@ export function Kopru({ cekirdek, klasorSec, ilkDurum, ilkUyari = false }: Kopru
                     />
                     {klasorSec && dugme(m.klasorSec, () => void klasorleBasla(agent))}
                     {folder !== null &&
-                      PROJESIZ_CALISAN.has(agent) &&
                       dugme(
                         m.projesizYap,
                         () => void yap({ do: "set_start", agent, folder: null }),

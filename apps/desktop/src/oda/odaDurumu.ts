@@ -1,4 +1,5 @@
 import { type Baglam, olcumden, turdan } from "../baglam/dokum";
+import { type Oran, oranVarsa } from "../ilerleme/oran";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import type { SimgeAdi } from "../ortak/Simge";
 import type { Event } from "../protokol/uretilen/Event";
@@ -33,6 +34,8 @@ export interface OdaAjani {
   arac: SimgeAdi | null;
   /** The files its tools named last, the latest first. */
   dosyalar: DokunulanDosya[];
+  /** How far it is by its own list; `null` where it keeps none or does nothing now. */
+  oran: Oran | null;
   /** How long it has been quiet, while it is. */
   sessizDakika: number | null;
   /** `null` until a turn reports its token use. */
@@ -130,6 +133,7 @@ interface OturumHali {
   is: string | null;
   arac: SimgeAdi | null;
   dosyalar: DokunulanDosya[];
+  oran: Oran | null;
   baglam: Baglam | null;
 }
 
@@ -147,6 +151,7 @@ function oturumHali(olaylar: readonly Event[]): OturumHali {
     is: null,
     arac: null,
     dosyalar: [],
+    oran: null,
     baglam: null,
   };
   // What each handoff asked for, until it reaches the agent.
@@ -176,6 +181,7 @@ function oturumHali(olaylar: readonly Event[]): OturumHali {
         break;
       case "agent_lost":
         hal.turBasladiMs = null;
+        hal.oran = null;
         hal.askida = false;
         hal.acikKartlar.clear();
         // The user says what becomes of the calls that were cut off.
@@ -215,6 +221,9 @@ function oturumHali(olaylar: readonly Event[]): OturumHali {
           hal.dosyalar = [dosya, ...hal.dosyalar.filter((eski) => eski.yol !== yol)];
         }
         break;
+      case "progress_updated":
+        hal.oran = oranVarsa(olay.done, olay.total);
+        break;
       case "permission_requested":
         // A request a rule settles carries no fingerprint; nobody is asked.
         if (olay.fingerprint !== "") {
@@ -244,6 +253,7 @@ function oturumHali(olaylar: readonly Event[]): OturumHali {
         break;
       case "turn_finished":
         hal.turBasladiMs = null;
+        hal.oran = null;
         hal.baglam = turdan(olay.context, hal.baglam);
         break;
       case "context_measured":
@@ -252,6 +262,7 @@ function oturumHali(olaylar: readonly Event[]): OturumHali {
       case "session_ended":
         hal.bitti = true;
         hal.turBasladiMs = null;
+        hal.oran = null;
         hal.sirada = false;
         hal.askida = false;
         hal.acikKartlar.clear();
@@ -302,6 +313,7 @@ export function ajanSatirlari(
         dosyalar: hal.dosyalar
           .slice(0, DOSYA_SAYISI)
           .map((dosya) => ({ ...dosya, yol: kisaYol(dosya.yol, oturum.cwd) })),
+        oran: hal.oran,
         sessizDakika:
           durum === "sessiz" && hal.sessizSn !== null ? Math.floor(hal.sessizSn / DAKIKA_SN) : null,
         baglam: hal.baglam,

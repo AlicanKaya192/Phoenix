@@ -206,6 +206,8 @@ const kabuk: Kabuk = {
     yerlestir: async () => {},
     yenile: async () => {},
     ogeSec: async () => {},
+    isaretle: async () => {},
+    goruntu: async () => null,
     kapat: async () => {},
   },
   terminal: {

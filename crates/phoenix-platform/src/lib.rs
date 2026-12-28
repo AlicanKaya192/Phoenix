@@ -34,7 +34,8 @@ pub use curl::{curl, curl_over};
 pub use desktop::{
     Area, Button, Combination, Element, GlobalKey, Key, OpenWindow, Picture, Press, area_of,
     bring_to_front, click, drag, element_at, focused_element, hand_keys_to, hidden_fields,
-    open_windows, parts_of, picture_of, press, scroll, start, start_with, type_text, window_at,
+    open_windows, parts_of, picture_of, picture_of_part, press, scroll, start, start_with,
+    type_text, window_at,
 };
 pub use full_screen::is_screen_taken;
 pub use group::ProcessGroup;
@@ -58,7 +59,7 @@ pub use policy_place::{may_be_changed, policy_file};
 pub use program::{OWN_VARIABLES, ProgramError, names_a_program, program, without_own_variables};
 pub use scratch::{
     copy_into_scratch, is_scratch_name, make_scratch_folder, names_scratch_folder,
-    scratch_folder_of,
+    restore_scratch_folder, scratch_folder_of,
 };
 pub use sleep::SleepInhibitor;
 pub use terminal::{Shell, Terminal, TerminalOutput, TerminalSize, users_shell};

@@ -2,6 +2,7 @@ import type { IlerlemeMetinleri } from "./tr";
 
 export const de: IlerlemeMetinleri = {
   ilerleme: "Fortschritt",
+  bitenAdim: (biten, toplam) => `${biten} von ${toplam} Schritten erledigt`,
   durum: {
     done: "fertig",
     running: "läuft",

@@ -454,6 +454,9 @@ impl<L: AgentLauncher> CoreService<L> {
                     windows: listed.unwrap_or_default(),
                 })
             }
+            Request::KeepPicture { name, png } => Ok(ResponseBody::PictureTaken {
+                picture: self.core.keep_picture(&name, png),
+            }),
             Request::TakePicture { window } => {
                 let core = Arc::clone(&self.core);
                 let taken = tokio::task::spawn_blocking(move || core.take_picture(&window)).await;

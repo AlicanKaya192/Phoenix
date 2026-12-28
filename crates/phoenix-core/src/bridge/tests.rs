@@ -345,9 +345,10 @@ fn agent_that_cannot_be_kept_needs_a_project() {
         folder: folder.map(|folder| folder.to_string_lossy().into_owned()),
     };
     assert_eq!(
-        rig.refusal(start(AgentKind::Codex, None)),
+        rig.refusal(start(AgentKind::Plugin, None)),
         Some(BridgeRefusal::FolderNeeded)
     );
+    assert_eq!(rig.state(start(AgentKind::Codex, None)).folder, None);
     assert_eq!(
         rig.refusal(start(AgentKind::Codex, Some(&dir.join("yok")))),
         Some(BridgeRefusal::NoSuchFolder)

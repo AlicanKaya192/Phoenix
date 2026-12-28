@@ -13,7 +13,21 @@ export const de: OnizlemeMetinleri = {
   bosBaslik: "Adresse deines Servers eingeben",
   bosAciklama:
     "Nur Seiten auf diesem Computer öffnen sich ohne Nachfrage. Was eine Seite selbst von außen lädt (Schriften, Bilder), wird nicht gefragt.",
-  sec: "Klicke auf der Seite ein Element an.",
+  araclar: {
+    ad: "Markierwerkzeuge",
+    sec: "Element wählen",
+    pen: "Stift",
+    box: "Rechteck",
+    text: "Text hinzufügen",
+    geriAl: "Letzte Markierung zurücknehmen",
+    temizle: "Markierungen löschen",
+    secIpucu: "Klicke auf der Seite ein Element an.",
+    cizIpucu: "Zeichne auf die Seite; ihr Bild geht mit deiner Nachricht.",
+    resimsiz: "Lokale Modelle nehmen keine Bilder; du kannst ein Element wählen.",
+  },
+  resimleGider:
+    "Was du schreibst, geht als Nachricht, mit einem Bild der Seite samt deinen Markierungen.",
+  goruntuYok: "Von der Seite konnte kein Bild gemacht werden. Deine Markierungen sind noch da.",
   secilen: "Gewähltes Element",
   disMetin: "Text von außen · geht als Daten an den Agenten",
   istek: "Was soll sich ändern?",

@@ -110,6 +110,10 @@ pub enum BrowserRequest {
     Close {
         session_id: String,
     },
+    /// What the browser of one chat shows now, for the user who looks on.
+    Watch {
+        session_id: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -117,7 +121,24 @@ pub enum BrowserRequest {
 #[ts(export)]
 pub enum BrowserReply {
     Listing { listing: BrowserListing },
+    View { view: BrowserView },
     Refused { refusal: BrowserRefusal },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "state", rename_all = "snake_case")]
+#[ts(export)]
+pub enum BrowserView {
+    /// The chat has none open.
+    Closed,
+    /// It is in the middle of a step; what was seen last still holds.
+    Busy,
+    Shown {
+        /// `None` before the first page.
+        site: Option<String>,
+        /// As base64.
+        png: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

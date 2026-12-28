@@ -235,7 +235,7 @@ describe("the switch between chats and code", () => {
     expect(screen.queryByText(DAL)).toBeNull();
     expect(screen.getByRole("button", { name: "Kontrol odası" })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: BASLIK, expanded: false }));
-    expect(screen.queryByRole("menuitem", { name: "Önizleme" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Değişiklikler" })).toBeNull();
     expect(screen.getByRole("menuitem", { name: "Listeden kaldır" })).toBeTruthy();
   });
 

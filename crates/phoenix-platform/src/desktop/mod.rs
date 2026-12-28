@@ -19,7 +19,7 @@ pub use open::{
     Area, OpenWindow, area_of, bring_to_front, hand_keys_to, open_windows, start, start_with,
     window_at,
 };
-pub use picture::{Picture, picture_of};
+pub use picture::{Picture, picture_of, picture_of_part};
 
 use windows_sys::Win32::UI::HiDpi::{
     DPI_AWARENESS_CONTEXT, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetThreadDpiAwarenessContext,

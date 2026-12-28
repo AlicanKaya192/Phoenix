@@ -1,9 +1,9 @@
 import type { YonlendirmeMetinleri } from "./tr";
 
 export const de: YonlendirmeMetinleri = {
-  eklerle: "Wörter auch mit türkischen Endungen finden",
+  eklerle: "Wörter auch in anderen Formen finden",
   eklerleAciklama:
-    "Eine Regel mit „test“ passt dann auch auf „testleri“ und „testten“. Ist dies aus, zählt nur das Wort selbst.",
+    "Eine Regel mit „Test“ passt auch auf „Tests“ und „testen“, in allen Sprachen von Phoenix. Ist dies aus, zählt nur das Wort selbst.",
   baslik: "Modellwahl nach Regeln",
   anahtar: "Modell nach Größe der Aufgabe wählen",
   uyari:

@@ -17,8 +17,10 @@ export const ko: ProjesizMetinleri = {
   sinir: "에이전트의 파일 도구는 이 임시 폴더 안에서만 읽고 씁니다.",
   kabuk: "셸 명령은 폴더 밖에도 닿을 수 있습니다. Phoenix가 막을 수 없어 명령마다 물어봅니다.",
   silinmez: "Phoenix는 이 폴더를 삭제하지 않습니다.",
+  disariOkur: (ajan) =>
+    `${ajan}: 파일 변경은 이 채팅의 임시 폴더 안에서만 합니다. 컴퓨터의 다른 파일은 묻지 않고 읽을 수 있습니다.`,
   ajanOlmaz: (ajan) =>
-    `${ajan}는 프로젝트 없이 쓸 수 없습니다. 읽는 파일을 이 폴더로 제한할 수 없기 때문입니다.`,
+    `${ajan}는 프로젝트 없이 쓸 수 없습니다. 플러그인의 에이전트는 이 폴더 안에 머물게 할 수 없기 때문입니다.`,
   dosyaEkle: "파일 추가",
   kopyalandi: (adlar) => `세션 폴더로 복사했습니다: ${adlar}`,
   sirDosyasi: (ad) => `${ad}은(는) 복사하지 않았습니다. 키나 비밀번호를 담는 파일 이름입니다.`,

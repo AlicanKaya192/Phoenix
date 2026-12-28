@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentHistoryEntry } from "../protokol/uretilen/AgentHistoryEntry";
 import type { AgentState } from "../protokol/uretilen/AgentState";
 import type { Event } from "../protokol/uretilen/Event";
@@ -125,6 +125,10 @@ class SahteCekirdek implements Cekirdek {
     return () => {};
   }
 
+  yayinla(olay: Event) {
+    act(() => this.#dinleyici?.(olay));
+  }
+
   olaylariTamamla = async (oturum: string) => {
     const kayit = this.kayitlar[oturum] ?? [];
     this.kayitlar[oturum] = [];
@@ -157,8 +161,8 @@ beforeEach(() => {
   localStorage.clear();
 });
 
-async function sohbetiAc(ad = BASLIK) {
-  render(<CanliUygulama cekirdek={cekirdek} kabuk={kabuk} simdi={() => SIMDI} />);
+async function sohbetiAc(ad = BASLIK, kabugu = kabuk) {
+  render(<CanliUygulama cekirdek={cekirdek} kabuk={kabugu} simdi={() => SIMDI} />);
   const kenar = within(screen.getByRole("complementary"));
   await userEvent.click(await kenar.findByRole("button", { name: new RegExp(`^${ad}`) }));
 }
@@ -308,6 +312,57 @@ describe("the chat that was moved here", () => {
     expect(sira.getByText(BASLIK)).toBeTruthy();
     expect(screen.queryByText(/The user moved/)).toBeNull();
   });
+});
+
+it("how far the agent is stands above its chat, and goes with the turn", async () => {
+  await sohbetiAc();
+  const govde = (tur: Record<string, unknown>) => cekirdek.yayinla(olay("s-1", tur));
+  govde({ type: "user_message", text: "devam" });
+  expect(screen.queryByRole("progressbar")).toBeNull();
+  govde({
+    type: "progress_updated",
+    steps: [
+      { text: "Oku", state: "done" },
+      { text: "Yaz", state: "running" },
+    ],
+    done: 1,
+    total: 2,
+  });
+  const cubuk = screen.getByRole("progressbar");
+  expect(cubuk.textContent).toBe("%50");
+  expect(cubuk.closest("header")?.textContent).toContain(BASLIK);
+  govde({ type: "turn_finished", is_error: false, context: null });
+  expect(screen.queryByRole("progressbar")).toBeNull();
+});
+
+it("the page the agent serves comes up beside its chat, and the button puts it away", async () => {
+  const onizleme = {
+    ac: vi.fn(async () => {}),
+    yanitla: async () => {},
+    yerlestir: async () => {},
+    yenile: async () => {},
+    ogeSec: async () => {},
+    isaretle: async () => {},
+    goruntu: async () => null,
+    kapat: async () => {},
+  };
+  await sohbetiAc(BASLIK, { ...kabuk, onizleme });
+  const govde = (tur: Record<string, unknown>) => cekirdek.yayinla(olay("s-1", tur));
+  govde({ type: "user_message", text: "site yap" });
+  expect(screen.queryByRole("complementary", { name: "Önizleme" })).toBeNull();
+  govde({ type: "assistant_text", text: "Hazır: http://localhost:5173/" });
+
+  expect(await screen.findByRole("complementary", { name: "Önizleme" })).toBeTruthy();
+  expect(onizleme.ac).toHaveBeenCalledWith(
+    "http://localhost:5173/",
+    expect.anything(),
+    expect.anything(),
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Önizleme" }));
+  expect(screen.queryByRole("complementary", { name: "Önizleme" })).toBeNull();
+  // Put away, it does not come back by itself.
+  govde({ type: "assistant_text", text: "Değiştirdim: http://localhost:5173/" });
+  expect(screen.queryByRole("complementary", { name: "Önizleme" })).toBeNull();
 });
 
 it("a session the CLI keeps is only read and offers no way to move it", async () => {

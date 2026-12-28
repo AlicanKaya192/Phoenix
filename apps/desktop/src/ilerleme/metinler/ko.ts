@@ -2,6 +2,7 @@ import type { IlerlemeMetinleri } from "./tr";
 
 export const ko: IlerlemeMetinleri = {
   ilerleme: "진행 상황",
+  bitenAdim: (biten, toplam) => `${toplam}단계 중 ${biten}단계 완료`,
   durum: {
     done: "완료",
     running: "진행 중",

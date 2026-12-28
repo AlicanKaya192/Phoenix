@@ -122,7 +122,7 @@ export function AdaSorTasarimi() {
     ],
     [
       "Proje gerek",
-      { ...BOS, ajan: "codex", model: null, caba: null, projesizOlur: false, sorun: "projeGerek" },
+      { ...BOS, ajan: "plugin", model: null, caba: null, projesizOlur: false, sorun: "projeGerek" },
       null,
       null,
     ],

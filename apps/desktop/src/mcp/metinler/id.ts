@@ -82,6 +82,10 @@ export const id: McpMetinleri = {
   kaydet: "Simpan",
   kaldir: "Hapus",
   kaldirOnay: "Hapus beserta nilainya",
+  kaldirAdi: (ad) => `Hapus: ${ad}`,
+  kaldirBasligi: (ad) => `Hapus ${ad}?`,
+  kaldirAciklama:
+    "Akun yang terhubung dan nilai yang disimpan Phoenix juga dihapus. Agen tidak bisa memakainya lagi; kamu bisa menambahkannya kembali.",
   iptal: "Batal",
   kapat: "Tutup",
 

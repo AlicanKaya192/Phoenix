@@ -73,4 +73,16 @@ export const id: TarayiciMetinleri = {
     scroll: "menggulir",
     close: "menutup browser",
   },
+  izle: {
+    baslik: "Peramban agen",
+    kapat: "Tutup",
+    bekliyor: "Menunggu halaman…",
+    kapali: "Agen sedang tidak memakai peramban.",
+    kapandi: "Peramban sudah ditutup; ini halaman terakhir.",
+    yalnizBakilir: "Halaman yang dilihat agen. Hanya untuk ditonton.",
+    sayfa: (site) => `Halaman yang dibuka agen: ${site}`,
+    ayar: "Tampilkan halaman agen di kanan",
+    ayarAciklama:
+      "Saat agen membuat situs atau menjelajah di perambannya sendiri, halamannya terbuka sendiri di samping obrolan.",
+  },
 };

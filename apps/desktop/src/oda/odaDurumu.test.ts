@@ -58,6 +58,23 @@ function satir(olaylar: Event[], ozet = oturum("s-1")) {
 }
 
 describe("the control room's agents", () => {
+  it("are as far as their own list says, while they work by one", () => {
+    const liste = (done: number) =>
+      olay({
+        type: "progress_updated",
+        steps: [{ text: "Çatı", state: "running" }],
+        done,
+        total: 5,
+      });
+    const suren = [basladi(), mesaj(), liste(1), liste(2)];
+    expect(satir([basladi(), mesaj()])?.oran).toBeNull();
+    expect(satir(suren)?.oran).toEqual({ biten: 2, toplam: 5 });
+    // What the user adds meanwhile begins no other work.
+    expect(satir([...suren, mesaj("bir de")])?.oran).toEqual({ biten: 2, toplam: 5 });
+    expect(satir([...suren, turBitti()])?.oran).toBeNull();
+    expect(satir([...suren, turBitti(), mesaj("yeni iş")])?.oran).toBeNull();
+  });
+
   it("lists only the sessions that run now", () => {
     const olaylar = new Map([
       ["bitti", [basladi(), olay({ type: "session_ended", reason: "stopped" })]],

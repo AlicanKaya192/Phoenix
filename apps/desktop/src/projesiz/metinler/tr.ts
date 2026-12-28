@@ -18,8 +18,11 @@ export const tr = {
   kabuk:
     "Kabuk komutları klasörün dışına çıkabilir; Phoenix bunu engelleyemez, bu yüzden her komutu sana sorar.",
   silinmez: "Phoenix bu klasörü silmez.",
+  /** Of an agent that asks before it changes something, but not before it reads. */
+  disariOkur: (ajan: string) =>
+    `${ajan} dosyaları yalnızca bu sohbetin geçici klasöründe değiştirir; bilgisayarındaki başka dosyaları sormadan okuyabilir.`,
   ajanOlmaz: (ajan: string) =>
-    `${ajan} projesiz oturumda kullanılamaz: okuduğu dosyalar bu klasörle sınırlanamıyor.`,
+    `${ajan} projesiz oturumda kullanılamaz: bir eklentinin ajanı bu klasörde tutulamıyor.`,
   dosyaEkle: "Dosya ekle",
   kopyalandi: (adlar: string) => `Oturumun klasörüne kopyalandı: ${adlar}`,
   sirDosyasi: (ad: string) => `${ad} kopyalanmadı: adı bir anahtar ya da parola dosyasının adı.`,

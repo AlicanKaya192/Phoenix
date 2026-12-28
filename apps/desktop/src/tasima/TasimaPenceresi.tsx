@@ -3,6 +3,8 @@ import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { SimgeDugmesi } from "../ortak/Dugme";
 import { odagiIcerideTut, useIlkOdak } from "../ortak/pencereOdagi";
 import { Simge } from "../ortak/Simge";
+import { useProjesizMetinleri } from "../projesiz/metinler";
+import { disariOkurMu } from "../projesiz/useProjesiz";
 import type { MovePreview } from "../protokol/uretilen/MovePreview";
 import { MesajSatirlari } from "./MesajSatirlari";
 import { useTasimaMetinleri } from "./metinler";
@@ -17,6 +19,8 @@ export type TasimaSorunu = "degisti" | "baslatilamadi";
 interface TasimaPenceresiProps {
   /** The agent the chat would go to. */
   hedef: AjanTuru;
+  /** The chat has no project. */
+  projesiz?: boolean;
   durum: OnizlemeDurumu;
   sorun?: TasimaSorunu | null;
   suruyor?: boolean;
@@ -29,6 +33,7 @@ interface TasimaPenceresiProps {
 /** Shows what of a chat would go to another provider, and moves it once the user agrees. */
 export function TasimaPenceresi({
   hedef,
+  projesiz = false,
   durum,
   sorun = null,
   suruyor = false,
@@ -37,6 +42,7 @@ export function TasimaPenceresi({
   onKapat,
 }: TasimaPenceresiProps) {
   const m = useTasimaMetinleri();
+  const projesizMetni = useProjesizMetinleri();
   const baslik = useId();
   const iptal = useIlkOdak<HTMLButtonElement>();
   const { ad } = AJAN_ADLARI[hedef];
@@ -81,6 +87,9 @@ export function TasimaPenceresi({
             <Simge ad="alert" boyut={15} />
             <span>{m.uyari}</span>
           </div>
+          {projesiz && disariOkurMu(hedef) && (
+            <span className="help">{projesizMetni.disariOkur(ad)}</span>
+          )}
           {durum.tur === "hazir" && <Gidecekler onizleme={durum.onizleme} ilkAcik={ilkAcik} />}
           {durum.tur === "hazirlaniyor" && <span className="help">{m.hazirlaniyor}</span>}
           {uyari && (

@@ -19,8 +19,10 @@ export const fr: ProjesizMetinleri = {
   kabuk:
     "Les commandes shell peuvent sortir du dossier ; Phoenix ne peut pas l’empêcher et vous demande donc votre accord pour chacune.",
   silinmez: "Phoenix ne supprime pas ce dossier.",
+  disariOkur: (ajan) =>
+    `${ajan} ne modifie des fichiers que dans le dossier temporaire de cette discussion ; il peut lire d'autres fichiers de ton ordinateur sans demander.`,
   ajanOlmaz: (ajan) =>
-    `${ajan} n’est pas utilisable sans projet : ses lectures ne peuvent pas être limitées à ce dossier.`,
+    `${ajan} n’est pas utilisable sans projet : l’agent d’un plugin ne peut pas être gardé dans ce dossier.`,
   dosyaEkle: "Ajouter un fichier",
   kopyalandi: (adlar) => `Copié dans le dossier de la session : ${adlar}`,
   sirDosyasi: (ad) =>

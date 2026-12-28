@@ -12,6 +12,8 @@ import { SimgeDugmesi } from "../ortak/Dugme";
 import { Logo } from "../ortak/Logo";
 import { klasorAdi } from "../ortak/projeKlasoru";
 import { Simge } from "../ortak/Simge";
+import { useProjesizMetinleri } from "../projesiz/metinler";
+import { disariOkurMu } from "../projesiz/useProjesiz";
 import type { ComputerUse } from "../protokol/uretilen/ComputerUse";
 import { AjanMesaji, BaglantiAcBaglami } from "../sohbet/AjanMesaji";
 import { useAdaSorMetinleri } from "./metinler";
@@ -290,7 +292,9 @@ function Secimler({ sor, liste, onListe }: SecimlerProps) {
 
 function Yerler({ sor, onSec }: { sor: AdaSorDurumu; onSec: (yer: string | null) => void }) {
   const m = useAdaSorMetinleri();
+  const projesizMetni = useProjesizMetinleri();
   const { projeler, projesizOlur, yer, ajan } = sor;
+  const { ad } = AJAN_ADLARI[ajan];
   return (
     <fieldset className="as-yerler" aria-label={m.yerler}>
       <button
@@ -300,7 +304,8 @@ function Yerler({ sor, onSec }: { sor: AdaSorDurumu; onSec: (yer: string | null)
         onClick={() => onSec(null)}
       >
         <b>{m.projesiz}</b>
-        {!projesizOlur && <span className="as-ayrinti">{m.projeGerek(AJAN_ADLARI[ajan].ad)}</span>}
+        {!projesizOlur && <span className="as-ayrinti">{m.projeGerek(ad)}</span>}
+        {disariOkurMu(ajan) && <span className="as-ayrinti">{projesizMetni.disariOkur(ad)}</span>}
       </button>
       {projeler.map((proje) => (
         <button

@@ -76,4 +76,16 @@ export const de: TarayiciMetinleri = {
     scroll: "hat gescrollt",
     close: "hat den Browser geschlossen",
   },
+  izle: {
+    baslik: "Browser des Agenten",
+    kapat: "Schließen",
+    bekliyor: "Warten auf die Seite…",
+    kapali: "Der Agent benutzt gerade keinen Browser.",
+    kapandi: "Der Browser ist geschlossen; das ist die zuletzt gesehene Seite.",
+    yalnizBakilir: "Die Seite, die der Agent sieht. Nur zum Zuschauen.",
+    sayfa: (site) => `Vom Agenten geöffnete Seite: ${site}`,
+    ayar: "Seite des Agenten rechts anzeigen",
+    ayarAciklama:
+      "Wenn ein Agent eine Website baut oder in seinem Browser unterwegs ist, öffnet sich die Seite von selbst neben dem Chat.",
+  },
 };

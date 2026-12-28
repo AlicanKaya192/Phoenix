@@ -110,15 +110,28 @@
   color: var(--fg);
 }
 
-.onz-ipucu {
+.onz-araclar {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 8px;
-  margin: 0 14px 12px;
-  font-size: 13px;
-  line-height: 19px;
-  color: var(--muted);
+  gap: 4px;
+  margin: 0 12px 12px;
+}
+
+.onz-araclar fieldset {
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface);
+}
+
+.onz-araclar .help {
+  flex: 1;
+  min-width: 0;
+  margin-left: 6px;
 }
 
 .onz-secim {

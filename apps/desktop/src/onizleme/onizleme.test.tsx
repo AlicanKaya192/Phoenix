@@ -1,11 +1,12 @@
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { AjanTuru } from "../ortak/ajanlar";
 import { PolitikaBaglami, SINIRSIZ } from "../politika/kilitler";
 import type { PolicyReport } from "../protokol/uretilen/PolicyReport";
 import { CanliOnizleme } from "./CanliOnizleme";
 import { KullaniciMetni } from "./KullaniciMetni";
-import type { OnizlemeHaberi, OnizlemeKabugu } from "./kabuk";
+import type { IsaretIsi, OnizlemeHaberi, OnizlemeKabugu } from "./kabuk";
 import { ceviriler } from "./metinler";
 import { ogeliMesaj, ogeliMesajiAyir, ogeYazisi, type SecilenOge, yerelAdresMi } from "./oge";
 import { yeriOlc } from "./useYer";
@@ -106,7 +107,13 @@ describe("yeriOlc", () => {
   });
 });
 
-function kur({ ilkAdres, politika }: { ilkAdres?: string; politika?: PolicyReport } = {}) {
+interface Kurulum {
+  ilkAdres?: string;
+  politika?: PolicyReport;
+  ajan?: AjanTuru;
+}
+
+function kur({ ilkAdres, politika, ajan = "gemini" }: Kurulum = {}) {
   let soyle: (haber: OnizlemeHaberi) => void = () => {};
   const kabuk = {
     ac: vi.fn(async (_adres: string, _yer: unknown, haber: (haber: OnizlemeHaberi) => void) => {
@@ -116,15 +123,17 @@ function kur({ ilkAdres, politika }: { ilkAdres?: string; politika?: PolicyRepor
     yerlestir: vi.fn(async () => {}),
     yenile: vi.fn(async () => {}),
     ogeSec: vi.fn(async () => {}),
+    isaretle: vi.fn(async (_is: IsaretIsi) => {}),
+    goruntu: vi.fn(async (): Promise<string | null> => "cG5n"),
     kapat: vi.fn(async () => {}),
   } satisfies OnizlemeKabugu;
-  const onMesaj = vi.fn(async (_mesaj: string) => {});
+  const onMesaj = vi.fn(async (_mesaj: string, _goruntu: string | null) => {});
   const { unmount } = render(
     <PolitikaBaglami value={politika ?? null}>
       <CanliOnizleme
         kabuk={kabuk}
         ilkAdres={ilkAdres}
-        ajan="gemini"
+        ajan={ajan}
         onMesaj={onMesaj}
         onKapat={() => {}}
       />
@@ -206,6 +215,52 @@ describe("the panel", () => {
     expect(ogeliMesajiAyir(onMesaj.mock.calls[0]?.[0] ?? "")?.istek).toBe("Büyüt");
     await waitFor(() => expect(kabuk.ogeSec).toHaveBeenLastCalledWith(false));
     expect(screen.queryByLabelText("Ne değişsin?")).toBeNull();
+  });
+
+  it("sends a picture of the page with what the user drew on it", async () => {
+    const { kabuk, onMesaj, haber } = kur({ ilkAdres: SAYFA });
+    haber(ACILDI);
+    await userEvent.click(screen.getByRole("button", { name: "Tasarım" }));
+    await userEvent.click(screen.getByRole("button", { name: "Kalem" }));
+    expect(kabuk.ogeSec).toHaveBeenLastCalledWith(false);
+    expect(kabuk.isaretle).toHaveBeenLastCalledWith({ do: "draw", tool: "pen" });
+    await userEvent.click(screen.getByRole("button", { name: "Kare" }));
+    await userEvent.click(screen.getByRole("button", { name: "Son çizileni geri al" }));
+    expect(kabuk.isaretle.mock.calls.slice(-2)).toEqual([
+      [{ do: "draw", tool: "box" }],
+      [{ do: "undo" }],
+    ]);
+
+    await userEvent.type(screen.getByLabelText("Ne değişsin?"), "Burayı büyüt");
+    await userEvent.click(screen.getByRole("button", { name: "Gemini'ye anlat" }));
+    await waitFor(() => expect(onMesaj).toHaveBeenCalledOnce());
+    const [mesaj = "", goruntu] = onMesaj.mock.calls[0] ?? [];
+    expect(goruntu).toBe("cG5n");
+    expect(ogeliMesajiAyir(mesaj)).toEqual({ istek: "Burayı büyüt", oge: `page: ${SAYFA}` });
+    await waitFor(() => expect(kabuk.isaretle).toHaveBeenLastCalledWith({ do: "clear" }));
+  });
+
+  it("sends nothing when no picture could be taken of what was drawn", async () => {
+    const { kabuk, onMesaj, haber } = kur({ ilkAdres: SAYFA });
+    kabuk.goruntu.mockResolvedValue(null);
+    haber(ACILDI);
+    await userEvent.click(screen.getByRole("button", { name: "Tasarım" }));
+    await userEvent.click(screen.getByRole("button", { name: "Yazı ekle" }));
+    await userEvent.type(screen.getByLabelText("Ne değişsin?"), "Büyüt");
+    await userEvent.click(screen.getByRole("button", { name: "Gemini'ye anlat" }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain("görüntüsü alınamadı");
+    expect(onMesaj).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Ne değişsin?")).toHaveProperty("value", "Büyüt");
+  });
+
+  it("offers only picking to a local model, which takes no pictures", async () => {
+    const { haber } = kur({ ilkAdres: SAYFA, ajan: "local" });
+    haber(ACILDI);
+    await userEvent.click(screen.getByRole("button", { name: "Tasarım" }));
+    expect(screen.getByRole("button", { name: "Kalem" })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name: "Öğe seç" })).toHaveProperty("disabled", false);
+    expect(screen.getByText(/Yerel modeller görüntü alamaz/)).toBeTruthy();
   });
 
   it("keeps what was written when it could not be sent", async () => {

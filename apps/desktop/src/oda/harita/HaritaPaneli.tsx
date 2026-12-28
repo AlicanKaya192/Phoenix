@@ -1,4 +1,5 @@
 import { type ReactNode, type Ref, useEffect, useState } from "react";
+import { IlerlemeCubugu } from "../../ilerleme/IlerlemeCubugu";
 import { AJAN_ADLARI, type AjanTuru, AVATAR_RENGI } from "../../ortak/ajanlar";
 import { IkincilDugme } from "../../ortak/Dugme";
 import { Simge } from "../../ortak/Simge";
@@ -95,6 +96,7 @@ export function AjanPaneli({
       onKapat={onKapat}
     >
       <Hal ajan={ajan} />
+      {ajan.oran && <IlerlemeCubugu oran={ajan.oran} genis />}
       {kartlar.map((kart) =>
         kart.tur === "izin" ? (
           <IzinKarti

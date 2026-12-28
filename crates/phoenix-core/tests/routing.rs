@@ -192,6 +192,7 @@ fn rules() -> RoutingSettings {
         ],
         fallback: target(ModelTier::Medium, MEDIUM),
         whole_words: false,
+        goes_up_unasked: false,
     }
 }
 
@@ -873,15 +874,25 @@ async fn rule_that_cannot_be_followed_stops_the_job_and_says_why() {
     let held = stopped(rig.held("yerel yap", &none).await);
     assert_eq!(held, (Some(5), RoutingProblem::LocalModelOff));
 
+    let mut brought = rules();
+    brought.rules.push(rule(
+        "eklenti",
+        RoutingTarget {
+            tier: ModelTier::Light,
+            agent: AgentKind::Plugin,
+            model: Some("ornek".to_owned()),
+        },
+    ));
+    rig.core.save_routing(brought).expect("valid");
     let scratch = rig
         .core
-        .pick_for_scratch(rig.described("gpt ile bak"), &none)
+        .pick_for_scratch(rig.described("eklenti ile bak"), &none)
         .await
         .expect("the rules are looked at");
     let Picked::Held(scratch) = scratch else {
-        panic!("Codex cannot be kept in its folder");
+        panic!("a plugin's agent cannot be kept in its folder");
     };
-    assert_eq!(stopped(scratch), (Some(4), RoutingProblem::NeedsProject));
+    assert_eq!(stopped(scratch), (Some(5), RoutingProblem::NeedsProject));
 
     let session = rig.start("test yaz").await;
     rig.finish_turn(&session).await;
@@ -1097,6 +1108,7 @@ async fn files_added_and_a_wanted_plan_are_looked_at() {
             ],
             fallback: target(ModelTier::Medium, MEDIUM),
             whole_words: false,
+            goes_up_unasked: false,
         })
         .expect("valid");
     let two = RoutingInput {

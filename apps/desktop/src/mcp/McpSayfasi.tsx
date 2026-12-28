@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode, useId } from "react";
 import { Anahtar, Grup, Satir } from "../ayarlar/parcalar";
+import { SimgeDugmesi } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
 import { KilitBaglami, KilitNedeni } from "../politika/KilitNedeni";
 import { useKilitler } from "../politika/kilitler";
@@ -26,6 +27,7 @@ interface McpSayfasiProps {
   /** Connects an account to a server at an address, or again. */
   onBagla?: (sunucu: McpServer) => void;
   onKes?: (sunucu: McpServer) => void;
+  onKaldir?: (sunucu: McpServer) => void;
   /** Set only by the design-data mode: what the design draws and this version does not have. */
   tasarim?: McpTasarimEki;
 }
@@ -54,6 +56,7 @@ export function McpSayfasi({
   onHesap,
   onBagla,
   onKes,
+  onKaldir,
   tasarim,
 }: McpSayfasiProps) {
   const m = useMcpMetinleri();
@@ -197,6 +200,14 @@ export function McpSayfasi({
                               onDegistir={(yeni) => onAnahtar?.(sunucu, yeni)}
                             />
                           </KilitBaglami>
+                          {onKaldir && (
+                            <SimgeDugmesi
+                              simge="cop"
+                              boyut={15}
+                              etiket={m.kaldirAdi(sunucu.name)}
+                              onClick={() => onKaldir(sunucu)}
+                            />
+                          )}
                         </span>
                       </td>
                     </tr>

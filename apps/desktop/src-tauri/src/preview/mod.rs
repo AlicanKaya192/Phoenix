@@ -19,13 +19,20 @@ use std::collections::HashSet;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::Duration;
-use tauri::ipc::Channel;
+use tauri::ipc::{Channel, Response};
 use tauri::webview::{NewWindowResponse, PageLoadEvent, PermissionResponse, WebviewBuilder};
-use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, Rect, State, Url, WebviewUrl};
+use tauri::{
+    AppHandle, Manager, PhysicalPosition, PhysicalSize, Rect, State, Url, Webview, WebviewUrl,
+};
 
 const PREVIEW: &str = "onizleme";
 const DATA_FOLDER: &str = "preview";
 const PICKER: &str = include_str!("picker.js");
+const MARKER: &str = include_str!("marker.js");
+/// Until the page has drawn what was just written on it.
+const DRAWN_AFTER: Duration = Duration::from_millis(150);
+/// The longest side of a picture; the agents' models see no more.
+const LONGEST_SIDE: u32 = 1_568;
 const LOOK_EVERY: Duration = Duration::from_millis(200);
 /// What a web view shows before its first page.
 const NO_PAGE: &str = "about:blank";
@@ -255,6 +262,90 @@ pub async fn pick_in_preview(
     Ok(())
 }
 
+/// What the user does with the marks they draw over the page.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(tag = "do", rename_all = "snake_case")]
+pub enum Marking {
+    Draw {
+        tool: MarkTool,
+    },
+    /// The page takes clicks again; the marks stay.
+    Rest,
+    Undo,
+    Clear,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MarkTool {
+    Pen,
+    Box,
+    Text,
+}
+
+impl Marking {
+    fn script(self) -> String {
+        match self {
+            Self::Draw { tool } => {
+                let tool = serde_json::json!(tool);
+                format!("({MARKER})({tool})")
+            }
+            Self::Rest => "globalThis.__phoenixMark?.use?.(null)".to_owned(),
+            Self::Undo => "globalThis.__phoenixMark?.undo?.()".to_owned(),
+            Self::Clear => "globalThis.__phoenixMark?.stop?.()".to_owned(),
+        }
+    }
+}
+
+#[tauri::command]
+pub async fn mark_preview(app: AppHandle, marking: Marking) -> Result<(), String> {
+    app.get_webview(PREVIEW).map_or(Ok(()), |webview| {
+        webview.eval(marking.script()).map_err(failed)
+    })
+}
+
+/// The page as it stands there with its marks, as a PNG; empty where Phoenix
+/// can take no picture.
+#[tauri::command]
+pub async fn picture_preview(app: AppHandle) -> Result<Response, String> {
+    let Some(webview) = app.get_webview(PREVIEW) else {
+        return Ok(Response::new(Vec::new()));
+    };
+    webview
+        .eval("globalThis.__phoenixMark?.finish?.()")
+        .map_err(failed)?;
+    let png = tauri::async_runtime::spawn_blocking(move || {
+        thread::sleep(DRAWN_AFTER);
+        picture(&webview)
+    });
+    Ok(Response::new(png.await.map_err(failed)??))
+}
+
+#[cfg(windows)]
+fn picture(webview: &Webview) -> Result<Vec<u8>, String> {
+    let window = webview.window();
+    let inside = window.inner_position().map_err(failed)?;
+    let (at, size) = (
+        webview.position().map_err(failed)?,
+        webview.size().map_err(failed)?,
+    );
+    let part = phoenix_platform::Area {
+        left: inside.x + at.x,
+        top: inside.y + at.y,
+        width: size.width,
+        height: size.height,
+    };
+    let handle = window.hwnd().map_err(failed)?.0 as isize;
+    phoenix_platform::picture_of_part(handle, part, LONGEST_SIDE)
+        .map(|picture| picture.png)
+        .map_err(|error| format!("Sayfanın görüntüsü alınamadı: {error}"))
+}
+
+#[cfg(not(windows))]
+fn picture(_: &Webview) -> Result<Vec<u8>, String> {
+    Ok(Vec::new())
+}
+
 /// The page has no way to call the shell, so the shell looks what it left.
 fn wait_for_pick(app: &AppHandle, question: u64) {
     loop {
@@ -420,6 +511,21 @@ mod tests {
         assert_eq!(shown.heard(&answer(first), first), None);
         assert!(shown.heard(&answer(second), second).is_some());
         assert_eq!(shown.heard(&answer(second), second), None);
+    }
+
+    #[test]
+    fn marks_are_told_as_the_window_writes_them() {
+        let script = |marking: Value| {
+            let marking: Marking = serde_json::from_value(marking).expect("it is one");
+            marking.script()
+        };
+        let draw = |tool: &str| script(json!({ "do": "draw", "tool": tool }));
+        for tool in ["pen", "box", "text"] {
+            assert!(draw(tool).ends_with(&format!("(\"{tool}\")")));
+        }
+        assert!(script(json!({ "do": "rest" })).ends_with("use?.(null)"));
+        assert!(script(json!({ "do": "undo" })).ends_with("undo?.()"));
+        assert!(script(json!({ "do": "clear" })).ends_with("stop?.()"));
     }
 
     /// A capability that names a window holds for every web view in it, the
