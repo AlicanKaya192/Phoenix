@@ -66,6 +66,12 @@ export const ko: VaultMetinleri = {
     '이 이름은 쓸 수 없습니다. < > : " \\ | ? *, 맨 앞과 맨 끝의 마침표나 공백은 쓰지 마세요. CON, NUL 같은 이름은 Windows가 예약해 두었습니다.',
   cokBuyuk: "저장하지 않았습니다. 노트가 1MB보다 큽니다.",
   tasindi: (ad) => `“${ad}”을(를) 휴지통으로 옮겼습니다.`,
+  klasorTasindi: (ad, sayi) =>
+    sayi === 0
+      ? `“${ad}” 폴더를 삭제했습니다.`
+      : `“${ad}” 폴더와 그 안의 노트(${s(sayi)}개)를 휴지통으로 옮겼습니다.`,
+  klasorKaldi: (ad, sayi) =>
+    `“${ad}” 폴더에는 노트가 아닌 파일이 있어 그대로 두었습니다. 휴지통으로 옮긴 노트: ${s(sayi)}개.`,
   tasinmadi: "그사이 노트가 바뀌어 옮기지 않았습니다. 지금 내용을 보고 다시 시도하세요.",
   yapilamadi: "하지 못했습니다",
   kapat: "닫기",

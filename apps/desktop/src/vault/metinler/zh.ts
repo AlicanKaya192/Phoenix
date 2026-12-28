@@ -63,6 +63,12 @@ export const zh: VaultMetinleri = {
     '不能使用这个名称。请勿使用 < > : " \\ | ? *，也不要以句点或空格开头或结尾；CON、NUL 等名称由 Windows 保留。',
   cokBuyuk: "未保存：笔记超过 1 MB。",
   tasindi: (ad) => `“${ad}”已移到回收站。`,
+  klasorTasindi: (ad, sayi) =>
+    sayi === 0
+      ? `文件夹“${ad}”已删除。`
+      : `文件夹“${ad}”及其中的笔记（${s(sayi)} 篇）已移到回收站。`,
+  klasorKaldi: (ad, sayi) =>
+    `文件夹“${ad}”中有不是笔记的文件，因此保留。已移到回收站的笔记：${s(sayi)} 篇。`,
   tasinmadi: "笔记在此期间发生了变化，因此没有移动。请查看当前内容后重试。",
   yapilamadi: "操作失败",
   kapat: "关闭",

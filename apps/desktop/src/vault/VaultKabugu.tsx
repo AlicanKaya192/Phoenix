@@ -8,6 +8,7 @@ import type { VaultHit } from "../protokol/uretilen/VaultHit";
 import { klasoru, notAdi } from "./agac";
 import { useVaultMetinleri } from "./metinler";
 import { NotAgaci } from "./NotAgaci";
+import { type SilinenSatir, useNotMenusu } from "./notMenusu";
 import "../uygulama/cerceve.css";
 import "../sohbet/sohbet.css";
 import "../arama/arama.css";
@@ -34,6 +35,7 @@ export interface VaultKenariProps {
   onYeniNotFormu: (acik: boolean) => void;
   onOlustur: (ad: string) => void;
   onSec: (yol: string) => void;
+  onSil?: (satir: SilinenSatir) => void;
   onSohbeteDon?: () => void;
   /** The design's line about the last sync, which this version does not have. */
   esitleme?: ReactNode;
@@ -107,6 +109,7 @@ export function VaultKenari({
   onYeniNotFormu,
   onOlustur,
   onSec,
+  onSil,
   onSohbeteDon,
   esitleme,
 }: VaultKenariProps) {
@@ -154,11 +157,17 @@ export function VaultKenari({
       )}
       <nav className="slist vlt-liste" aria-label={m.notlar}>
         {arama.sorgu.trim() !== "" ? (
-          <Sonuclar arama={arama} secili={secili} onSec={onSec} />
+          <Sonuclar arama={arama} secili={secili} onSec={onSec} onSil={onSil} />
         ) : notlar.length === 0 && klasorler.length === 0 ? (
           <p className="vlt-yok">{m.henuzNotYok}</p>
         ) : (
-          <NotAgaci notlar={notlar} klasorler={klasorler} secili={secili} onSec={onSec} />
+          <NotAgaci
+            notlar={notlar}
+            klasorler={klasorler}
+            secili={secili}
+            onSec={onSec}
+            onSil={onSil}
+          />
         )}
       </nav>
       {disarida > 0 && (
@@ -187,12 +196,10 @@ function Sonuclar({
   arama: { sorgu, sonuclar },
   secili,
   onSec,
-}: {
-  arama: VaultAramasi;
-  secili: string | null;
-  onSec: (yol: string) => void;
-}) {
+  onSil,
+}: Pick<VaultKenariProps, "arama" | "secili" | "onSec" | "onSil">) {
   const m = useVaultMetinleri();
+  const { menu, menuAc } = useNotMenusu(onSec, onSil);
   const { maskelendi } = useAramaMetinleri();
   return (
     <>
@@ -205,6 +212,7 @@ function Sonuclar({
           type="button"
           className={path === secili ? "vlt-sonuc on" : "vlt-sonuc"}
           onClick={() => onSec(path)}
+          onContextMenu={(olay) => menuAc({ yol: path, klasorMu: false }, olay)}
         >
           <b>{notAdi(path)}</b>
           {klasoru(path) && <span className="vlt-yer">{klasoru(path)}</span>}
@@ -213,6 +221,7 @@ function Sonuclar({
           </span>
         </button>
       ))}
+      {menu}
     </>
   );
 }

@@ -6,8 +6,8 @@ use crate::markdown::{author, link_targets, tags};
 use crate::name::{NAME_LIMIT, NotePath, without_extension};
 use crate::trash::{Trash, in_ms};
 use phoenix_protocol::{
-    SnippetPart, VaultHit, VaultLink, VaultListing, VaultNote, VaultNoteEntry, VaultRemoval,
-    VaultVersion, VaultWrite,
+    SnippetPart, VaultFolderRemoval, VaultHit, VaultLink, VaultListing, VaultNote, VaultNoteEntry,
+    VaultRemoval, VaultVersion, VaultWrite,
 };
 use phoenix_store::{SearchWords, first_secret, mask_secrets};
 use std::fs;
@@ -339,6 +339,39 @@ impl Vault {
         }
         let id = self.trash.take(place.note.as_str(), &place.file)?;
         Ok(VaultRemoval::Removed { id })
+    }
+
+    /// Moves every note below `path` to the trash and takes away the folders
+    /// that are empty then. What the vault does not list is not touched, and
+    /// neither is the folder it is in.
+    pub fn remove_folder(&self, path: &str) -> Result<VaultFolderRemoval, VaultError> {
+        let _changing = self.change();
+        let listing = self.index.scan(&self.root)?;
+        let below = format!("{path}/");
+        let mut removal = VaultFolderRemoval::default();
+        for note in listing.notes.iter().filter(|n| n.path.starts_with(&below)) {
+            match self.take(&note.path) {
+                Ok(id) => removal.ids.extend(id),
+                Err(error) if removal.ids.is_empty() => return Err(error),
+                // Another program holds this one. The user has to hear of
+                // those that went, to be able to bring them back.
+                Err(_) => {}
+            }
+        }
+        // They are sorted, so what is deeper comes later.
+        for folder in listing.folders.iter().rev() {
+            if folder == path || folder.starts_with(&below) {
+                removal.stays = !self.root.remove_if_empty(folder)?;
+            }
+        }
+        Ok(removal)
+    }
+
+    fn take(&self, path: &str) -> Result<Option<String>, VaultError> {
+        match self.place(path)?.filter(|place| place.exists) {
+            Some(place) => self.trash.take(place.note.as_str(), &place.file).map(Some),
+            None => Ok(None),
+        }
     }
 
     pub fn versions(&self) -> Result<Vec<VaultVersion>, VaultError> {

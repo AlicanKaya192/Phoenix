@@ -71,6 +71,12 @@ export const de: VaultMetinleri = {
     'Dieser Name geht nicht. Verzichte auf < > : " \\ | ? *, auf Punkt oder Leerzeichen am Anfang und am Ende; Namen wie CON und NUL hat Windows für sich reserviert.',
   cokBuyuk: "Nicht gespeichert: Die Notiz ist größer als 1 MB.",
   tasindi: (ad) => `„${ad}“ liegt jetzt im Papierkorb.`,
+  klasorTasindi: (ad, sayi) =>
+    sayi === 0
+      ? `Der Ordner „${ad}“ wurde entfernt.`
+      : `Der Ordner „${ad}“ und seine Notizen (${s(sayi)}) liegen jetzt im Papierkorb.`,
+  klasorKaldi: (ad, sayi) =>
+    `Der Ordner „${ad}“ bleibt, weil er Dateien enthält, die keine Notizen sind. Notizen im Papierkorb: ${s(sayi)}.`,
   tasinmadi:
     "Die Notiz wurde inzwischen geändert und deshalb nicht verschoben. Sieh sie dir an und versuche es erneut.",
   yapilamadi: "Das hat nicht geklappt",

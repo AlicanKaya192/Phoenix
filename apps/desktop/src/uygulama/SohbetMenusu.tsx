@@ -1,23 +1,9 @@
-import {
-  Fragment,
-  type MouseEvent,
-  type RefObject,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
-import { oklarlaGez } from "../ortak/acilirMenu";
-import { Simge, type SimgeAdi } from "../ortak/Simge";
+import { type MouseEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type MenuOgesi, menuYeri, SagTikMenusu } from "../ortak/SagTikMenusu";
+import type { SimgeAdi } from "../ortak/Simge";
 import { simgeOku } from "../sohbetSimgesi/simgeler";
 import type { KlasorYeri } from "./kabuk";
 import { useUygulamaMetinleri } from "./metinler";
-
-/** The entries of one menu, without those of the menus that open from it. */
-const OGE = ":scope > [role=menuitem], :scope > .alt-yeri > [role=menuitem]";
-/** Kept free between the menu and the window's edge. */
-const KENAR = 8;
 
 /** What can be done with a chat of the list; what is absent cannot. */
 export interface SohbetIsleri {
@@ -94,11 +80,7 @@ export function useSohbetMenusu(isleri?: (kimlik: string) => SohbetIsleri) {
     ac: ({ kimlik, baslik }: { kimlik: string; baslik: string }, olay: MouseEvent<HTMLElement>) => {
       olay.preventDefault();
       if (isleri) {
-        // From the keyboard it comes without a place of its own.
-        const { left, bottom } = olay.currentTarget.getBoundingClientRect();
-        const yersiz = olay.clientX === 0 && olay.clientY === 0;
-        const [x, y] = yersiz ? [left + KENAR, bottom] : [olay.clientX, olay.clientY];
-        setAcik({ kimlik, baslik, x, y });
+        setAcik({ kimlik, baslik, ...menuYeri(olay) });
       }
     },
   };
@@ -111,20 +93,6 @@ interface SohbetMenusuProps extends Acik {
   onKapat: () => void;
 }
 
-interface Oge {
-  simge?: SimgeAdi;
-  ad: string;
-  /** The key that picks it while the menu is open. */
-  tus?: string;
-  is?: () => void;
-  /** It opens a menu of its own. */
-  alt?: Oge[][];
-  /** Of several, this one holds. */
-  secili?: boolean;
-  tehlikeli?: boolean;
-}
-
-const TUS_ADI: Record<string, string> = { backspace: "⌫" };
 const YER_SIMGESI: Record<KlasorYeri, SimgeAdi> = {
   files: "folder",
   terminal: "term",
@@ -141,38 +109,6 @@ export function SohbetMenusu({
   onKapat,
 }: Omit<SohbetMenusuProps, "kimlik">) {
   const { sohbetMenusu: m } = useUygulamaMetinleri();
-  const menu = useRef<HTMLDivElement>(null);
-  const [yer, setYer] = useState({ left: x, top: y });
-
-  useLayoutEffect(() => {
-    const { offsetWidth = 0, offsetHeight = 0 } = menu.current ?? {};
-    setYer({
-      left: Math.max(KENAR, Math.min(x, window.innerWidth - offsetWidth - KENAR)),
-      top: Math.max(KENAR, Math.min(y, window.innerHeight - offsetHeight - KENAR)),
-    });
-  }, [x, y]);
-
-  useEffect(() => {
-    const onceki = document.activeElement;
-    menu.current?.querySelector<HTMLElement>(OGE)?.focus();
-    const disarida = (olay: Event) => {
-      if (!menu.current?.contains(olay.target as Node)) {
-        onKapat();
-      }
-    };
-    document.addEventListener("pointerdown", disarida);
-    window.addEventListener("blur", onKapat);
-    window.addEventListener("resize", onKapat);
-    return () => {
-      document.removeEventListener("pointerdown", disarida);
-      window.removeEventListener("blur", onKapat);
-      window.removeEventListener("resize", onKapat);
-      if (onceki instanceof HTMLElement) {
-        onceki.focus();
-      }
-    };
-  }, [onKapat]);
-
   const { onYanaAc, sabit, onSabitle, okunmamis, onOkunmamis, yerler = [], onKlasoruAc } = isler;
   const { onAdlandir, onSimge, onAltSohbet, onDallandir, onArsivle, onSil } = isler;
   const { gruplar: kendiGruplari = [], grup = null, onTasi } = isler;
@@ -187,12 +123,12 @@ export function SohbetMenusu({
     ad: string,
     tus: string | undefined,
     is: (() => void) | undefined,
-  ): Oge[] => (is ? [{ simge, ad, tus, is }] : []);
-  const altMenu = (simge: SimgeAdi, ad: string, alt: Oge[][]): Oge[] => {
+  ): MenuOgesi[] => (is ? [{ simge, ad, tus, is }] : []);
+  const altMenu = (simge: SimgeAdi, ad: string, alt: MenuOgesi[][]): MenuOgesi[] => {
     const dolu = alt.filter((ogeler) => ogeler.length > 0);
     return dolu.length > 0 ? [{ simge, ad, alt: dolu }] : [];
   };
-  const gruplar: Oge[][] = [
+  const gruplar: MenuOgesi[][] = [
     altMenu("dis", m.ac, [
       oge("grid", m.yanaAc, "y", onYanaAc),
       onKlasoruAc
@@ -240,202 +176,7 @@ export function SohbetMenusu({
     ],
   ].filter((ogeler) => ogeler.length > 0);
 
-  return (
-    <Menu
-      kutu={menu}
-      etiket={baslik}
-      gruplar={gruplar}
-      yer={yer}
-      onKapat={onKapat}
-      onSec={(is) => {
-        onKapat();
-        is();
-      }}
-    />
-  );
-}
-
-interface MenuProps {
-  kutu?: RefObject<HTMLDivElement | null>;
-  etiket: string;
-  gruplar: Oge[][];
-  /** Of the first menu; the others stand beside the entry they open from. */
-  yer?: { left: number; top: number };
-  /** Closes this one: for a menu that opened from another, back to its entry. */
-  onKapat: () => void;
-  onSec: (is: () => void) => void;
-}
-
-function Menu({ kutu, etiket, gruplar, yer, onKapat, onSec }: MenuProps) {
-  const [altAcik, setAltAcik] = useState<string | null>(null);
-  const altta = yer === undefined;
-  const harfler = (ogeler: Oge[]): Oge[] =>
-    ogeler.flatMap((biri) => [biri, ...harfler(biri.alt?.flat() ?? [])]);
-  return (
-    <div
-      ref={kutu}
-      className={altta ? "acilir-kutu sohbet-menusu alt" : "acilir-kutu sohbet-menusu"}
-      style={yer}
-      role="menu"
-      aria-label={etiket}
-      onContextMenu={(olay) => olay.preventDefault()}
-      onKeyDown={(olay) => {
-        // A key of a menu is for that one alone, but the letters pick from all.
-        const kapatir = altta ? ["Escape", "ArrowLeft"] : ["Escape"];
-        if (olay.key === "Tab" && altta) {
-          return;
-        }
-        if (kapatir.includes(olay.key) || olay.key === "Tab") {
-          olay.preventDefault();
-          olay.stopPropagation();
-          onKapat();
-          return;
-        }
-        const tus = olay.key === "Delete" ? "backspace" : olay.key.toLowerCase();
-        const bastigi = harfler(gruplar.flat()).find((biri) => biri.tus === tus);
-        if (bastigi?.is && !olay.ctrlKey && !olay.altKey && !olay.metaKey) {
-          olay.preventDefault();
-          olay.stopPropagation();
-          onSec(bastigi.is);
-          return;
-        }
-        oklarlaGez(olay, OGE);
-        if (olay.defaultPrevented) {
-          olay.stopPropagation();
-        }
-      }}
-    >
-      {gruplar.map((grup, sira) => (
-        <Fragment key={grup[0]?.ad}>
-          {sira > 0 && <hr />}
-          {grup.map((biri) =>
-            biri.alt ? (
-              <AltMenu
-                key={biri.ad}
-                oge={biri}
-                acik={altAcik === biri.ad}
-                onAcik={(acik) => setAltAcik(acik ? biri.ad : null)}
-                onSec={onSec}
-              />
-            ) : (
-              <MenuOgesi
-                key={biri.ad}
-                oge={biri}
-                onUstunde={() => setAltAcik(null)}
-                onClick={() => biri.is && onSec(biri.is)}
-              />
-            ),
-          )}
-        </Fragment>
-      ))}
-    </div>
-  );
-}
-
-function MenuOgesi({
-  oge,
-  onUstunde,
-  onClick,
-}: {
-  oge: Oge;
-  onUstunde: () => void;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="menuitem"
-      className={oge.tehlikeli ? "acilir-oge tehlikeli" : "acilir-oge"}
-      aria-current={oge.secili ? "true" : undefined}
-      onPointerEnter={onUstunde}
-      onClick={onClick}
-    >
-      {(oge.simge ?? oge.secili) && <Simge ad={oge.simge ?? "check"} boyut={15} />}
-      <span className="menu-ad">{oge.ad}</span>
-      {oge.tus && (
-        <span className="kbd" aria-hidden="true">
-          {TUS_ADI[oge.tus] ?? oge.tus.toUpperCase()}
-        </span>
-      )}
-    </button>
-  );
-}
-
-function AltMenu({
-  oge,
-  acik,
-  onAcik,
-  onSec,
-}: {
-  oge: Oge;
-  acik: boolean;
-  onAcik: (acik: boolean) => void;
-  onSec: (is: () => void) => void;
-}) {
-  const dugme = useRef<HTMLButtonElement>(null);
-  const kutu = useRef<HTMLDivElement>(null);
-  /** From the keyboard one goes right into it; under the pointer the focus stays. */
-  const tusla = useRef(false);
-  const [yan, setYan] = useState<{ sola: boolean; yukari: number }>({ sola: false, yukari: 0 });
-  useLayoutEffect(() => {
-    if (!acik || !dugme.current || !kutu.current) {
-      return;
-    }
-    const { right, top } = dugme.current.getBoundingClientRect();
-    const { offsetWidth, offsetHeight } = kutu.current;
-    setYan({
-      sola: right + offsetWidth + KENAR > window.innerWidth,
-      yukari: Math.max(0, top + offsetHeight + KENAR - window.innerHeight),
-    });
-    if (tusla.current) {
-      tusla.current = false;
-      kutu.current.querySelector<HTMLElement>(OGE)?.focus();
-    }
-  }, [acik]);
-  return (
-    <div className="alt-yeri" onPointerEnter={() => onAcik(true)}>
-      <button
-        ref={dugme}
-        type="button"
-        role="menuitem"
-        className="acilir-oge"
-        aria-haspopup="menu"
-        aria-expanded={acik}
-        onClick={(olay) => {
-          tusla.current = olay.detail === 0;
-          onAcik(true);
-        }}
-        onKeyDown={(olay) => {
-          if (olay.key === "ArrowRight") {
-            olay.preventDefault();
-            olay.stopPropagation();
-            tusla.current = true;
-            onAcik(true);
-          }
-        }}
-      >
-        {oge.simge && <Simge ad={oge.simge} boyut={15} />}
-        <span className="menu-ad">{oge.ad}</span>
-        <span className="menu-ok">
-          <Simge ad="chevr" boyut={13} />
-        </span>
-      </button>
-      {acik && (
-        <div className={yan.sola ? "alt-kutu sola" : "alt-kutu"} style={{ marginTop: -yan.yukari }}>
-          <Menu
-            kutu={kutu}
-            etiket={oge.ad}
-            gruplar={oge.alt ?? []}
-            onKapat={() => {
-              onAcik(false);
-              dugme.current?.focus();
-            }}
-            onSec={onSec}
-          />
-        </div>
-      )}
-    </div>
-  );
+  return <SagTikMenusu etiket={baslik} x={x} y={y} gruplar={gruplar} onKapat={onKapat} />;
 }
 
 /** The row while its name is written: Enter or leaving it keeps the name, Escape does not. */

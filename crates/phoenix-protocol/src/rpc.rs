@@ -39,8 +39,8 @@ use crate::thread::ThreadTool;
 use crate::tree::{BranchSummary, SessionTree, SuggestedSession};
 use crate::trigger::{TriggerReply, TriggerRequest};
 use crate::vault::{
-    NoteAnswer, VaultCarry, VaultHit, VaultListing, VaultNote, VaultRemoval, VaultSettings,
-    VaultTool, VaultVersion, VaultWay, VaultWrite,
+    NoteAnswer, VaultCarry, VaultFolderRemoval, VaultHit, VaultListing, VaultNote, VaultRemoval,
+    VaultSettings, VaultTool, VaultVersion, VaultWay, VaultWrite,
 };
 use crate::watcher::{WatcherReply, WatcherRequest};
 use crate::web_page::{WebPageReply, WebPageRequest};
@@ -759,6 +759,11 @@ pub enum Request {
         path: String,
         version: String,
     },
+    /// Moves every note of a folder to the vault's trash, and takes away the
+    /// folders that are empty then.
+    RemoveVaultFolder {
+        path: String,
+    },
     /// What was removed or written over, the newest first.
     ListVaultVersions,
     /// Puts one of them back in its place.
@@ -1215,6 +1220,9 @@ pub enum ResponseBody {
     },
     VaultRemoval {
         removal: VaultRemoval,
+    },
+    VaultFolderRemoval {
+        removal: VaultFolderRemoval,
     },
     VaultVersions {
         versions: Vec<VaultVersion>,

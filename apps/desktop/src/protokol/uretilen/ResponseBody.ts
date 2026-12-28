@@ -65,6 +65,7 @@ import type { TriggerReply } from "./TriggerReply";
 import type { TurnSpend } from "./TurnSpend";
 import type { UserDecision } from "./UserDecision";
 import type { VaultCarry } from "./VaultCarry";
+import type { VaultFolderRemoval } from "./VaultFolderRemoval";
 import type { VaultHit } from "./VaultHit";
 import type { VaultListing } from "./VaultListing";
 import type { VaultNote } from "./VaultNote";
@@ -129,7 +130,7 @@ folder: string, } | { "type": "vault_notes", listing: VaultListing, } | { "type"
 /**
  * `None` when there is no such note, or it is no text.
  */
-note: VaultNote | null, } | { "type": "vault_hits", hits: Array<VaultHit>, } | { "type": "vault_write", write: VaultWrite, } | { "type": "vault_removal", removal: VaultRemoval, } | { "type": "vault_versions", versions: Array<VaultVersion>, } | { "type": "vault_restore", 
+note: VaultNote | null, } | { "type": "vault_hits", hits: Array<VaultHit>, } | { "type": "vault_write", write: VaultWrite, } | { "type": "vault_removal", removal: VaultRemoval, } | { "type": "vault_folder_removal", removal: VaultFolderRemoval, } | { "type": "vault_versions", versions: Array<VaultVersion>, } | { "type": "vault_restore", 
 /**
  * Where the note is now; `None` when there is no such version.
  */

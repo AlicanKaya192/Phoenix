@@ -70,6 +70,12 @@ export const fr: VaultMetinleri = {
     'Ce nom ne peut pas être utilisé. Évite < > : " \\ | ? *, ainsi qu’un point ou une espace au début ou à la fin ; Windows se réserve des noms comme CON et NUL.',
   cokBuyuk: "Non enregistrée : la note dépasse 1 Mo.",
   tasindi: (ad) => `« ${ad} » est dans la corbeille.`,
+  klasorTasindi: (ad, sayi) =>
+    sayi === 0
+      ? `Le dossier « ${ad} » a été supprimé.`
+      : `Le dossier « ${ad} » et ses notes (${s(sayi)}) sont dans la corbeille.`,
+  klasorKaldi: (ad, sayi) =>
+    `Le dossier « ${ad} » reste, car il contient des fichiers qui ne sont pas des notes. Notes mises à la corbeille : ${s(sayi)}.`,
   tasinmadi:
     "La note a changé entre-temps et n’a donc pas été déplacée. Regarde-la telle qu’elle est et réessaie.",
   yapilamadi: "Cela n’a pas fonctionné",

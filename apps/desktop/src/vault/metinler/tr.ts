@@ -65,6 +65,12 @@ export const tr = {
     'Bu ad kullanılamaz. < > : " \\ | ? * işaretlerini, başta nokta ya da boşluğu, sonda nokta ya da boşluğu kullanma; CON ve NUL gibi adları Windows ayırmıştır.',
   cokBuyuk: "Kaydedilmedi: not 1 MB'tan büyük.",
   tasindi: (ad: string) => `“${ad}” çöp kutusuna taşındı.`,
+  klasorTasindi: (ad: string, sayi: number) =>
+    sayi === 0
+      ? `“${ad}” klasörü kaldırıldı.`
+      : `“${ad}” klasörü ve içindeki ${s(sayi)} not çöp kutusuna taşındı.`,
+  klasorKaldi: (ad: string, sayi: number) =>
+    `“${ad}” klasöründe not olmayan dosyalar var, bu yüzden yerinde kaldı. Çöp kutusuna taşınan not: ${s(sayi)}.`,
   tasinmadi: "Not bu arada değişti, bu yüzden taşınmadı. Son hâline bakıp yeniden dene.",
   yapilamadi: "Yapılamadı",
   kapat: "Kapat",

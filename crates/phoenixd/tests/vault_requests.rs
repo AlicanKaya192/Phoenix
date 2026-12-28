@@ -168,6 +168,7 @@ fn about_notes() -> Vec<Request> {
             path: path(),
             version: "x".to_owned(),
         },
+        Request::RemoveVaultFolder { path: path() },
         Request::ListVaultVersions,
         Request::RestoreVaultVersion {
             id: "1-0".to_owned(),
@@ -226,7 +227,7 @@ async fn while_it_is_off_every_request_about_notes_is_refused() {
         }
     }
 
-    assert_eq!(asked, 18);
+    assert_eq!(asked, 20);
     assert_eq!(
         fs::read_to_string(bench.folder().join("a.md")).expect("the note is there"),
         "not"

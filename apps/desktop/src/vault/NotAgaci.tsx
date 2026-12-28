@@ -11,12 +11,15 @@ import { oklarlaGez } from "../ortak/acilirMenu";
 import { Simge } from "../ortak/Simge";
 import { type AgacSatiri, agacSatirlari, klasoru } from "./agac";
 import { useVaultMetinleri } from "./metinler";
+import { type SilinenSatir, useNotMenusu } from "./notMenusu";
 
 interface NotAgaciProps {
   notlar: readonly string[];
   klasorler: readonly string[];
   secili: string | null;
   onSec: (yol: string) => void;
+  /** Without it nothing can be removed from the list. */
+  onSil?: (satir: SilinenSatir) => void;
 }
 
 const DOLGU = 8;
@@ -36,11 +39,13 @@ export const NotAgaci = memo(function NotAgaci({
   klasorler,
   secili,
   onSec,
+  onSil,
 }: NotAgaciProps) {
   const m = useVaultMetinleri();
   const dil = useContext(DilBaglami);
   const [kapali, setKapali] = useState<ReadonlySet<string>>(new Set());
   const [imlec, setImlec] = useState<string | null>(null);
+  const { menu, menuAc } = useNotMenusu(onSec, onSil);
   const satirlar = useMemo(
     () => agacSatirlari(notlar, klasorler, kapali, dil),
     [notlar, klasorler, kapali, dil],
@@ -74,7 +79,9 @@ export const NotAgaci = memo(function NotAgaci({
 
   const tus = (olay: TusOlayi<HTMLElement>) => {
     const satir = satirlar.find(({ yol }) => yol === imlec);
-    if (satir?.klasorMu && olay.key === "ArrowRight" && kapali.has(satir.yol)) {
+    if (satir && onSil && olay.key === "Delete") {
+      onSil(satir);
+    } else if (satir?.klasorMu && olay.key === "ArrowRight" && kapali.has(satir.yol)) {
       klasoruCevir(satir.yol, false);
     } else if (satir?.klasorMu && olay.key === "ArrowLeft" && !kapali.has(satir.yol)) {
       klasoruCevir(satir.yol, true);
@@ -89,29 +96,33 @@ export const NotAgaci = memo(function NotAgaci({
   };
 
   return (
-    <div className="vlt-agac" role="tree" aria-label={m.agac} tabIndex={-1} onKeyDown={tus}>
-      {satirlar.map((satir) => (
-        <button
-          key={satir.klasorMu ? `${satir.yol}/` : satir.yol}
-          type="button"
-          role="treeitem"
-          className={satir.yol === secili ? "vlt-satir on" : "vlt-satir"}
-          style={{ paddingLeft: DOLGU + satir.derinlik * GIRINTI }}
-          title={satir.ad}
-          tabIndex={satir.yol === durak ? 0 : -1}
-          aria-level={satir.derinlik + 1}
-          aria-expanded={satir.klasorMu ? !kapali.has(satir.yol) : undefined}
-          aria-selected={satir.yol === secili}
-          onFocus={() => setImlec(satir.yol)}
-          onClick={() =>
-            satir.klasorMu ? klasoruCevir(satir.yol, !kapali.has(satir.yol)) : onSec(satir.yol)
-          }
-        >
-          <SatirSimgesi satir={satir} kapali={kapali.has(satir.yol)} />
-          <span className="vlt-ad">{satir.ad}</span>
-        </button>
-      ))}
-    </div>
+    <>
+      <div className="vlt-agac" role="tree" aria-label={m.agac} tabIndex={-1} onKeyDown={tus}>
+        {satirlar.map((satir) => (
+          <button
+            key={satir.klasorMu ? `${satir.yol}/` : satir.yol}
+            type="button"
+            role="treeitem"
+            className={satir.yol === secili ? "vlt-satir on" : "vlt-satir"}
+            style={{ paddingLeft: DOLGU + satir.derinlik * GIRINTI }}
+            title={satir.ad}
+            tabIndex={satir.yol === durak ? 0 : -1}
+            aria-level={satir.derinlik + 1}
+            aria-expanded={satir.klasorMu ? !kapali.has(satir.yol) : undefined}
+            aria-selected={satir.yol === secili}
+            onFocus={() => setImlec(satir.yol)}
+            onContextMenu={(olay) => menuAc(satir, olay)}
+            onClick={() =>
+              satir.klasorMu ? klasoruCevir(satir.yol, !kapali.has(satir.yol)) : onSec(satir.yol)
+            }
+          >
+            <SatirSimgesi satir={satir} kapali={kapali.has(satir.yol)} />
+            <span className="vlt-ad">{satir.ad}</span>
+          </button>
+        ))}
+      </div>
+      {menu}
+    </>
   );
 });
 

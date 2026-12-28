@@ -70,6 +70,12 @@ export const id: VaultMetinleri = {
     'Nama ini tidak bisa dipakai. Hindari < > : " \\ | ? *, titik atau spasi di awal dan di akhir; nama seperti CON dan NUL dicadangkan Windows.',
   cokBuyuk: "Tidak disimpan: catatan lebih besar dari 1 MB.",
   tasindi: (ad) => `“${ad}” dipindahkan ke tempat sampah.`,
+  klasorTasindi: (ad, sayi) =>
+    sayi === 0
+      ? `Folder “${ad}” dihapus.`
+      : `Folder “${ad}” dan catatan di dalamnya (${s(sayi)}) dipindahkan ke tempat sampah.`,
+  klasorKaldi: (ad, sayi) =>
+    `Folder “${ad}” tetap ada karena berisi berkas yang bukan catatan. Catatan yang dipindahkan ke tempat sampah: ${s(sayi)}.`,
   tasinmadi:
     "Catatan berubah sementara itu, jadi tidak dipindahkan. Lihat isinya sekarang lalu coba lagi.",
   yapilamadi: "Tidak berhasil",

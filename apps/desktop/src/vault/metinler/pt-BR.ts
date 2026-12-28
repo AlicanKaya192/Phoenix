@@ -71,6 +71,12 @@ export const ptBR: VaultMetinleri = {
     'Este nome não pode ser usado. Evite < > : " \\ | ? *, ponto ou espaço no início e no fim; o Windows reserva nomes como CON e NUL.',
   cokBuyuk: "Não foi salva: a nota tem mais de 1 MB.",
   tasindi: (ad) => `“${ad}” foi para a lixeira.`,
+  klasorTasindi: (ad, sayi) =>
+    sayi === 0
+      ? `A pasta “${ad}” foi removida.`
+      : `A pasta “${ad}” e as notas dela (${s(sayi)}) foram para a lixeira.`,
+  klasorKaldi: (ad, sayi) =>
+    `A pasta “${ad}” continua no lugar porque contém arquivos que não são notas. Notas movidas para a lixeira: ${s(sayi)}.`,
   tasinmadi: "A nota mudou nesse meio-tempo e não foi movida. Veja como ela está e tente de novo.",
   yapilamadi: "Não deu certo",
   kapat: "Fechar",

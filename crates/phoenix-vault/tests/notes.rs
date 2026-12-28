@@ -301,6 +301,62 @@ fn writing_leaves_no_half_file_and_no_draft() {
 }
 
 #[test]
+fn removed_folder_takes_its_notes_to_the_trash_and_they_come_back() {
+    let bench = bench("klasor-sil");
+    bench.put("sohbetler/a.md", "a");
+    bench.put("sohbetler/eski/b.md", "b");
+    bench.put("sohbetler 2/c.md", "c");
+    fs::create_dir(bench.folder.join("sohbetler/boş")).expect("the folder is made");
+
+    let removal = bench.vault.remove_folder("sohbetler").expect("removed");
+
+    assert_eq!(removal.ids.len(), 2);
+    assert!(!removal.stays);
+    assert!(!bench.folder.join("sohbetler").exists());
+    assert_eq!(bench.paths(), ["sohbetler 2/c.md"]);
+
+    for id in &removal.ids {
+        bench.vault.restore(id).expect("restored");
+    }
+    assert_eq!(
+        bench.paths(),
+        ["sohbetler 2/c.md", "sohbetler/a.md", "sohbetler/eski/b.md"]
+    );
+    assert_eq!(bench.on_disk("sohbetler/eski/b.md"), "b");
+}
+
+#[test]
+fn removed_folder_stays_with_what_is_no_note() {
+    let bench = bench("klasor-kalir");
+    bench.put("proje/a.md", "a");
+    bench.put("proje/resimler/ev.png", "resim");
+    bench.put("proje/boş/b.md", "b");
+
+    let removal = bench.vault.remove_folder("proje").expect("removed");
+
+    assert_eq!(removal.ids.len(), 2);
+    assert!(removal.stays);
+    assert_eq!(bench.on_disk("proje/resimler/ev.png"), "resim");
+    assert!(!bench.folder.join("proje/boş").exists());
+}
+
+#[test]
+fn only_a_folder_of_the_vault_is_removed() {
+    let bench = bench("klasor-disari");
+    bench.put("a.md", "a");
+    let outside = bench.around.join("disarida");
+    fs::create_dir(&outside).expect("the folder is made");
+
+    for path in ["", ".", "..", "../disarida", "/", ".phoenix", "yok"] {
+        let removal = bench.vault.remove_folder(path).expect("answered");
+        assert_eq!(removal.ids.len(), 0, "{path:?}");
+    }
+
+    assert!(outside.exists());
+    assert_eq!(bench.paths(), ["a.md"]);
+}
+
+#[test]
 fn removed_and_overwritten_versions_come_back() {
     let bench = bench("cop");
     bench.put("kararlar/a.md", "bir");

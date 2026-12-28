@@ -194,9 +194,9 @@ pub use trigger::{
     WebhookState,
 };
 pub use vault::{
-    NoteAnswer, NoteStyle, VaultAuthor, VaultCarry, VaultHit, VaultLink, VaultListing, VaultNote,
-    VaultNoteEntry, VaultRemoval, VaultSettings, VaultSkipped, VaultStructure, VaultTool,
-    VaultVersion, VaultVersionReason, VaultWay, VaultWrite,
+    NoteAnswer, NoteStyle, VaultAuthor, VaultCarry, VaultFolderRemoval, VaultHit, VaultLink,
+    VaultListing, VaultNote, VaultNoteEntry, VaultRemoval, VaultSettings, VaultSkipped,
+    VaultStructure, VaultTool, VaultVersion, VaultVersionReason, VaultWay, VaultWrite,
 };
 
 pub use bridge::{

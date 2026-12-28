@@ -988,6 +988,10 @@ impl<L: AgentLauncher> CoreService<L> {
                 .at_vault(move |door| Ok(door.open()?.remove(&path, &version)?))
                 .await
                 .map(|removal| ResponseBody::VaultRemoval { removal }),
+            Request::RemoveVaultFolder { path } => self
+                .at_vault(move |door| Ok(door.open()?.remove_folder(&path)?))
+                .await
+                .map(|removal| ResponseBody::VaultFolderRemoval { removal }),
             Request::ListVaultVersions => self
                 .at_vault(|door| Ok(door.open()?.versions()?))
                 .await

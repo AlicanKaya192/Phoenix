@@ -404,6 +404,65 @@ describe("removing", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("bu yüzden taşınmadı");
     expect(vault.dosyalar.has(KARAR)).toBe(true);
   });
+
+  const sagTikla = async (ad: string) =>
+    userEvent.pointer({ keys: "[MouseRight]", target: await agacta(ad) });
+  const menuden = (ad: string) => userEvent.click(screen.getByRole("menuitem", { name: ad }));
+
+  it("removes a note from the list with the right button, and the open one stays", async () => {
+    const vault = doluVault();
+    ac(vault);
+    await notuAc();
+    await sagTikla("17 Aralık.md");
+    await menuden("Çöp kutusuna taşı");
+
+    expect(await screen.findByText("“17 Aralık” çöp kutusuna taşındı.")).toBeTruthy();
+    expect([...vault.dosyalar.keys()]).toEqual([KARAR]);
+    expect(screen.getByRole("heading", { name: "Rust ile yazılır" })).toBeTruthy();
+  });
+
+  it("removes a whole folder with the Delete key and brings all of it back", async () => {
+    const vault = doluVault();
+    vault.disaridanYaz("günlük/18 Aralık.md", "Ertesi gün.");
+    ac(vault);
+    const klasor = await agacta("günlük");
+    act(() => klasor.focus());
+    await userEvent.keyboard("{Delete}");
+
+    expect(
+      await screen.findByText("“günlük” klasörü ve içindeki 2 not çöp kutusuna taşındı."),
+    ).toBeTruthy();
+    expect([...vault.dosyalar.keys()]).toEqual([KARAR]);
+
+    await bas("Geri getir");
+    expect(await agacta("18 Aralık.md")).toBeTruthy();
+    expect(vault.dosyalar.has(GUNLUK)).toBe(true);
+  });
+
+  it("says that a folder stays with the files that are no notes", async () => {
+    const vault = doluVault();
+    vault.dolular.add("kararlar");
+    ac(vault);
+    await sagTikla("kararlar");
+    await menuden("Çöp kutusuna taşı");
+
+    expect(
+      await screen.findByText(/not olmayan dosyalar var, bu yüzden yerinde kaldı/),
+    ).toBeTruthy();
+  });
+
+  it("asks about unsaved changes before the note they are in goes", async () => {
+    const vault = doluVault();
+    ac(vault);
+    await notuAc();
+    await yaz("yarım");
+    await sagTikla("ADR-001 Rust.md");
+    await menuden("Çöp kutusuna taşı");
+
+    expect(vault.dosyalar.has(KARAR)).toBe(true);
+    await bas("Değişiklikleri bırak");
+    await waitFor(() => expect(vault.dosyalar.has(KARAR)).toBe(false));
+  });
 });
 
 describe("the map beside the notes", () => {

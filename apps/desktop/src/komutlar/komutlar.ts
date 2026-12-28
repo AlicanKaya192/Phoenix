@@ -214,6 +214,7 @@ export const ISTEK_SINIFI = {
   change_skills: "yerinde",
   write_vault_note: "yerinde",
   remove_vault_note: "yerinde",
+  remove_vault_folder: "yerinde",
   restore_vault_version: "yerinde",
   carry_vault: "yerinde",
   set_backup_folder: "yerinde",

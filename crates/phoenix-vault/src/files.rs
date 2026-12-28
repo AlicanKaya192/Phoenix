@@ -87,6 +87,18 @@ impl Root {
         Ok(())
     }
 
+    /// Takes a folder of the vault away unless something is in it; says
+    /// whether it is gone.
+    pub fn remove_if_empty(&self, folder: &str) -> Result<bool, VaultError> {
+        let folder = self.0.join(folder);
+        let Some(found) = look(&folder)? else {
+            return Ok(true);
+        };
+        self.check(&folder, &found)?;
+        // The system itself refuses one that is not empty.
+        Ok(fs::remove_dir(&folder).is_ok())
+    }
+
     /// Makes the folders on the way to `file` and makes sure they are
     /// still the vault's.
     pub fn make_way(&self, file: &Path) -> Result<(), VaultError> {

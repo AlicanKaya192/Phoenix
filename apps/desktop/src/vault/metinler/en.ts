@@ -69,6 +69,12 @@ export const en: VaultMetinleri = {
     'This name cannot be used. Leave out < > : " \\ | ? *, a dot or space at the start and a dot or space at the end; Windows keeps names such as CON and NUL for itself.',
   cokBuyuk: "Not saved: the note is larger than 1 MB.",
   tasindi: (ad) => `“${ad}” was moved to the trash.`,
+  klasorTasindi: (ad, sayi) =>
+    sayi === 0
+      ? `The folder “${ad}” was removed.`
+      : `The folder “${ad}” and the notes in it (${s(sayi)}) were moved to the trash.`,
+  klasorKaldi: (ad, sayi) =>
+    `The folder “${ad}” stays because it holds files that are not notes. Notes moved to the trash: ${s(sayi)}.`,
   tasinmadi: "The note changed in the meantime, so it was not moved. Look at it now and try again.",
   yapilamadi: "That did not work",
   kapat: "Close",

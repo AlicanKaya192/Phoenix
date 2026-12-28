@@ -11,6 +11,7 @@ import type { VaultStructure } from "../protokol/uretilen/VaultStructure";
 import { klasoru, notAdi } from "./agac";
 import { useVaultMetinleri } from "./metinler";
 import { Bildirim, NotEkrani } from "./NotEkrani";
+import type { SilinenSatir } from "./notMenusu";
 import { useVault, type VaultCekirdegi } from "./useVault";
 import { VaultHaritasi } from "./VaultHaritasi";
 import {
@@ -47,8 +48,8 @@ interface Taslak {
 interface Bildiri {
   cesit: "bilgi" | "uyari";
   metin: string;
-  /** The version in the trash that brings the removed note back. */
-  geriGetir?: string;
+  /** The versions in the trash that bring back what was removed. */
+  geriGetir?: readonly string[];
 }
 
 /** The same function for as long as the component lives, doing what the last one drawn does. */
@@ -232,7 +233,15 @@ export function CanliVault({
       });
     });
 
-  const copeTasi = (tasinan: VaultNote) =>
+  /** Closes the open note if it was among those that are gone. */
+  const birakilsin = (gitti: (yol: string) => boolean) => {
+    if (acikYol !== null && gitti(acikYol)) {
+      setAcikYol(null);
+      setNot(undefined);
+    }
+  };
+
+  const copeTasi = (tasinan: Pick<VaultNote, "path" | "version">) =>
     dene(async () => {
       const cevap = await cekirdek.istek({
         method: "remove_vault_note",
@@ -245,29 +254,75 @@ export function CanliVault({
       if (removal.outcome === "changed") {
         setBildiri({ cesit: "uyari", metin: m.tasinmadi });
       } else {
-        setAcikYol(null);
-        setNot(undefined);
+        birakilsin((yol) => yol === tasinan.path);
         if (removal.outcome === "removed") {
           setBildiri({
             cesit: "bilgi",
             metin: m.tasindi(notAdi(tasinan.path)),
-            geriGetir: removal.id,
+            geriGetir: [removal.id],
           });
         }
       }
       await yenile();
     });
 
-  const geriGetir = (surum: string) =>
+  const klasoruTasi = (klasor: string) =>
     dene(async () => {
       const cevap = await cekirdek.istek({
-        method: "restore_vault_version",
-        params: { id: surum },
+        method: "remove_vault_folder",
+        params: { path: klasor },
       });
-      if (cevap.type === "vault_restore" && cevap.path !== null) {
-        ac(cevap.path);
-        await yenile();
+      if (cevap.type !== "vault_folder_removal") {
+        return;
       }
+      const { ids, stays } = cevap.removal;
+      birakilsin((yol) => yol.startsWith(`${klasor}/`));
+      setBildiri({
+        cesit: "bilgi",
+        metin: (stays ? m.klasorKaldi : m.klasorTasindi)(notAdi(klasor), ids.length),
+        geriGetir: ids,
+      });
+      await yenile();
+    });
+
+  /** Removes what was asked for in the list, whichever note is open. */
+  const sil = useSabit(({ yol, klasorMu }: SilinenSatir) => {
+    const is = async () => {
+      if (klasorMu) {
+        await klasoruTasi(yol);
+        return;
+      }
+      await dene(async () => {
+        const cevap = await cekirdek.istek({ method: "read_vault_note", params: { path: yol } });
+        if (cevap.type === "vault_note" && cevap.note) {
+          await copeTasi(cevap.note);
+        } else {
+          await yenile();
+        }
+      });
+    };
+    if (acikYol !== null && (klasorMu ? acikYol.startsWith(`${yol}/`) : acikYol === yol)) {
+      koru(() => void is());
+    } else {
+      void is();
+    }
+  });
+
+  const geriGetir = (surumler: readonly string[]) =>
+    dene(async () => {
+      const yollar: string[] = [];
+      for (const id of surumler) {
+        const cevap = await cekirdek.istek({ method: "restore_vault_version", params: { id } });
+        if (cevap.type === "vault_restore" && cevap.path !== null) {
+          yollar.push(cevap.path);
+        }
+      }
+      setBildiri(null);
+      const [ilk] = yollar;
+      if (ilk !== undefined && surumler.length === 1) {
+        koru(() => ac(ilk));
+      }
+      await yenile();
     });
 
   const yapiSec = (yapi: VaultStructure) =>
@@ -356,8 +411,9 @@ export function CanliVault({
         cesit={bildiri.cesit}
         onKapat={() => setBildiri(null)}
         eylemler={
-          bildiri.geriGetir && (
-            <IkincilDugme onClick={() => void geriGetir(bildiri.geriGetir ?? "")}>
+          bildiri.geriGetir &&
+          bildiri.geriGetir.length > 0 && (
+            <IkincilDugme onClick={() => void geriGetir(bildiri.geriGetir ?? [])}>
               {m.geriGetir}
             </IkincilDugme>
           )
@@ -388,18 +444,22 @@ export function CanliVault({
           onYeniNotFormu={formuAc}
           onOlustur={(ad) => void olustur(ad)}
           onSec={sec}
+          onSil={sil}
           onSohbeteDon={sohbeteDon}
         />
       }
     >
       {sekme === "harita" ? (
-        <VaultHaritasi
-          notlar={liste.notes}
-          simdi={simdi}
-          onNotAc={sec}
-          onYeniNot={() => formuAc(true)}
-          bas={sekmeler}
-        />
+        <>
+          <VaultHaritasi
+            notlar={liste.notes}
+            simdi={simdi}
+            onNotAc={sec}
+            onYeniNot={() => formuAc(true)}
+            bas={sekmeler}
+          />
+          {bant}
+        </>
       ) : not && not.path === acikYol ? (
         <NotEkrani
           bas={sekmeler}

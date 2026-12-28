@@ -49,6 +49,8 @@ export class SahteVault {
   /** What each read note has besides its text. */
   ekler: Partial<VaultNote> = {};
   disarida = 0;
+  /** Folders that hold something besides notes. */
+  readonly dolular = new Set<string>();
   /** The folders Obsidian knows. */
   obsidian: string[] = [];
   /** What copying to or from a folder does; nothing new comes from one that is not here. */
@@ -77,6 +79,14 @@ export class SahteVault {
 
   #yolu(ad: string): string | null {
     return [...this.dosyalar.keys()].find((yol) => yol.endsWith(`${ad}.md`)) ?? null;
+  }
+
+  #coptur(path: string): string {
+    const id = `c${this.cop.length + 1}`;
+    this.cop.unshift({ id, path, at_ms: Date.now(), reason: "removed" });
+    this.#copMetinleri.set(id, this.dosyalar.get(path)?.metin ?? "");
+    this.dosyalar.delete(path);
+    return id;
   }
 
   istek = async (istek: Request): Promise<ResponseBody> => {
@@ -167,11 +177,14 @@ export class SahteVault {
         if (`${dosya.surum}` !== version) {
           return { type: "vault_removal", removal: { outcome: "changed" } };
         }
-        const id = `c${this.cop.length + 1}`;
-        this.cop.unshift({ id, path, at_ms: Date.now(), reason: "removed" });
-        this.#copMetinleri.set(id, dosya.metin);
-        this.dosyalar.delete(path);
-        return { type: "vault_removal", removal: { outcome: "removed", id } };
+        return { type: "vault_removal", removal: { outcome: "removed", id: this.#coptur(path) } };
+      }
+      case "remove_vault_folder": {
+        const { path } = istek.params;
+        const ids = [...this.dosyalar.keys()]
+          .filter((yol) => yol.startsWith(`${path}/`))
+          .map((yol) => this.#coptur(yol));
+        return { type: "vault_folder_removal", removal: { ids, stays: this.dolular.has(path) } };
       }
       case "list_vault_versions":
         return { type: "vault_versions", versions: [...this.cop] };
