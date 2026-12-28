@@ -4,6 +4,7 @@
 //!
 //! `phoenix-voice <folder of the models> <file of the voice>` takes one line
 //! of JSON for each thing on its input and tells one for each on its output.
+//! The folder of the models for Turkish may follow.
 
 use serde::{Deserialize, Serialize};
 use std::io::{self, BufRead, Write};
@@ -67,11 +68,17 @@ fn main() {
 #[cfg(windows)]
 fn main() {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
-    let [folder, style] = arguments.as_slice() else {
-        eprintln!("phoenix-voice <folder of the models> <file of the voice>");
-        std::process::exit(2);
+    let (folder, style, turkish) = match arguments.as_slice() {
+        [folder, style] => (folder, style, None),
+        [folder, style, turkish] => (folder, style, Some(turkish.as_ref())),
+        _ => {
+            eprintln!(
+                "phoenix-voice <folder of the models> <file of the voice> [folder for Turkish]"
+            );
+            std::process::exit(2);
+        }
     };
-    saying::run(folder.as_ref(), style.as_ref());
+    saying::run(folder.as_ref(), style.as_ref(), turkish);
 }
 
 /// Whether it was told that Phoenix speaks, by the turn it was told for. What
@@ -97,7 +104,7 @@ mod saying {
     use phoenix_voice::quiet::without_quiet_edges;
     use phoenix_voice::reading::read_out;
     use phoenix_voice::text::{language_of, pieces, plain};
-    use phoenix_voice::{RATE, Speaker, Voice, Wish};
+    use phoenix_voice::{Said, Speaker, Voices, Wish};
     use std::collections::{HashMap, VecDeque};
     use std::io;
     use std::path::Path;
@@ -110,13 +117,11 @@ mod saying {
 
     /// The models fill half a gigabyte.
     const GOES_AFTER: Duration = Duration::from_secs(300);
-    /// More sounds no clearer and takes longer.
-    const STEPS: usize = 8;
-    const SPEED: f32 = 1.05;
-    const BREATH: usize = RATE * 18 / 100;
+    /// In hundredths of a second, as those below.
+    const BREATH: usize = 18;
     /// What stays of the model's own quiet before a sentence and after it.
-    const BEFORE: usize = RATE * 3 / 100;
-    const AFTER: usize = RATE * 6 / 100;
+    const BEFORE: usize = 3;
+    const AFTER: usize = 6;
 
     /// The loudspeaker gives back a sound before the last of it was heard.
     const LINGERS: Duration = Duration::from_millis(200);
@@ -130,13 +135,13 @@ mod saying {
     }
 
     enum Sound {
-        Piece(u64, Vec<f32>),
+        Piece(u64, Said),
         /// So many of the texts are through.
         End(u64),
     }
 
-    pub fn run(folder: &Path, style: &Path) {
-        let Ok(voice) = Voice::open(folder, style) else {
+    pub fn run(folder: &Path, style: &Path, turkish: Option<&Path>) {
+        let Ok(voice) = Voices::open(folder, style, turkish) else {
             tell(&Line::Mute);
             return orders(|_| ());
         };
@@ -187,9 +192,9 @@ mod saying {
         });
     }
 
-    fn make(mut voice: Voice, texts: &Receiver<Text>, sounds: &Sender<Sound>, now: &AtomicU64) {
+    fn make(mut voice: Voices, texts: &Receiver<Text>, sounds: &Sender<Sound>, now: &AtomicU64) {
         let mut made = 0;
-        let mut learned: HashMap<String, Vec<f32>> = HashMap::new();
+        let mut learned: HashMap<String, Said> = HashMap::new();
         let mut later = VecDeque::new();
         voice.warm();
         loop {
@@ -214,7 +219,11 @@ mod saying {
                 continue;
             }
             let language = language_of(&text.text, &text.language).to_owned();
-            for piece in pieces(&read_out(&plain(&text.text), &language)) {
+            if !voice.knows(&language) {
+                tell(&Line::Mute);
+            }
+            let longest = voice.longest(&language);
+            for piece in pieces(&read_out(&plain(&text.text), &language), longest) {
                 if now.load(Ordering::SeqCst) != text.turn {
                     break;
                 }
@@ -225,7 +234,8 @@ mod saying {
                 let Ok(mut sound) = made else {
                     continue;
                 };
-                sound.resize(sound.len() + BREATH, 0.0);
+                let breath = sound.rate * BREATH / 100;
+                sound.samples.extend(vec![0.0; breath]);
                 let _ = sounds.send(Sound::Piece(text.turn, sound));
             }
             made += 1;
@@ -252,9 +262,11 @@ mod saying {
         }
     }
 
-    fn said(voice: &mut Voice, text: &str, language: &str) -> io::Result<Vec<f32>> {
-        let sound = voice.say(text, language, STEPS, SPEED)?;
-        Ok(without_quiet_edges(&sound, BEFORE, AFTER).to_vec())
+    fn said(voice: &mut Voices, text: &str, language: &str) -> io::Result<Said> {
+        let Said { samples, rate } = voice.say(text, language)?;
+        let (before, after) = (rate * BEFORE / 100, rate * AFTER / 100);
+        let samples = without_quiet_edges(&samples, before, after).to_vec();
+        Ok(Said { samples, rate })
     }
 
     /// What Phoenix wants of the voice by now.
@@ -280,7 +292,7 @@ mod saying {
 
     fn play(sounds: &Receiver<Sound>, wanted: &Wanted) {
         // Opened anew each time, for the user may have chosen another since.
-        let mut speaker = None;
+        let mut speaker: Option<Speaker> = None;
         let mut told = Told::default();
         for sound in sounds {
             match sound {
@@ -288,8 +300,13 @@ mod saying {
                     if wanted.wish(turn) == Wish::End {
                         continue;
                     }
+                    // The next text may be in another language, and so in
+                    // another voice.
+                    if speaker.as_ref().is_some_and(|it| it.rate() != sound.rate) {
+                        speaker = None;
+                    }
                     if speaker.is_none() {
-                        speaker = Speaker::open().ok();
+                        speaker = Speaker::open(sound.rate).ok();
                         told.is_over();
                     }
                     if told.is_news(turn) {
@@ -310,7 +327,7 @@ mod saying {
                         wish
                     };
                     if let Some(open) = &mut speaker
-                        && open.play(&sound, wish).is_err()
+                        && open.play(&sound.samples, wish).is_err()
                     {
                         speaker = None;
                     }

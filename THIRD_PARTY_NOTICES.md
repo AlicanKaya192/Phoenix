@@ -94,6 +94,14 @@ The permission notice is the one above.
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
 
+## EMA Lightning
+
+<https://huggingface.co/canberkkkkkk/ema-lightning>, turned into ONNX in <https://huggingface.co/ozcancelik/ema-lightning-onnx>.
+
+- `crates/phoenix-voice/src/turkish.rs` and `timeline.rs`: in which order its models are asked and with what, after `web/tts.js`. Written anew in Rust.
+
+Licensed under the Apache License, Version 2.0, <http://www.apache.org/licenses/LICENSE-2.0>.
+
 # Marks
 
 The marks of Claude (Anthropic), OpenAI, which stands for Codex, and Gemini (Google) in `apps/desktop/src/ortak/logoYollari.ts` belong to their owners. Phoenix shows them only to say which agent is meant; it is not made, sponsored or endorsed by those companies, and the MIT notices above do not cover the marks.
@@ -104,6 +112,7 @@ Phoenix comes without these. It fetches them from huggingface.co once the user a
 
 - Whisper `base` and `large-v3-turbo` of OpenAI, as `ggerganov/whisper.cpp` offers them: MIT.
 - Supertonic 3 of Supertone Inc.: code under MIT, the models under the BigScience Open RAIL-M license, <https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE>. It allows use and passing on, also commercially, but not for what its Attachment A names, such as passing somebody else's voice off as real. Who hears the voice has to be able to know that a machine made it; Phoenix says so where the voice is chosen.
+- EMA Lightning of canberkkkkkk, as `ozcancelik/ema-lightning-onnx` offers it in ONNX: Apache License, Version 2.0. It says Turkish. Its voice was designed by a machine and is nobody's.
 
 # Services
 

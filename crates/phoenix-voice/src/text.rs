@@ -2,21 +2,22 @@
 
 use crate::reading::is_short_for;
 
-/// The models were made for no more at once.
-const LONGEST: usize = 300;
+/// The models for every language were made for no more at once.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) const LONGEST: usize = 300;
 /// So the first words come soon.
 const LONGEST_FIRST: usize = 120;
 
 /// The answer in pieces that are read one after the other, at the ends of
-/// sentences where there are any.
-pub fn pieces(text: &str) -> Vec<String> {
+/// sentences where there are any. None is longer than `longest`.
+pub fn pieces(text: &str, longest: usize) -> Vec<String> {
     let mut pieces: Vec<String> = Vec::new();
     for sentence in text.lines().flat_map(sentences) {
-        for part in within(sentence) {
+        for part in within(sentence, longest) {
             let longest = if pieces.len() <= 1 {
-                LONGEST_FIRST
+                LONGEST_FIRST.min(longest)
             } else {
-                LONGEST
+                longest
             };
             match pieces.last_mut() {
                 Some(last) if last.chars().count() + part.chars().count() < longest => {
@@ -51,21 +52,33 @@ fn sentences(line: &str) -> Vec<&str> {
     found
 }
 
-/// A sentence that is too long, at its words.
-fn within(sentence: &str) -> Vec<String> {
-    let mut parts = vec![String::new()];
-    for word in sentence.split_whitespace() {
-        let last = parts.last_mut().expect("there is always one");
-        if !last.is_empty() && last.chars().count() + word.chars().count() >= LONGEST {
-            parts.push(word.to_owned());
-        } else {
-            if !last.is_empty() {
-                last.push(' ');
-            }
-            last.push_str(word);
+/// A sentence that is too long, where one breathes in it, or else at its
+/// words.
+fn within(sentence: &str, longest: usize) -> Vec<String> {
+    let mut parts = Vec::new();
+    let mut rest: Vec<&str> = sentence.split_whitespace().collect();
+    loop {
+        let mut length = 0;
+        let fit = rest
+            .iter()
+            .take_while(|word| {
+                length += word.chars().count() + 1;
+                length <= longest
+            })
+            .count();
+        if fit == rest.len() {
+            parts.push(rest.join(" "));
+            return parts;
         }
+        let breath = rest[..fit]
+            .iter()
+            .rposition(|word| word.ends_with([',', ';', ':']))
+            .map(|at| at + 1);
+        // A word that is too long by itself has to go somewhere.
+        let after = rest.split_off(breath.unwrap_or(fit).max(1));
+        parts.push(rest.join(" "));
+        rest = after;
     }
-    parts
 }
 
 /// An answer without what only the eye makes something of: signs of its form,
@@ -237,7 +250,7 @@ mod tests {
         let sentence = "Bu cümle okunacak kadar uzun, ama o kadar da değil.";
         let text = [sentence; 20].join(" ");
 
-        let pieces = pieces(&text);
+        let pieces = pieces(&text, LONGEST);
 
         assert!(pieces[0].chars().count() <= LONGEST_FIRST);
         assert!(pieces.iter().all(|it| it.chars().count() <= LONGEST));
@@ -248,12 +261,25 @@ mod tests {
     fn sentence_without_an_end_is_read_in_parts() {
         let text = ["kelime"; 200].join(" ");
 
-        let pieces = pieces(&text);
+        let pieces = pieces(&text, LONGEST);
 
         assert!(pieces.len() > 1);
         assert!(pieces.iter().all(|it| it.chars().count() <= LONGEST));
         assert_eq!(pieces.join(" "), text);
-        assert_eq!(super::pieces(" \n "), Vec::<String>::new());
+        assert_eq!(super::pieces(" \n ", LONGEST), Vec::<String>::new());
+    }
+
+    #[test]
+    fn sentence_that_is_too_long_is_parted_where_one_breathes() {
+        let text = "Önce dosyayı açtım, sonra adını değiştirdim ve kaydettim.";
+        assert_eq!(
+            pieces(text, 45),
+            [
+                "Önce dosyayı açtım,",
+                "sonra adını değiştirdim ve kaydettim."
+            ]
+        );
+        assert_eq!(pieces("çekoslovakyalı bir", 5), ["çekoslovakyalı", "bir"]);
     }
 
     #[test]

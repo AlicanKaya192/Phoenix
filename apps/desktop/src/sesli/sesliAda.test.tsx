@@ -1102,13 +1102,12 @@ describe("the settings of speaking", () => {
 
   it("lets the user hear a voice, or put the text back into the middle", async () => {
     await ayarlar(ACIK);
-    await userEvent.click(screen.getByRole("button", { name: /Phoenix'in sesi/ }));
-    await userEvent.click(screen.getByText("Erkek 2"));
+    await userEvent.click(screen.getByText("Erkek"));
     await userEvent.click(screen.getByRole("button", { name: "Dinle" }));
-    expect(sesli.soyle.mock.lastCall?.slice(1)).toEqual(["M2", "tr"]);
+    expect(sesli.soyle.mock.lastCall?.slice(1)).toEqual(["M4", "tr"]);
 
     await userEvent.click(screen.getByText("Ekranda yazı"));
-    expect(kayitliSesli("tr")).toMatchObject({ cevap: "yazi", ses: "M2" });
+    expect(kayitliSesli("tr")).toMatchObject({ cevap: "yazi", ses: "M4" });
     await userEvent.click(screen.getByRole("button", { name: "Ortaya al" }));
     expect(sesli.cevabiOrtala).toHaveBeenCalledOnce();
   });

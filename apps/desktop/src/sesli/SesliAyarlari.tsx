@@ -7,14 +7,9 @@ import { IkincilDugme } from "../ortak/Dugme";
 import type { SesParcasi } from "./kabuk";
 import { type SesliMetinleri, useSesliMetinleri } from "./metinler";
 import { SesliBaglami, type SesliSecimi } from "./SesliSaglayici";
-import { CEVAP_YOLLARI, MIKROFON_TUSLARI, SESLER, SESLI_DILLER, type SesAdi } from "./sesliAyari";
+import { CEVAP_YOLLARI, MIKROFON_TUSLARI, SESLER, SESLI_DILLER } from "./sesliAyari";
 
 const MEGABAYT = 1_000_000;
-
-export function sesAdi(m: SesliMetinleri["ayar"], ses: SesAdi): string {
-  const sira = Number(ses.slice(1));
-  return ses.startsWith("F") ? m.kadin(sira) : m.erkek(sira);
-}
 
 /** Speaking with Phoenix, on the island's settings page; nothing where it cannot be done. */
 export function SesliAyarlari({ adaAcik }: { adaAcik: boolean }) {
@@ -134,9 +129,9 @@ export function SesliAyarlari({ adaAcik }: { adaAcik: boolean }) {
               {indirme("speaking") || (
                 <IkincilDugme onClick={() => sesli.onDene(m.ornek)}>{m.dene}</IkincilDugme>
               )}
-              <AcilirSecim
+              <Secim
                 etiket={m.ses}
-                secenekler={SESLER.map((deger) => ({ deger, ad: sesAdi(m, deger) }))}
+                secenekler={SESLER.map((deger) => ({ deger, ad: m.sesler[deger] }))}
                 secili={ayar.ses}
                 onSec={(ses) => onDegistir({ ses })}
               />

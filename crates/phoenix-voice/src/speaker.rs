@@ -1,7 +1,6 @@
 //! The user's loudspeaker.
 #![allow(unsafe_code)]
 
-use crate::RATE;
 use std::io;
 use std::ptr;
 use std::thread;
@@ -27,16 +26,20 @@ pub enum Wish {
 }
 
 /// The one the user has set as theirs when it is opened.
-pub struct Speaker(HWAVEOUT);
+pub struct Speaker {
+    it: HWAVEOUT,
+    rate: usize,
+}
 
 impl Speaker {
-    pub fn open() -> io::Result<Self> {
-        let rate = u32::try_from(RATE).expect("a rate is small");
+    /// For sounds of so many samples a second.
+    pub fn open(rate: usize) -> io::Result<Self> {
+        let samples = u32::try_from(rate).map_err(|_| io::ErrorKind::InvalidInput)?;
         let format = WAVEFORMATEX {
             wFormatTag: WAVE_FORMAT_PCM as u16,
             nChannels: 1,
-            nSamplesPerSec: rate,
-            nAvgBytesPerSec: rate * u32::from(BYTES),
+            nSamplesPerSec: samples,
+            nAvgBytesPerSec: samples * u32::from(BYTES),
             nBlockAlign: BYTES,
             wBitsPerSample: BYTES * 8,
             cbSize: 0,
@@ -53,7 +56,11 @@ impl Speaker {
                 CALLBACK_NULL,
             )
         })?;
-        Ok(Self(speaker))
+        Ok(Self { it: speaker, rate })
+    }
+
+    pub fn rate(&self) -> usize {
+        self.rate
     }
 
     /// Returns when all of it was heard, or as soon as `wish` says that nobody
@@ -78,30 +85,30 @@ impl Speaker {
         // SAFETY: the header and the samples stay where they are until the
         // system has given them back, which `Unprepare` below waits for.
         unsafe {
-            told(waveOutPrepareHeader(self.0, place, HEADER_SIZE))?;
-            let written = told(waveOutWrite(self.0, place, HEADER_SIZE));
+            told(waveOutPrepareHeader(self.it, place, HEADER_SIZE))?;
+            let written = told(waveOutWrite(self.it, place, HEADER_SIZE));
             let mut is_held = false;
             while written.is_ok()
                 && ptr::read_volatile(&raw const (*place).dwFlags) & WHDR_DONE == 0
             {
                 match wish() {
                     Wish::End => {
-                        waveOutReset(self.0);
+                        waveOutReset(self.it);
                         break;
                     }
                     Wish::Hold if !is_held => {
-                        waveOutPause(self.0);
+                        waveOutPause(self.it);
                         is_held = true;
                     }
                     Wish::GoOn if is_held => {
-                        waveOutRestart(self.0);
+                        waveOutRestart(self.it);
                         is_held = false;
                     }
                     Wish::Hold | Wish::GoOn => {}
                 }
                 thread::sleep(LOOK_EVERY);
             }
-            waveOutUnprepareHeader(self.0, place, HEADER_SIZE);
+            waveOutUnprepareHeader(self.it, place, HEADER_SIZE);
             written
         }
     }
@@ -111,8 +118,8 @@ impl Drop for Speaker {
     fn drop(&mut self) {
         // SAFETY: it was opened once, and nothing is played any more.
         unsafe {
-            waveOutReset(self.0);
-            waveOutClose(self.0);
+            waveOutReset(self.it);
+            waveOutClose(self.it);
         }
     }
 }

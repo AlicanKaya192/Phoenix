@@ -87,7 +87,7 @@ export const ORNEK_SESLI: SesliSecimi = {
   tusDurumu: "off",
   dosyalar: {
     hearing: { is_there: true, bytes: 633_748_820 },
-    speaking: { is_there: false, bytes: 401_266_504 },
+    speaking: { is_there: false, bytes: 433_895_517 },
   },
   inen: null,
   indirmeSorunu: null,
@@ -103,7 +103,7 @@ export const ORNEK_YAZILI: SesliSecimi = {
   ayar: { ...ORNEK_SESLI.ayar, cevap: "yazi" },
   dosyalar: {
     hearing: { is_there: false, bytes: 633_748_820 },
-    speaking: { is_there: false, bytes: 401_266_504 },
+    speaking: { is_there: false, bytes: 433_895_517 },
   },
   inen: { parca: "hearing", bayt: 240_000_000 },
 };

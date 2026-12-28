@@ -56,6 +56,17 @@ describe("what is kept of the choices", () => {
     });
   });
 
+  it("keeps a man's voice for who had chosen one of the five there were", () => {
+    for (const [eski, yeni] of [
+      ["M1", "M4"],
+      ["M4", "M4"],
+      ["F3", "F1"],
+      ["M9", "F1"],
+    ]) {
+      expect(kayitliSesli("tr", depo(JSON.stringify({ ses: eski }))).ses).toBe(yeni);
+    }
+  });
+
   it("comes back as it was chosen", () => {
     const ayar: SesliAyari = {
       acik: true,
@@ -218,7 +229,7 @@ describe("speaking with Phoenix", () => {
     acik: true,
     dil: "tr",
     cevap: "sesli",
-    ses: "F2",
+    ses: "M4",
     sormadan: true,
     mikrofonKapali: false,
     mikrofonTusu: "kapali",
@@ -789,7 +800,7 @@ describe("speaking with Phoenix", () => {
     const { buyur, cekilir, durdu, aciyorum } = KARSILIKLAR.tr;
     expect(kabuk.hazirla.mock.lastCall).toEqual([
       [...buyur, ...cekilir, durdu, aciyorum],
-      "F2",
+      "M4",
       "tr",
     ]);
 

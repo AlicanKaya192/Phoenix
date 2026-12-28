@@ -18,6 +18,8 @@ const HEARING: &str = "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359
 /// The same model as `LARGE`, whole, in the form the graphics card takes.
 const HEARING_ON_CARD: &str = "https://huggingface.co/onnx-community/whisper-large-v3-turbo/resolve/360ebcde2559d60bb474678be3c1de9ef347d01a/";
 const SPEAKING: &str = "https://huggingface.co/Supertone/supertonic-3/resolve/3cadd1ee6394adea1bd021217a0e650ede09a323/";
+/// The woman's voice where she speaks Turkish.
+const SPEAKING_TURKISH: &str = "https://huggingface.co/ozcancelik/ema-lightning-onnx/resolve/13c431db0356b2f7fafb1247cd823ec0d777c820/";
 const FOLDER: &str = "speech";
 const LOOK_EVERY: Duration = Duration::from_millis(250);
 /// Given up when less than this comes in a second, for so many seconds.
@@ -134,57 +136,30 @@ const SPOKEN: &[Model] = &[
     ),
     model(
         SPEAKING,
-        "voice_styles/F2.json",
-        292_423,
-        "7c722c6a72707b1a77f035d67f0d1351ba187738e06f7683e8c72b1df3477fc6",
-    ),
-    model(
-        SPEAKING,
-        "voice_styles/F3.json",
-        290_794,
-        "12f6ef2573baa2defa1128069cb59f203e3ab67c92af77b42df8a0e3a2f7c6ab",
-    ),
-    model(
-        SPEAKING,
-        "voice_styles/F4.json",
-        291_808,
-        "c2fa764c1225a76dfc3e2c73e8aa4f70d9ee48793860eb34c295fff01c2e032b",
-    ),
-    model(
-        SPEAKING,
-        "voice_styles/F5.json",
-        291_479,
-        "45966e73316415626cf41a7d1c6f3b4c70dbc1ba2bee5c1978ef0ce33244fc8d",
-    ),
-    model(
-        SPEAKING,
-        "voice_styles/M1.json",
-        291_748,
-        "e35604687f5d23694b8e91593a93eec0e4eca6c0b02bb8ed69139ab2ea6b0a5b",
-    ),
-    model(
-        SPEAKING,
-        "voice_styles/M2.json",
-        292_055,
-        "b76cbf62bac707c710cf0ae5aba5e31eea1a6339a9734bfae33ab98499534a50",
-    ),
-    model(
-        SPEAKING,
-        "voice_styles/M3.json",
-        290_198,
-        "ea1ac35ccb91b0d7ecad533a2fbd0eec10c91513d8951e3b25fbba99954e159b",
-    ),
-    model(
-        SPEAKING,
         "voice_styles/M4.json",
         291_522,
         "ca8eefad4fcd989c9379032ff3e50738adc547eeb5e221b82593a6d7b3bac303",
     ),
+];
+
+const SPOKEN_IN_TURKISH: &[Model] = &[
     model(
-        SPEAKING,
-        "voice_styles/M5.json",
-        291_469,
-        "dd22b92740314321f8ae11c5e87f8dd60d060f15dd3a632b5adf77f471f77af2",
+        SPEAKING_TURKISH,
+        "text.onnx",
+        4_806_400,
+        "ad5d4885b5d218f63d976a6e562334ea0194aec54847a6c6482d328e784089f0",
+    ),
+    model(
+        SPEAKING_TURKISH,
+        "sound.onnx",
+        18_120_655,
+        "958364217360cecaa92dc5ff2170d19f3c9f6995fd5e61241ea4068971a46a59",
+    ),
+    model(
+        SPEAKING_TURKISH,
+        "decoder.onnx",
+        12_031_945,
+        "396c06a8e5711fd40bfd2c3f4f33851feb2ad07a86485833844e0ae8ff637b17",
     ),
 ];
 
@@ -212,7 +187,7 @@ impl Part {
         let (models, more) = match self {
             Self::Hearing if has_card => (HEARD, ON_CARD),
             Self::Hearing => (HEARD, [].as_slice()),
-            Self::Speaking => (SPOKEN, [].as_slice()),
+            Self::Speaking => (SPOKEN, SPOKEN_IN_TURKISH),
         };
         models.iter().chain(more)
     }
@@ -254,13 +229,18 @@ pub fn ear_models(data_dir: &Path, has_card: bool) -> Option<EarModels> {
         })
 }
 
-/// The folder of the models that speak, and the file of one voice.
-pub fn voice_models(data_dir: &Path, style: &str) -> Option<[PathBuf; 2]> {
+/// The folder of the models that speak, the file of one voice, and for the
+/// woman's the folder of those that speak Turkish.
+pub fn voice_models(data_dir: &Path, style: &str) -> Option<Vec<PathBuf>> {
     let folder = Part::Speaking.place(data_dir);
+    let is_woman = style.starts_with('F');
     let style = format!("voice_styles/{style}.json");
     let is_known = SPOKEN.iter().any(|it| it.name == style);
-    (is_known && Part::Speaking.is_there(data_dir, false))
-        .then(|| [folder.join("onnx"), folder.join(style)])
+    (is_known && Part::Speaking.is_there(data_dir, false)).then(|| {
+        let mut models = vec![folder.join("onnx"), folder.join(style)];
+        models.extend(is_woman.then_some(folder));
+        models
+    })
 }
 
 fn length(file: &Path) -> Option<u64> {
@@ -651,8 +631,12 @@ mod tests {
         let models = ear_models(&folder, false).expect("they are there");
         assert!(models.large.ends_with(LARGE.name) && models.card.is_none());
         assert_eq!(ear_models(&folder, true), None);
-        let voice = voice_models(&folder, "F1").expect("it is there");
-        assert!(voice[1].ends_with("voice_styles/F1.json"));
+        let speaking = Part::Speaking.place(&folder);
+        let woman = voice_models(&folder, "F1").expect("it is there");
+        assert!(woman[1].ends_with("voice_styles/F1.json"));
+        assert_eq!(woman.get(2), Some(&speaking), "hers for Turkish");
+        let man = voice_models(&folder, "M4").expect("it is there");
+        assert_eq!(man.len(), 2, "he has one for every language");
         assert_eq!(voice_models(&folder, "../F1"), None);
 
         let large = Part::Hearing.place(&folder).join(LARGE.name);

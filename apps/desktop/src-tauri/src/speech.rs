@@ -478,7 +478,7 @@ fn order_voice(app: &AppHandle, style: String, order: &Value) -> Result<bool, St
         let turn = speech.voice.begin_turn();
         *held = None;
         let handle = app.clone();
-        let started = Helper::start(VOICE, models.map(OsString::from), move |line| {
+        let started = Helper::start(VOICE, models.into_iter().map(OsString::from), move |line| {
             // Gone, it is quiet as well.
             let line = line.unwrap_or_else(|| json!({"told": "quiet"}));
             let speech = handle.state::<Speech>();

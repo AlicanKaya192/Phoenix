@@ -10,8 +10,8 @@ export type MikrofonTusu = (typeof MIKROFON_TUSLARI)[number];
 export const CEVAP_YOLLARI = ["sesli", "yazi"] as const;
 export type CevapYolu = (typeof CEVAP_YOLLARI)[number];
 
-/** The voices by the names of their files: five women and five men. */
-export const SESLER = ["F1", "F2", "F3", "F4", "F5", "M1", "M2", "M3", "M4", "M5"] as const;
+/** The voices by the names of their files: a woman's and a man's. */
+export const SESLER = ["F1", "M4"] as const;
 export type SesAdi = (typeof SESLER)[number];
 
 export interface SesliAyari {
@@ -48,12 +48,17 @@ export function kayitliSesli(
     acik: ham?.acik === true,
     dil: SESLI_DILLER.find((ad) => ad === ham?.dil) ?? (arayuzDili === "tr" ? "tr" : "en"),
     cevap: CEVAP_YOLLARI.find((ad) => ad === ham?.cevap) ?? "sesli",
-    ses: SESLER.find((ad) => ad === ham?.ses) ?? "F1",
+    ses: kayitliSes(ham?.ses),
     sormadan: ham?.sormadan !== false,
     mikrofonKapali: ham?.mikrofonKapali === true,
     mikrofonTusu: MIKROFON_TUSLARI.find((ad) => ad === ham?.mikrofonTusu) ?? "kapali",
     haberVer: ham?.haberVer === true,
   };
+}
+
+/** There were five of each once: who chose one of the men still hears a man. */
+function kayitliSes(ham: unknown): SesAdi {
+  return typeof ham === "string" && /^M[1-5]$/.test(ham) ? "M4" : "F1";
 }
 
 /** Keeps the choice; the island's own window reads it from there too. */

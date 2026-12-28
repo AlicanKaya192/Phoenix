@@ -1,6 +1,7 @@
 //! Text into sound, by the models of Supertonic 3. How they are used follows
 //! its own example (`rust/src/helper.rs`, MIT, see `THIRD_PARTY_NOTICES.md`).
 
+use crate::noise::Noise;
 use phoenix_onnx::{Card, Floats, Model, On, Runtime, Tensor};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
@@ -71,7 +72,7 @@ impl Sounds {
     }
 }
 
-fn processor() -> On {
+pub fn processor() -> On {
     let threads = thread::available_parallelism().map_or(4, |all| all.get() / 3);
     On::Processor(threads.clamp(2, MOST_THREADS))
 }
@@ -90,7 +91,7 @@ impl Voice {
             letters: json(&folder.join("unicode_indexer.json"))?,
             manner: style.style_ttl.flat(),
             pace: style.style_dp.flat(),
-            noise: Noise(0x9e37_79b9_7f4a_7c15),
+            noise: Noise::new(),
             runtime,
         })
     }
@@ -158,7 +159,7 @@ impl Voice {
         let ids_mask = vec![1.0; letters];
         let mask_shape = [1, 1, letters as i64];
         let mut picture = Floats {
-            data: (0..DEPTH * length).map(|_| self.noise.next()).collect(),
+            data: self.noise.take(DEPTH * length),
             shape: vec![1, DEPTH as i64, length as i64],
         };
         let whole = vec![1.0; length];
@@ -210,7 +211,7 @@ fn spoken(text: &str) -> String {
     text
 }
 
-fn apart(text: &str) -> String {
+pub fn apart(text: &str) -> String {
     let wide: Vec<u16> = text.encode_utf16().collect();
     let Ok(length) = i32::try_from(wide.len()) else {
         return text.to_owned();
@@ -231,25 +232,5 @@ fn apart(text: &str) -> String {
     match usize::try_from(written) {
         Ok(written) if written > 0 => String::from_utf16_lossy(&out[..written]),
         _ => text.to_owned(),
-    }
-}
-
-/// What the models paint over. It need not be secret, only even.
-struct Noise(u64);
-
-impl Noise {
-    fn even(&mut self) -> f32 {
-        self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
-        let mut it = self.0;
-        it = (it ^ (it >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-        it = (it ^ (it >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
-        it ^= it >> 31;
-        ((it >> 40) as f32 + 0.5) / (1_u64 << 24) as f32
-    }
-
-    /// Of the bell curve around zero.
-    fn next(&mut self) -> f32 {
-        let (far, turn) = (self.even(), self.even());
-        (-2.0 * far.ln()).sqrt() * (std::f32::consts::TAU * turn).cos()
     }
 }
