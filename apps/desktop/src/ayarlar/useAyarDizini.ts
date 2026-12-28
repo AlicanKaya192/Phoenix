@@ -204,7 +204,12 @@ export function useAyarDizini(sayfalar: readonly CanliSayfa[]): AyarYeri[] {
       ["Codex", codex.neZamanSorsun, codex.nereyeYazabilsin],
       [politika.yuzeyler, politika.izinliSaglayicilar],
       [bilgisayar.baslik, [bilgisayar.ayar, bilgisayar.aciklama]],
-      [g.yineDeSor, [g.sirDosyasi, g.sirDosyasiAciklama], [g.sesleZarar, g.sesleZararAciklama]],
+      [
+        g.yineDeSor,
+        [g.sirDosyasi, g.sirDosyasiAciklama],
+        [g.sesleZarar, g.sesleZararAciklama],
+        [g.sesleArama, g.sesleAramaAciklama],
+      ],
       [
         g.kapalilar.baslik,
         ...Object.values(g.kapalilar.turler).map(({ ad, acarsa }) => [ad, acarsa] as const),

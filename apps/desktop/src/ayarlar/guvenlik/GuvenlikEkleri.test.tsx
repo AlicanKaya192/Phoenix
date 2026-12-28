@@ -227,7 +227,7 @@ describe("Kayıtlı izinler", () => {
       await waitFor(() => expect(dugme().getAttribute("aria-checked")).toBe("false"));
       expect(cekirdek.ayar[alan]).toBe(true);
     }
-    expect(screen.getAllByText("Gevşetildi")).toHaveLength(2);
+    expect(screen.getAllByText("Gevşetildi")).toHaveLength(3);
   });
 
   it("lists each permission with its shell, project and time left", async () => {
