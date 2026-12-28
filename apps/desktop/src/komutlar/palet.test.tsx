@@ -224,6 +224,7 @@ describe("in the vault", () => {
   const alani = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Not metni" });
   async function notuDuzenle(): Promise<void> {
     await userEvent.click(await kenar().findByRole("button", { name: "Vault" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Notlar" }));
     await userEvent.click(await screen.findByRole("treeitem", { name: `${VAULT_NOTU}.md` }));
     await userEvent.click(await screen.findByRole("button", { name: "Düzenle" }));
     await userEvent.type(alani(), "yarım");

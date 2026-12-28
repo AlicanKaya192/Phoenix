@@ -27,7 +27,7 @@ const ARAMA_BEKLEME_MS = 150;
 
 interface CanliVaultProps {
   cekirdek: VaultCekirdegi;
-  /** The note it opens on. */
+  /** The note it opens on; without one it opens on the map. */
   ilkNot?: string | null;
   onSohbeteDon: () => void;
   /** Opens the settings on the vault's page. */
@@ -72,7 +72,7 @@ export function CanliVault({
   const surukleme = useSurukleme();
   const { notlar: durum, ayar, yenile, ayariYaz } = useVault(cekirdek);
   const liste = durum.durum === "hazir" ? durum.liste : null;
-  const [sekme, setSekme] = useState<VaultSekmesi>("notlar");
+  const [sekme, setSekme] = useState<VaultSekmesi>(ilkNot === null ? "harita" : "notlar");
   const [acikYol, setAcikYol] = useState(ilkNot);
   // `null` is a note that cannot be read; `undefined`, one that was not read yet.
   const [not, setNot] = useState<VaultNote | null | undefined>(undefined);

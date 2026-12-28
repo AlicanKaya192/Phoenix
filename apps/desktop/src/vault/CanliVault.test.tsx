@@ -32,7 +32,11 @@ function ac(vault: SahteVault) {
 }
 
 const bas = (ad: string | RegExp) => userEvent.click(screen.getByRole("button", { name: ad }));
-const agacta = (ad: string) => screen.findByRole("treeitem", { name: ad });
+/** In the list, which a window as narrow as the tests' hides while the map is open. */
+async function agacta(ad: string): Promise<HTMLElement> {
+  await userEvent.click(await screen.findByRole("button", { name: "Notlar" }));
+  return screen.findByRole("treeitem", { name: ad });
+}
 const alan = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Not metni" });
 
 async function notuAc(ad = "ADR-001 Rust.md"): Promise<void> {
@@ -468,6 +472,14 @@ describe("removing", () => {
 });
 
 describe("the map beside the notes", () => {
+  it("is what the vault opens on, with the ring first", async () => {
+    ac(doluVault());
+    const basili = async (ad: string) =>
+      (await screen.findByRole("button", { name: ad })).getAttribute("aria-pressed");
+    expect(await basili("Harita")).toBe("true");
+    expect(await basili("Halka")).toBe("true");
+  });
+
   it("opens a note chosen on it, and keeps unsaved changes from it", async () => {
     ac(doluVault());
     await notuAc();

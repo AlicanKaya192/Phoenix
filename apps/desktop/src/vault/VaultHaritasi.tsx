@@ -57,7 +57,7 @@ export function VaultHaritasi({
   onYeniNot,
   bas,
   ilkSecim,
-  ilkGorunum = "kume",
+  ilkGorunum = "halka",
 }: VaultHaritasiProps) {
   const m = useVaultMetinleri();
   const surukleme = useSurukleme();

@@ -2961,6 +2961,7 @@ describe("the vault", () => {
     cekirdek.vault = new SahteVault({ "ilk.md": "# İlk not\n" });
     ac();
     await userEvent.click(await kenar().findByRole("button", { name: "Vault" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Notlar" }));
     await userEvent.click(await screen.findByRole("treeitem", { name: "ilk.md" }));
     expect(await screen.findByRole("heading", { name: "İlk not" })).toBeTruthy();
 
@@ -2987,6 +2988,7 @@ describe("the vault", () => {
     cekirdek.vault = new SahteVault({ "ilk.md": "metin" });
     ac();
     await userEvent.click(await kenar().findByRole("button", { name: "Vault" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Notlar" }));
     await userEvent.click(await screen.findByRole("treeitem", { name: "ilk.md" }));
     await userEvent.click(await screen.findByRole("button", { name: "Düzenle" }));
     await userEvent.type(screen.getByRole("textbox", { name: "Not metni" }), "yeni");
