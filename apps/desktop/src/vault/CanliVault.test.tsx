@@ -414,6 +414,8 @@ describe("removing", () => {
     ac(vault);
     await notuAc();
     await sagTikla("17 Aralık.md");
+    // In the list, whatever is wider than it would be cut off.
+    expect(screen.getByRole("menu").parentElement).toBe(document.body);
     await menuden("Çöp kutusuna taşı");
 
     expect(await screen.findByText("“17 Aralık” çöp kutusuna taşındı.")).toBeTruthy();

@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import { oklarlaGez } from "./acilirMenu";
 import { Simge, type SimgeAdi } from "./Simge";
 
@@ -79,7 +80,8 @@ export function SagTikMenusu({ etiket, x, y, gruplar, onKapat }: SagTikMenusuPro
     };
   }, [onKapat]);
 
-  return (
+  // Beside the page, not in the row it was asked for on: a list cuts off what leaves it.
+  return createPortal(
     <Menu
       kutu={menu}
       etiket={etiket}
@@ -90,7 +92,8 @@ export function SagTikMenusu({ etiket, x, y, gruplar, onKapat }: SagTikMenusuPro
         onKapat();
         is();
       }}
-    />
+    />,
+    document.body,
   );
 }
 
