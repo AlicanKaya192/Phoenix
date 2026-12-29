@@ -564,7 +564,8 @@ async fn plugin_with_a_file_that_was_changed_does_not_start() {
         .until("it was looked over", || second.plugin().state == changed)
         .await;
 
-    assert!(!second.log().exists(), "its program was not started");
+    // The program of before may still write there that it is over.
+    assert_eq!(second.logged("started"), Vec::<Value>::new());
     assert_eq!(
         second.refusal(second.switching_on(false, false)).await,
         PluginRefusal::Changed {
