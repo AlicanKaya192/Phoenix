@@ -38,6 +38,17 @@ export function sonTur(olaylar: readonly Event[]): readonly Event[] {
   return olaylar.slice(turler.indexOf("user_message", oncekininSonu + 1) + 1);
 }
 
+/** That turn, without what was over already when the user asked for the next thing in it. */
+function suankiIs(olaylar: readonly Event[]): readonly Event[] {
+  const tur = sonTur(olaylar);
+  const yeniSoz = tur.map(({ type }) => type).lastIndexOf("user_message");
+  const liste = tur.slice(0, Math.max(yeniSoz, 0)).filter(listeMi).at(-1);
+  return liste?.steps.every(({ state }) => state === "done") ? tur.slice(yeniSoz + 1) : tur;
+}
+
+type Liste = Extract<Event, { type: "progress_updated" }>;
+const listeMi = (olay: Event): olay is Liste => olay.type === "progress_updated";
+
 /** Where the agent is on the list of steps it keeps itself. */
 export interface SurenAdim {
   metin: string;
@@ -50,10 +61,8 @@ export interface SurenAdim {
 
 /** What the agent's own list says it is at, in the turn that runs. */
 export function surenAdim(olaylar: readonly Event[]): SurenAdim | null {
-  const liste = sonTur(olaylar)
-    .filter(({ type }) => type === "progress_updated")
-    .at(-1);
-  if (liste?.type !== "progress_updated") {
+  const liste = suankiIs(olaylar).filter(listeMi).at(-1);
+  if (!liste) {
     return null;
   }
   const { steps, done, total } = liste;
@@ -149,7 +158,7 @@ const KENDI_ISI = new Set(["ToolSearch"]);
 
 /** The steps of the turn that runs, the newest last. */
 export function sonAdimlar(olaylar: readonly Event[], klasor: string | null): AdaAdimi[] {
-  const tur = sonTur(olaylar);
+  const tur = suankiIs(olaylar);
   const bitenler = new Set(
     tur.flatMap((olay) => (olay.type === "tool_finished" ? [olay.tool_use_id] : [])),
   );
@@ -169,17 +178,31 @@ export function sonAdimlar(olaylar: readonly Event[], klasor: string | null): Ad
   );
 }
 
+const uzunu = (bir: string | null, iki: string | null) =>
+  (bir ?? "").length > (iki ?? "").length ? bir : iki;
+
+/** Whether that goes on with the step before; to look at a program again is no step in it. */
+function surerMi(onceki: AdaAdimi, { tur, ne }: AdaAdimi): boolean {
+  if (tur !== onceki.tur || tur === "komut") {
+    return false;
+  }
+  const [eski, yeni] = [onceki.ne ?? "", ne ?? ""];
+  return tur !== "bilgisayar" || eski.startsWith(yeni) || yeni.startsWith(eski);
+}
+
 /**
  * The same as somebody would count them who keeps no list: five files read one after the other are
- * one step, and what the agent says of a command makes each its own.
+ * one step, and what the agent says of a command makes each its own. So does each thing it presses
+ * in another program.
  */
 export function sayilanAdimlar(adimlar: readonly AdaAdimi[]): AdaAdimi[] {
   const sayilan: AdaAdimi[] = [];
   for (const adim of adimlar) {
     const onceki = sayilan.at(-1);
-    if (onceki && onceki.tur === adim.tur && adim.tur !== "komut") {
+    if (onceki && surerMi(onceki, adim)) {
       sayilan[sayilan.length - 1] = {
         ...adim,
+        ne: adim.tur === "bilgisayar" ? uzunu(onceki.ne, adim.ne) : adim.ne,
         kimlik: onceki.kimlik,
         biter: onceki.biter && adim.biter,
       };

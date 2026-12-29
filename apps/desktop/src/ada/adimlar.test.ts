@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Event } from "../protokol/uretilen/Event";
-import { sayilanAdimlar, sonAdimlar } from "./adimlar";
+import { sayilanAdimlar, sonAdimlar, surenAdim } from "./adimlar";
 
 const adimi = (tool: string, input: object, tool_use_id = "a") =>
   ({ seq: 1, session_id: "s", at_ms: 0, type: "tool_started", tool_use_id, tool, input }) as Event;
@@ -52,5 +52,50 @@ describe("a step as somebody reads it who knows no code", () => {
       ["3", "Say"],
       ["4", "Topla"],
     ]);
+  });
+
+  it("counts what is done in another program thing by thing, and not how often it is looked at", () => {
+    const bilgisayar = (kimlik: string, action: string, element?: string) =>
+      adimi(
+        "mcp__phoenix__use_computer",
+        { action, app: "Steam", ...(element && { shown: { element } }) },
+        kimlik,
+      );
+    const adimlar = oku(
+      bilgisayar("1", "open"),
+      bilgisayar("2", "look"),
+      bilgisayar("3", "click", "Kütüphane"),
+      bilgisayar("4", "look"),
+      bilgisayar("5", "click", "Oyna"),
+    );
+    expect(sayilanAdimlar(adimlar).map(({ kimlik, ne }) => [kimlik, ne])).toEqual([
+      ["1", "Steam · Kütüphane"],
+      ["5", "Steam · Oyna"],
+    ]);
+  });
+});
+
+describe("what is asked for while the turn before goes on", () => {
+  const liste = (...durumlar: ("done" | "running")[]) =>
+    ({
+      ...SOZ,
+      type: "progress_updated",
+      steps: durumlar.map((state, sira) => ({ text: `${sira}`, state })),
+      done: durumlar.filter((durum) => durum === "done").length,
+      total: durumlar.length,
+    }) as Event;
+  const ilk = adimi("Read", { file_path: "a.md" }, "1");
+  const ikinci = adimi("Read", { file_path: "b.md" }, "2");
+
+  it("shows nothing any more of the list that was done", () => {
+    const olaylar = [SOZ, liste("running"), ilk, liste("done", "done"), SOZ, ikinci];
+    expect(surenAdim(olaylar)).toBeNull();
+    expect(sonAdimlar(olaylar, null).map(({ kimlik }) => kimlik)).toEqual(["2"]);
+  });
+
+  it("goes on with the list that is not done", () => {
+    const olaylar = [SOZ, ilk, liste("done", "running"), SOZ, ikinci];
+    expect(surenAdim(olaylar)).toMatchObject({ metin: "1", sira: 2, toplam: 2 });
+    expect(sonAdimlar(olaylar, null)).toHaveLength(2);
   });
 });
