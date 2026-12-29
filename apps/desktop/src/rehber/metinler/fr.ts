@@ -61,12 +61,18 @@ export const fr: RehberMetinleri = {
     ad: "Vault",
     baslik: "Vos notes et vos chats dans votre propre dossier",
     metin:
-      "Le vault est un dossier ordinaire de votre ordinateur ; ses notes s’ouvrent aussi avec Obsidian. Au début d’un nouveau chat, on vous demande s’il faut l’y enregistrer. La carte montre les liens entre vos notes.",
+      "Le vault est un dossier ordinaire de votre ordinateur, à activer dans les réglages. Si vous utilisez Obsidian, vous pouvez relier votre propre vault ou y copier vos notes. Au début d’un nouveau chat, on vous demande s’il faut l’y enregistrer. Les agents ne lisent vos notes que si vous l’autorisez.",
     dugme: "Régler le vault",
-    klasorler: ["Chats", "Décisions", "Idées"],
+    klasorler: ["Chats", "Décisions", "Idées", "Projets"],
     not: "Programme du week-end",
     satirlar: ["Partir samedi matin.", "Deux options pour l’hôtel :"],
     bag: "Comparatif des hôtels",
+  },
+  harita: {
+    ad: "Carte du vault",
+    baslik: "Toutes vos notes autour du cerveau",
+    metin:
+      "Cette carte vous accueille à l’ouverture du vault. Les notes modifiées récemment sont près du cerveau, les plus anciennes plus loin ; chaque tranche est un dossier. Cliquez sur un nom pour ouvrir la note. Vous pouvez aussi passer aux vues par groupes et en plan.",
   },
   telefon: {
     ad: "Téléphone",

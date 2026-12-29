@@ -346,6 +346,40 @@ export function VaultHaritasi({
   );
 }
 
+const HIC = () => {};
+
+/** The ring as a picture of itself: it lives, and nothing of it can be pressed or read out. */
+export function HaritaResmi({ notlar, simdi }: Pick<VaultHaritasiProps, "notlar" | "simdi">) {
+  const m = useVaultMetinleri();
+  const veri = useMemo(() => haritaVerisi(notlar, simdi()), [notlar, simdi]);
+  const { ogeler } = useSahne(
+    {
+      veri,
+      gorunum: "halka",
+      secili: null,
+      odak: null,
+      eslesenler: null,
+      hareketKapali: useAzHareket(),
+      ipucu: () => "",
+      klasorAdi: () => "",
+    },
+    { onSec: HIC, onAc: HIC, onKume: HIC, onSigmayan: HIC },
+  );
+  return (
+    <section className="vh-sahne vh-resim" ref={ogeler.sahne} aria-hidden="true" inert>
+      <canvas ref={ogeler.tuval} />
+      <canvas ref={ogeler.ustTuval} />
+      <div className="vh-etiketler" ref={ogeler.etiketler}>
+        {veri.kumeler.map((kume, sira) => (
+          <span key={kume.klasor} className="vh-kume yok" data-kume={sira}>
+            {kumeAdi(kume, veri.kumeler, m)}
+          </span>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 /** The notes whose name holds what is looked for, the best linked first; `null` without a search. */
 function eslesenleriBul(veri: HaritaVerisi, aranan: string): number[] | null {
   if (aranan === "") {

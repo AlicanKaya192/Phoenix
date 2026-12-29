@@ -11,6 +11,7 @@ export function RehberTasarimi() {
       onSira={setSira}
       ajanlar={HESAP_RAPORLARI}
       onAyar={() => {}}
+      onVaultAc={() => {}}
       onKapat={() => setSira(0)}
     />
   );

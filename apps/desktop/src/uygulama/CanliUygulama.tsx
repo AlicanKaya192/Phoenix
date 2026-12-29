@@ -3221,6 +3221,7 @@ function CanliEkranlar({
                   onSira={setRehberBolumu}
                   ajanlar={ajanRaporlari}
                   onAyar={setAcikAyar}
+                  onVaultAc={vaultVar ? () => setVaultAcik(true) : undefined}
                   onKapat={() => {
                     rehberGorulduSay();
                     setRehberBolumu(null);

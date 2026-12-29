@@ -5,12 +5,14 @@ import { IkincilDugme, SimgeDugmesi } from "../ortak/Dugme";
 import { odagiIcerideTut, useIlkOdak } from "../ortak/pencereOdagi";
 import { Simge, type SimgeAdi } from "../ortak/Simge";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
+import { useVaultMetinleri } from "../vault/metinler";
 import { useRehberMetinleri } from "./metinler";
 import "../uygulama/iceAktarma.css";
 import "./rehber.css";
 import {
   AdaSahnesi,
   AjanSahnesi,
+  HaritaSahnesi,
   IzinSahnesi,
   KisayolSahnesi,
   SesliSahne,
@@ -25,8 +27,8 @@ interface Bolum {
   baslik: string;
   metin: string;
   sahne: ReactNode;
-  /** Where what it tells about is set up. */
-  ayar?: { sayfa: CanliSayfa; dugme: string };
+  /** Leads to what it tells about, or to where that is set up. */
+  is?: { simge: SimgeAdi; ad: string; yap: () => void };
 }
 
 interface RehberProps {
@@ -36,21 +38,29 @@ interface RehberProps {
   /** What the core says of the agents on this computer; `null` until it has answered. */
   ajanlar: readonly AgentReport[] | null;
   onAyar: (sayfa: CanliSayfa) => void;
+  /** Opens the vault's screen; absent while the vault is off. */
+  onVaultAc?: () => void;
   onKapat: () => void;
 }
 
 /** Shows somebody new what Phoenix can do, and leads to where each of it is switched on. */
-export function Rehber({ sira, onSira, ajanlar, onAyar, onKapat }: RehberProps) {
+export function Rehber({ sira, onSira, ajanlar, onAyar, onVaultAc, onKapat }: RehberProps) {
   const m = useRehberMetinleri();
   const { sohbet, kod } = useAnaMenuMetinleri();
+  const { vaultuAc } = useVaultMetinleri().ayar;
   const baslik = useId();
   const ileri = useIlkOdak<HTMLButtonElement>();
+  const ayarda = (sayfa: CanliSayfa, ad: string): Bolum["is"] => ({
+    simge: "gear",
+    ad,
+    yap: () => onAyar(sayfa),
+  });
   const bolumler: readonly Bolum[] = [
     {
       ...m.ajanlar,
       simge: "bot",
       sahne: <AjanSahnesi raporlar={ajanlar} />,
-      ayar: { sayfa: "hesaplar", dugme: m.ajanlar.dugme },
+      is: ayarda("hesaplar", m.ajanlar.dugme),
     },
     {
       ad: m.taraflar.ad(sohbet, kod),
@@ -63,37 +73,45 @@ export function Rehber({ sira, onSira, ajanlar, onAyar, onKapat }: RehberProps) 
       ...m.izin,
       simge: "shield",
       sahne: <IzinSahnesi />,
-      ayar: { sayfa: "guvenlik", dugme: m.izin.dugme },
+      is: ayarda("guvenlik", m.izin.dugme),
     },
     {
       ...m.ada,
       simge: "island",
       sahne: <AdaSahnesi />,
-      ayar: { sayfa: "ada", dugme: m.ada.dugme },
+      is: ayarda("ada", m.ada.dugme),
     },
     {
       ...m.sesli,
       simge: "mic",
       sahne: <SesliSahne />,
-      ayar: { sayfa: "ada", dugme: m.sesli.dugme },
+      is: ayarda("ada", m.sesli.dugme),
     },
     {
       ...m.vault,
       simge: "book",
       sahne: <VaultSahnesi />,
-      ayar: { sayfa: "vault", dugme: m.vault.dugme },
+      is: ayarda("vault", m.vault.dugme),
+    },
+    {
+      ...m.harita,
+      simge: "nokta",
+      sahne: <HaritaSahnesi />,
+      is: onVaultAc
+        ? { simge: "book", ad: vaultuAc, yap: onVaultAc }
+        : ayarda("vault", m.vault.dugme),
     },
     {
       ...m.telefon,
       simge: "phone",
       sahne: <TelefonSahnesi />,
-      ayar: { sayfa: "telefon", dugme: m.telefon.dugme },
+      is: ayarda("telefon", m.telefon.dugme),
     },
     {
       ...m.kisayollar,
       simge: "kbd",
       sahne: <KisayolSahnesi />,
-      ayar: { sayfa: "kisayollar", dugme: m.kisayollar.dugme },
+      is: ayarda("kisayollar", m.kisayollar.dugme),
     },
   ];
   const son = bolumler.length - 1;
@@ -101,7 +119,7 @@ export function Rehber({ sira, onSira, ajanlar, onAyar, onKapat }: RehberProps) 
   if (!bolum) {
     return null;
   }
-  const { ayar } = bolum;
+  const { is } = bolum;
   return (
     <div className="x4a-dim">
       <div
@@ -140,9 +158,9 @@ export function Rehber({ sira, onSira, ajanlar, onAyar, onKapat }: RehberProps) 
             <p>{bolum.metin}</p>
           </div>
           <div className="reh-alt">
-            {ayar && (
-              <IkincilDugme simge="gear" onClick={() => onAyar(ayar.sayfa)}>
-                {ayar.dugme}
+            {is && (
+              <IkincilDugme simge={is.simge} onClick={is.yap}>
+                {is.ad}
               </IkincilDugme>
             )}
             <span className="sp" />

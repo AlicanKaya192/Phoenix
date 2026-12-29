@@ -56,12 +56,18 @@ export const ptBR: RehberMetinleri = {
     ad: "Vault",
     baslik: "Suas notas e conversas em uma pasta sua",
     metin:
-      "O vault é uma pasta comum do seu computador; as notas também abrem no Obsidian. Ao começar uma conversa nova, você decide se ela será salva ali. O mapa mostra como suas notas se ligam.",
+      "O vault é uma pasta comum do seu computador, ativada nas configurações. Se você usa o Obsidian, pode conectar o seu próprio vault ou copiar suas notas. Ao começar uma conversa nova, você decide se ela será salva ali. Os agentes só leem suas notas se você permitir.",
     dugme: "Configurar o vault",
-    klasorler: ["Conversas", "Decisões", "Ideias"],
+    klasorler: ["Conversas", "Decisões", "Ideias", "Projetos"],
     not: "Plano do fim de semana",
     satirlar: ["Sair no sábado de manhã.", "Duas opções de hotel:"],
     bag: "Comparação de hotéis",
+  },
+  harita: {
+    ad: "Mapa do vault",
+    baslik: "Todas as suas notas em volta do cérebro",
+    metin:
+      "Este mapa aparece quando você abre o vault. As notas que mudaram há pouco ficam perto do cérebro, as antigas mais longe; cada fatia é uma pasta. Clique em um nome para abrir a nota. Você também pode mudar para as visões de grupos e de plano.",
   },
   telefon: {
     ad: "Celular",

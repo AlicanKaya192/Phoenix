@@ -55,12 +55,18 @@ export const tr = {
     ad: "Vault",
     baslik: "Notların ve sohbetlerin kendi klasöründe",
     metin:
-      "Vault, bilgisayarındaki sıradan bir klasördür; içindeki notları Obsidian ile de açabilirsin. Yeni bir sohbet başlarken oraya kaydedilsin mi diye sana sorulur. Notlarının arasındaki bağları haritada görürsün.",
+      "Vault, bilgisayarındaki sıradan bir klasördür ve ayarlardan açılır. Obsidian kullanıyorsan kendi vault'unu bağlayabilir ya da notlarını kopyalayabilirsin. Yeni bir sohbet başlarken oraya kaydedilsin mi diye sorulur. Ajanlar notlarını yalnızca sen izin verirsen okur.",
     dugme: "Vault'u ayarla",
-    klasorler: ["Sohbetler", "Kararlar", "Fikirler"],
+    klasorler: ["Sohbetler", "Kararlar", "Fikirler", "Projeler"],
     not: "Hafta sonu planı",
     satirlar: ["Cumartesi sabah yola çık.", "Otel için iki seçenek var:"],
     bag: "Otel karşılaştırması",
+  },
+  harita: {
+    ad: "Vault haritası",
+    baslik: "Bütün notların beynin çevresinde",
+    metin:
+      "Vault'u açınca karşına bu harita gelir. Yeni değişen notlar beyne yakın, eskiler dışta durur; her dilim bir klasördür. Bir ada tıklayınca o not açılır. İstersen küme ve düzlem görünümlerine geçersin.",
   },
   telefon: {
     ad: "Telefon",

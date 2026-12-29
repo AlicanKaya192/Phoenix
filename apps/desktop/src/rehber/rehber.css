@@ -250,6 +250,22 @@
   color: var(--accent);
 }
 
+.reh-sahne.reh-harita {
+  place-items: stretch;
+  padding: 0;
+}
+
+/* Drawn larger than its frame: the empty rim of the ring is what is cut off. */
+.reh-harita > .vh-resim {
+  height: 450px;
+  margin-top: -84px;
+}
+
+/* Their names would be only numbers here. */
+.reh-harita .vh-ad {
+  display: none;
+}
+
 .reh-telefon {
   align-self: end;
   width: 232px;

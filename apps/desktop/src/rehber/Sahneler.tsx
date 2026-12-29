@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useMemo } from "react";
 import { Ada, Kutu } from "../ada/Ada";
 import { KipSecici } from "../anaMenu/KipSecici";
 import { useAnaMenuMetinleri } from "../anaMenu/metinler";
@@ -10,10 +10,12 @@ import { Logo } from "../ortak/Logo";
 import { Simge } from "../ortak/Simge";
 import { usePolitikaMetinleri } from "../politika/metinler";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
+import type { VaultNoteEntry } from "../protokol/uretilen/VaultNoteEntry";
 import { SesliIci, sesliKutusu } from "../sesli/SesliKutu";
 import { ajanSatiri } from "../sohbet/IlkAcilis";
 import { IzinKarti } from "../sohbet/IzinKarti";
 import { useSohbetMetinleri } from "../sohbet/metinler";
+import { HaritaResmi } from "../vault/VaultHaritasi";
 import "../ada/ada.css";
 import { useRehberMetinleri } from "./metinler";
 
@@ -201,6 +203,37 @@ export function VaultSahnesi() {
         </div>
       </div>
     </Sahne>
+  );
+}
+
+const BUGUN = Date.UTC(2026, 11, 29, 12);
+const GUN_MS = 24 * 60 * 60 * 1000;
+const KLASOR_NOTLARI = 40;
+const bugun = () => new Date(BUGUN);
+
+/** Some notes in each folder, linked to the first ones of it and here and there across. */
+function ornekNotlar(klasorler: readonly string[]): VaultNoteEntry[] {
+  const yol = (klasor: number, not: number) =>
+    `${klasorler[klasor % klasorler.length]}/${(not % KLASOR_NOTLARI) + 1}.md`;
+  return klasorler.flatMap((_, klasor) =>
+    Array.from({ length: KLASOR_NOTLARI }, (_, not) => ({
+      path: yol(klasor, not),
+      modified_at_ms: BUGUN - ((not * not) / 6 + klasor) * GUN_MS,
+      links: [
+        ...(not > 0 ? [yol(klasor, Math.floor(not / 4))] : []),
+        ...(not % 5 === 2 ? [yol(klasor + 1, not * 3)] : []),
+      ],
+    })),
+  );
+}
+
+export function HaritaSahnesi() {
+  const { klasorler } = useRehberMetinleri().vault;
+  const notlar = useMemo(() => ornekNotlar(klasorler), [klasorler]);
+  return (
+    <div className="reh-sahne reh-harita">
+      <HaritaResmi notlar={notlar} simdi={bugun} />
+    </div>
   );
 }
 

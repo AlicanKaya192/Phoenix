@@ -56,12 +56,18 @@ export const en: RehberMetinleri = {
     ad: "Vault",
     baslik: "Your notes and chats in a folder of your own",
     metin:
-      "The vault is an ordinary folder on your computer; you can open its notes with Obsidian too. When you begin a new chat, you are asked whether to save it there. The map shows how your notes are linked.",
+      "The vault is an ordinary folder on your computer, switched on in the settings. If you use Obsidian, you can connect your own vault or copy your notes over. When you begin a new chat, you are asked whether to save it there. Agents read your notes only if you allow it.",
     dugme: "Set up the vault",
-    klasorler: ["Chats", "Decisions", "Ideas"],
+    klasorler: ["Chats", "Decisions", "Ideas", "Projects"],
     not: "Weekend plan",
     satirlar: ["Leave on Saturday morning.", "Two options for the hotel:"],
     bag: "Hotel comparison",
+  },
+  harita: {
+    ad: "Vault map",
+    baslik: "All your notes around the brain",
+    metin:
+      "This map greets you when you open the vault. Notes that changed lately are near the brain, older ones farther out; each slice is a folder. Click a name to open that note. You can also switch to the views by group and as a plane.",
   },
   telefon: {
     ad: "Phone",

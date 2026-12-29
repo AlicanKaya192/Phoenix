@@ -59,12 +59,18 @@ export const de: RehberMetinleri = {
     ad: "Vault",
     baslik: "Notizen und Chats in deinem eigenen Ordner",
     metin:
-      "Der Vault ist ein gewöhnlicher Ordner auf deinem Computer; seine Notizen kannst du auch mit Obsidian öffnen. Beginnst du einen neuen Chat, wirst du gefragt, ob er dort gespeichert werden soll. Die Karte zeigt, wie deine Notizen verknüpft sind.",
+      "Der Vault ist ein gewöhnlicher Ordner auf deinem Computer und wird in den Einstellungen eingeschaltet. Nutzt du Obsidian, kannst du deinen eigenen Vault verbinden oder deine Notizen kopieren. Beginnst du einen neuen Chat, wirst du gefragt, ob er dort gespeichert werden soll. Agenten lesen deine Notizen nur, wenn du es erlaubst.",
     dugme: "Vault einrichten",
-    klasorler: ["Chats", "Entscheidungen", "Ideen"],
+    klasorler: ["Chats", "Entscheidungen", "Ideen", "Projekte"],
     not: "Wochenendplan",
     satirlar: ["Samstag früh losfahren.", "Zwei Möglichkeiten für das Hotel:"],
     bag: "Hotelvergleich",
+  },
+  harita: {
+    ad: "Vault-Karte",
+    baslik: "Alle Notizen rund um das Gehirn",
+    metin:
+      "Diese Karte siehst du, wenn du den Vault öffnest. Zuletzt geänderte Notizen liegen nah am Gehirn, ältere weiter außen; jedes Segment ist ein Ordner. Ein Klick auf einen Namen öffnet die Notiz. Du kannst auch zu den Ansichten Gruppen und Ebene wechseln.",
   },
   telefon: {
     ad: "Telefon",

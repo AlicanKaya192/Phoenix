@@ -56,12 +56,18 @@ export const id: RehberMetinleri = {
     ad: "Vault",
     baslik: "Catatan dan obrolan di folder Anda sendiri",
     metin:
-      "Vault adalah folder biasa di komputer Anda; catatannya juga bisa dibuka dengan Obsidian. Saat memulai obrolan baru, Anda ditanya apakah obrolan itu disimpan di sana. Peta menunjukkan hubungan antar catatan Anda.",
+      "Vault adalah folder biasa di komputer Anda dan diaktifkan di pengaturan. Jika memakai Obsidian, Anda bisa menghubungkan vault sendiri atau menyalin catatannya. Saat memulai obrolan baru, Anda ditanya apakah obrolan itu disimpan di sana. Agen hanya membaca catatan Anda jika Anda mengizinkannya.",
     dugme: "Atur vault",
-    klasorler: ["Obrolan", "Keputusan", "Ide"],
+    klasorler: ["Obrolan", "Keputusan", "Ide", "Proyek"],
     not: "Rencana akhir pekan",
     satirlar: ["Berangkat Sabtu pagi.", "Dua pilihan hotel:"],
     bag: "Perbandingan hotel",
+  },
+  harita: {
+    ad: "Peta vault",
+    baslik: "Semua catatan Anda di sekeliling otak",
+    metin:
+      "Peta ini menyambut Anda saat vault dibuka. Catatan yang baru berubah ada di dekat otak, yang lama lebih jauh; setiap irisan adalah satu folder. Klik sebuah nama untuk membuka catatannya. Anda juga bisa beralih ke tampilan kelompok dan bidang.",
   },
   telefon: {
     ad: "Ponsel",

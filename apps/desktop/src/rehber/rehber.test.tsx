@@ -13,7 +13,7 @@ const onAyar = vi.fn();
 const onKapat = vi.fn();
 beforeEach(() => vi.clearAllMocks());
 
-function Deneme() {
+function Deneme({ onVaultAc }: { onVaultAc?: () => void }) {
   const [sira, setSira] = useState(0);
   return (
     <Rehber
@@ -21,6 +21,7 @@ function Deneme() {
       onSira={setSira}
       ajanlar={HESAP_RAPORLARI}
       onAyar={onAyar}
+      onVaultAc={onVaultAc}
       onKapat={onKapat}
     />
   );
@@ -60,6 +61,17 @@ describe("the introduction", () => {
     expect(onKapat).not.toHaveBeenCalled();
   });
 
+  it("opens the vault itself once it is on", () => {
+    const onVaultAc = vi.fn();
+    const { rerender } = render(<Deneme />);
+    bas(m.harita.ad);
+    bas(m.vault.dugme);
+    expect(onAyar).toHaveBeenCalledExactlyOnceWith("vault");
+    rerender(<Deneme onVaultAc={onVaultAc} />);
+    bas("Vault'u aç");
+    expect(onVaultAc).toHaveBeenCalledOnce();
+  });
+
   it("closes with Escape", () => {
     render(<Deneme />);
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
@@ -67,7 +79,7 @@ describe("the introduction", () => {
   });
 
   it.each(DILLER)("draws every part in %s", (dil) => {
-    for (let sira = 0; sira < 8; sira += 1) {
+    for (let sira = 0; sira < 9; sira += 1) {
       const { unmount } = render(
         <DilBaglami.Provider value={dil}>
           <Rehber
