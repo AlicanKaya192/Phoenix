@@ -14,6 +14,8 @@ const WORDS_BEFORE_A_COMMA: usize = 3;
 /// `Hey Phoenix` and what a model may take it for.
 const LONGEST_CALL: usize = 13;
 /// The sounds of the name without its vowels.
+/// As it is written.
+pub const NAME: &str = "Phoenix";
 const NAMES: &[&str] = &["fnks", "pnks"];
 /// What is left of it when its beginning was not made out: `Hoonix`.
 const ALMOST_NAME: &str = "nks";

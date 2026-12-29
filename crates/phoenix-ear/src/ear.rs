@@ -3,7 +3,7 @@
 //! says what to ask them.
 
 use crate::made_up::is_made_up;
-use crate::name::{after_call, without_first};
+use crate::name::{NAME, after_call, without_first};
 use crate::speech::{BLOCK, Heard, Speech};
 use std::cmp::Ordering;
 use std::collections::VecDeque;
@@ -27,6 +27,8 @@ const GUESS_AFTER: usize = blocks(240);
 const ENDS_AFTER: usize = blocks(700);
 /// Whoever only calls waits for an answer; with a wish, they go on at once.
 const ONLY_CALLED_AFTER: usize = blocks(460);
+/// The name takes no longer, with the quiet before and after it.
+const NAME_TAKES: usize = blocks(1_900);
 /// Nothing is wanted when it is quiet for so long after the name.
 const WAITS_FOR: usize = blocks(8_000);
 /// Whoever spoke over Phoenix goes on at once; a noise does not.
@@ -114,6 +116,8 @@ pub struct Ear {
     /// Where in this clip each of those begins that the small model has not
     /// answered for yet.
     looking: VecDeque<usize>,
+    /// The small model heard the name alone in what is taken for a wish.
+    is_only_the_name: bool,
     /// The number of the text that is on its way, for the clip as it is.
     asked: Option<u64>,
     /// What it said, when that came before the pause was over.
@@ -135,6 +139,7 @@ impl Default for Ear {
             looks: 0,
             looked_at: 0,
             looking: VecDeque::new(),
+            is_only_the_name: false,
             asked: None,
             text: None,
             over: false,
@@ -180,6 +185,13 @@ impl Ear {
     /// What the small model made of a clip.
     pub fn name_read(&mut self, said: &str) -> Vec<Ask> {
         let begins = self.looking.pop_front().unwrap_or_default();
+        if matches!(self.state, State::Open { .. }) {
+            self.is_only_the_name = after_call(said) == Some("");
+            if let Some(text) = self.text.as_mut().filter(|_| self.is_only_the_name) {
+                NAME.clone_into(text);
+            }
+            return Vec::new();
+        }
         let Some(rest) = after_call(said).filter(|_| self.state == State::Waiting) else {
             // Over Phoenix there is no pause to wait for: its own voice may
             // fill it. Whoever still speaks is noticed again at once.
@@ -211,7 +223,13 @@ impl Ear {
             return Vec::new();
         }
         self.asked = None;
-        let said = if is_made_up(said) { "" } else { said };
+        let said = match said {
+            // The large one is not told the name, and over music writes words
+            // for it that nobody said.
+            _ if self.is_only_the_name => NAME,
+            _ if is_made_up(said) => "",
+            _ => said,
+        };
         self.text = Some(said.to_owned());
         if self.over { self.settle() } else { Vec::new() }
     }
@@ -605,12 +623,19 @@ impl Ear {
     fn ask_text(&mut self, asks: &mut Vec<Ask>) {
         self.next += 1;
         self.asked = Some(self.next);
-        asks.push(Ask::Text(self.next, self.speech.clip().to_vec()));
+        let clip = self.speech.clip();
+        // Whoever thinks they were not heard says the name once more.
+        if matches!(self.state, State::Open { .. }) && clip.len() <= NAME_TAKES * BLOCK {
+            asks.push(Ask::Name(clip.to_vec()));
+            self.looking.push_back(0);
+        }
+        asks.push(Ask::Text(self.next, clip.to_vec()));
     }
 
     fn drop_text(&mut self) {
         self.asked = None;
         self.text = None;
+        self.is_only_the_name = false;
     }
 
     fn begin_anew(&mut self, state: State) {
@@ -722,7 +747,7 @@ mod tests {
 
     fn number(asks: &[Ask]) -> u64 {
         match asks {
-            [Ask::Text(number, _)] => *number,
+            [Ask::Text(number, _)] | [Ask::Name(_), Ask::Text(number, _)] => *number,
             other => panic!("one text is asked for, not {} things", other.len()),
         }
     }
@@ -984,6 +1009,31 @@ mod tests {
         assert_eq!(asks, []);
         assert_eq!(quiet(&mut ear, 200), []);
         assert!(is_name(&speak(&mut ear, 100)));
+    }
+
+    #[test]
+    fn name_said_once_more_is_no_wish_however_the_large_model_writes_it() {
+        for is_first in [true, false] {
+            let mut ear = Ear::default();
+            ear.open();
+            speak(&mut ear, 700);
+            let asked = number(&quiet(&mut ear, 300));
+            if is_first {
+                assert_eq!(ear.name_read("Phoenix"), []);
+                assert_eq!(ear.text_read(asked, "Föğün xin."), []);
+            } else {
+                assert_eq!(ear.text_read(asked, "Föğün xin."), []);
+                assert_eq!(ear.name_read("Phoenix"), []);
+            }
+            assert_eq!(quiet(&mut ear, 180), [WAITS]);
+
+            // What the small one hears of another word changes nothing of it.
+            speak(&mut ear, 700);
+            let asked = number(&quiet(&mut ear, 300));
+            assert_eq!(ear.name_read("Saat katil."), []);
+            ear.text_read(asked, "Saat kaç?");
+            assert_eq!(quiet(&mut ear, 700), wants("Saat kaç?"));
+        }
     }
 
     #[test]

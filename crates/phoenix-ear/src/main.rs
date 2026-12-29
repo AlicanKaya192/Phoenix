@@ -150,6 +150,7 @@ mod hearing {
     use phoenix_ear::dictation::{Dictation, Piece};
     use phoenix_ear::ear::{Ask, Ear, Told};
     use phoenix_ear::echo::Echo;
+    use phoenix_ear::name::after_call;
     use phoenix_ear::over::Over;
     use phoenix_ear::played::{Loudness, Part, Played};
     use phoenix_ear::reader::{RATE, Reader};
@@ -618,9 +619,16 @@ mod hearing {
     ) {
         let never = AtomicBool::new(false);
         for clip in clips {
-            let said = read_on_card(card, &clip, language, WORDS_FOR_A_NAME, &never)
-                .or_else(|| small.read(&clip, language, HINT, &never));
-            let _ = news.send(News::Name(said.unwrap_or_default()));
+            // It is told the name, and so finds it over music and other voices
+            // where the better one does not. That one has the second word.
+            let mut said = small
+                .read(&clip, language, HINT, &never)
+                .unwrap_or_default();
+            if after_call(&said).is_none() {
+                said =
+                    read_on_card(card, &clip, language, WORDS_FOR_A_NAME, &never).unwrap_or(said);
+            }
+            let _ = news.send(News::Name(said));
         }
     }
 
