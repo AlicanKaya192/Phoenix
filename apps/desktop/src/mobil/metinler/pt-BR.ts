@@ -13,7 +13,12 @@ export const ptBR: MobilMetinleri = {
   yanlisSayi: "Esse número está errado. Digite de novo o número que aparece no computador.",
   devam: "Continuar",
   gecersiz: "Este não é um código do Phoenix ou está incompleto.",
-  cevapYok: "O computador não respondeu. Os dois estão na mesma rede e o código ainda aparece?",
+  cevapYok:
+    "O computador não respondeu. Os dois estão na mesma rede, o código ainda aparece e o firewall do computador permite o Phoenix?",
+  agIzni: "É preciso acesso à rede local",
+  agIzniNeden:
+    "O celular só encontra seu computador na sua própria rede. Sem esta permissão, não consegue alcançá-lo.",
+  agIzniVer: "Permitir",
   saklanmadi: "Não foi possível salvar o computador. Verifique o espaço livre do celular.",
   dogrula: "Verificar o código",
   dogrulaAlt: "Conectar a um computador",

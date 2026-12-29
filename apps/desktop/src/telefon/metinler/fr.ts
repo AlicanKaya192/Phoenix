@@ -34,7 +34,7 @@ export const fr: TelefonMetinleri = {
   kaldir: "Retirer",
   not: "Tout ce qui vient d’un téléphone s’exécute avec des autorisations strictes : vos autorisations durables ne s’appliquent pas, chaque commande est demandée.",
   duvar:
-    "Le pare-feu de l’ordinateur peut demander une autorisation la première fois. Autoriser les réseaux privés suffit.",
+    "Le pare-feu de l’ordinateur peut demander une autorisation la première fois ; sans elle, le téléphone ne peut pas se connecter. Si votre réseau est défini comme « public » sur l’ordinateur, autorisez aussi les réseaux publics ou définissez votre réseau domestique comme « privé ».",
   uyari: {
     baslik: "Activer la connexion depuis un téléphone",
     ne: "Un téléphone associé lit vos discussions sur cet ordinateur ; si vous l’autorisez, il écrit à l’agent et approuve.",

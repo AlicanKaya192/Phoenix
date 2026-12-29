@@ -15,6 +15,8 @@ import { Onaylar } from "./Onaylar";
 import { SohbetListesi } from "./SohbetListesi";
 import { useBilgisayar } from "./useBilgisayar";
 import { YeniSohbet } from "./YeniSohbet";
+import { YerelAgSayfasi } from "./YerelAgSayfasi";
+import { useYerelAg } from "./yerelAg";
 import "../ortak/ortak.css";
 import "../sohbet/sohbet.css";
 import "./mobil.css";
@@ -46,6 +48,7 @@ const HAT_METNI: Record<Exclude<Hat, "not_paired">, DuzMetin> = {
 /** Phoenix on the phone: the computer's chats, what waits for a yes, and what was used. */
 export function MobilUygulama({ kabuk }: { kabuk: MobilKabuk }) {
   const m = useMobilMetinleri();
+  const agIzinli = useYerelAg();
   const bilgisayar = useBilgisayar(kabuk);
   const { hat, sohbetler, kayitlar, yetki, yenile } = bilgisayar;
   const [sekme, setSekme] = useState<Sekme>("sohbetler");
@@ -72,6 +75,13 @@ export function MobilUygulama({ kabuk }: { kabuk: MobilKabuk }) {
       setUstteki(null);
     }
   }, [hat]);
+
+  // The line was looked for in vain until then.
+  useEffect(() => {
+    if (agIzinli) {
+      void kabuk.uyandir();
+    }
+  }, [agIzinli, kabuk]);
 
   // The phone's own way back closes what is open, not the app.
   const acik = ustteki !== null;
@@ -100,6 +110,9 @@ export function MobilUygulama({ kabuk }: { kabuk: MobilKabuk }) {
     [sohbetler, kayitlar],
   );
 
+  if (!agIzinli) {
+    return <YerelAgSayfasi />;
+  }
   if (hat === null) {
     return (
       <div className="mbl">

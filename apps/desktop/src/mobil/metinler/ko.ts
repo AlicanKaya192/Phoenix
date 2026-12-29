@@ -13,7 +13,12 @@ export const ko: MobilMetinleri = {
   yanlisSayi: "숫자가 틀렸습니다. 컴퓨터 화면의 숫자를 다시 입력하세요.",
   devam: "계속",
   gecersiz: "Phoenix 코드가 아니거나 일부가 빠졌습니다.",
-  cevapYok: "컴퓨터가 응답하지 않습니다. 같은 네트워크에 있고 코드가 아직 표시되어 있나요?",
+  cevapYok:
+    "컴퓨터가 응답하지 않습니다. 같은 네트워크에 있고, 코드가 아직 표시되어 있으며, 컴퓨터의 방화벽이 Phoenix를 허용하나요?",
+  agIzni: "로컬 네트워크 권한이 필요합니다",
+  agIzniNeden:
+    "휴대폰은 내 네트워크 안에서만 컴퓨터를 찾습니다. 이 권한이 없으면 컴퓨터에 연결할 수 없습니다.",
+  agIzniVer: "허용",
   saklanmadi: "컴퓨터를 저장할 수 없습니다. 휴대폰의 남은 공간을 확인하세요.",
   dogrula: "코드 확인",
   dogrulaAlt: "컴퓨터에 연결",

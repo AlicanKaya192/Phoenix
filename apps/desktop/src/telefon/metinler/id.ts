@@ -33,7 +33,7 @@ export const id: TelefonMetinleri = {
   kaldir: "Hapus",
   not: "Semua yang datang dari ponsel berjalan dengan izin ketat: izin tetap Anda tidak berlaku, setiap perintah ditanyakan.",
   duvar:
-    "Firewall komputer mungkin meminta izin saat pertama kali. Mengizinkan jaringan pribadi sudah cukup.",
+    'Firewall komputer mungkin meminta izin saat pertama kali; tanpa izin itu ponsel tidak dapat terhubung. Jika jaringan Anda diatur sebagai "publik" di komputer, izinkan juga jaringan publik atau atur jaringan rumah sebagai "pribadi".',
   uyari: {
     baslik: "Aktifkan koneksi dari ponsel",
     ne: "Ponsel yang dipasangkan membaca obrolan Anda di komputer ini; jika diizinkan, ia menulis ke agen dan memberi izin.",

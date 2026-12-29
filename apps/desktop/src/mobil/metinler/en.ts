@@ -14,7 +14,11 @@ export const en: MobilMetinleri = {
   devam: "Continue",
   gecersiz: "This is no Phoenix code, or it is not whole.",
   cevapYok:
-    "The computer did not answer. Are both in the same network, and is the code still shown?",
+    "The computer did not answer. Are both in the same network, is the code still shown, and does the computer's firewall allow Phoenix?",
+  agIzni: "Local network access needed",
+  agIzniNeden:
+    "The phone finds your computer only in your own network. Without this permission it cannot reach it.",
+  agIzniVer: "Allow",
   saklanmadi: "The computer could not be saved. Make sure the phone has free space.",
   dogrula: "Verify the code",
   dogrulaAlt: "Connect to a computer",

@@ -1,9 +1,13 @@
 package app.phoenix.mobile
 
 import android.app.KeyguardManager
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.View
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
@@ -13,6 +17,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 
 class MainActivity : TauriActivity() {
+  private var page: WebView? = null
+
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
@@ -21,6 +27,30 @@ class MainActivity : TauriActivity() {
     }
     keepClearOfTheSystem(findViewById(android.R.id.content))
   }
+
+  override fun onResume() {
+    super.onResume()
+    // The user may come from the question, or from the phone's settings.
+    page?.evaluateJavascript("window.dispatchEvent(new Event('phoenix-network'))", null)
+  }
+
+  override fun onRequestPermissionsResult(
+    requestCode: Int,
+    permissions: Array<out String>,
+    grantResults: IntArray,
+  ) {
+    super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    val isRefusedForGood = !reachesTheLocalNetwork() && !shouldShowRequestPermissionRationale(LOCAL_NETWORK)
+    if (requestCode == LOCAL_NETWORK_REQUEST && isRefusedForGood) {
+      // Android asks no more; only its settings can change that.
+      val ofThisApp = Uri.fromParts("package", packageName, null)
+      startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, ofThisApp))
+    }
+  }
+
+  private fun reachesTheLocalNetwork(): Boolean =
+    Build.VERSION.SDK_INT < ASKS_FOR_LOCAL_NETWORK ||
+      checkSelfPermission(LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED
 
   /** The page ends where the system's bars and the keyboard begin; older WebViews do not tell it. */
   private fun keepClearOfTheSystem(content: View) {
@@ -39,6 +69,19 @@ class MainActivity : TauriActivity() {
     super.onWebViewCreate(webView)
     webView.addJavascriptInterface(Bars(), "PhoenixBars")
     webView.addJavascriptInterface(Lock(), "PhoenixLock")
+    webView.addJavascriptInterface(Network(), "PhoenixNetwork")
+    page = webView
+  }
+
+  /** Without this permission the phone hears nothing of the computer. The page says so and asks. */
+  private inner class Network {
+    @JavascriptInterface
+    fun isAllowed(): Boolean = reachesTheLocalNetwork()
+
+    @JavascriptInterface
+    fun ask() {
+      runOnUiThread { requestPermissions(arrayOf(LOCAL_NETWORK), LOCAL_NETWORK_REQUEST) }
+    }
   }
 
   /** Tells the page whether the phone has a lock at all; a phone with only a PIN has one too. */
@@ -60,5 +103,12 @@ class MainActivity : TauriActivity() {
         }
       }
     }
+  }
+
+  private companion object {
+    /** Android 17. */
+    const val ASKS_FOR_LOCAL_NETWORK = 37
+    const val LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
+    const val LOCAL_NETWORK_REQUEST = 4780
   }
 }

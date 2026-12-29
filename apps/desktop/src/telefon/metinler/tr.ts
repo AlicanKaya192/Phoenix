@@ -32,7 +32,7 @@ export const tr = {
   kaldir: "Kaldır",
   not: "Telefondan gelen her iş sıkı izinle çalışır: verdiğin kalıcı izinler geçmez, her komut ayrıca sorulur.",
   duvar:
-    "Bilgisayarın güvenlik duvarı ilk açılışta izin isteyebilir. Yalnızca özel ağlar için izin vermen yeter.",
+    'Bilgisayarın güvenlik duvarı ilk açılışta izin isteyebilir; izin vermezsen telefon bağlanamaz. Ağın bilgisayarda "ortak" olarak kayıtlıysa ortak ağlara da izin ver ya da ev ağını "özel" yap.',
   uyari: {
     baslik: "Telefondan bağlanmayı aç",
     ne: "Eşleştirdiğin telefon bu bilgisayardaki sohbetlerini okur; izin verirsen ajana yazar ve onay verir.",

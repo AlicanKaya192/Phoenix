@@ -201,6 +201,23 @@ describe("pairing on the phone", () => {
   });
 });
 
+describe("the phone's own network", () => {
+  it("is asked for before anything else, and the line is looked for once it is allowed", async () => {
+    let izinli = false;
+    const ask = vi.fn();
+    vi.stubGlobal("PhoenixNetwork", { isAllowed: () => izinli, ask });
+    const kullanici = ac();
+    await kullanici.click(await screen.findByRole("button", { name: m.agIzniVer }));
+    expect(ask).toHaveBeenCalledOnce();
+    expect(kabuk.uyandirildi).toBe(0);
+
+    izinli = true;
+    act(() => void window.dispatchEvent(new Event("phoenix-network")));
+    expect(await screen.findByText(m.sohbetYok)).toBeTruthy();
+    expect(kabuk.uyandirildi).toBe(1);
+  });
+});
+
 describe("the chats", () => {
   it("stand by their project and say which one waits", async () => {
     kabuk.sohbetler = [sohbet("a"), sohbet("b", { cwd: "C:/kod/site", running: false })];

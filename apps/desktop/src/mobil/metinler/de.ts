@@ -14,7 +14,11 @@ export const de: MobilMetinleri = {
   devam: "Weiter",
   gecersiz: "Das ist kein Phoenix-Code oder er ist unvollständig.",
   cevapYok:
-    "Der Computer antwortet nicht. Sind beide im selben Netzwerk und wird der Code noch angezeigt?",
+    "Der Computer antwortet nicht. Sind beide im selben Netzwerk, wird der Code noch angezeigt und lässt die Firewall des Computers Phoenix zu?",
+  agIzni: "Zugriff auf das lokale Netzwerk nötig",
+  agIzniNeden:
+    "Das Telefon findet deinen Computer nur in deinem eigenen Netzwerk. Ohne diese Berechtigung erreicht es ihn nicht.",
+  agIzniVer: "Erlauben",
   saklanmadi: "Der Computer konnte nicht gespeichert werden. Prüfe den freien Speicher.",
   dogrula: "Code prüfen",
   dogrulaAlt: "Mit Computer verbinden",

@@ -12,7 +12,12 @@ export const tr = {
   yanlisSayi: "Sayı yanlış. Bilgisayar ekranındaki sayıyı yeniden yaz.",
   devam: "Devam",
   gecersiz: "Bu bir Phoenix kodu değil ya da eksik.",
-  cevapYok: "Bilgisayar cevap vermedi. İkisi aynı ağda mı ve kod hâlâ ekranda mı?",
+  cevapYok:
+    "Bilgisayar cevap vermedi. İkisi aynı ağda mı, kod hâlâ ekranda mı ve bilgisayarın güvenlik duvarı Phoenix'e izin veriyor mu?",
+  agIzni: "Yerel ağ izni gerekli",
+  agIzniNeden:
+    "Telefon bilgisayarını yalnızca kendi ağında bulur. Bu izin kapalıyken ona ulaşamaz.",
+  agIzniVer: "İzin ver",
   saklanmadi: "Bilgisayar kaydedilemedi. Telefonda boş yer olduğundan emin ol.",
   dogrula: "Kodu doğrula",
   dogrulaAlt: "Bilgisayara bağlan",

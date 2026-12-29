@@ -34,7 +34,7 @@ export const ptBR: TelefonMetinleri = {
   kaldir: "Remover",
   not: "Tudo o que vem do celular roda com permissões rígidas: suas permissões duradouras não valem, cada comando é perguntado.",
   duvar:
-    "O firewall do computador pode pedir permissão na primeira vez. Basta permitir redes privadas.",
+    'O firewall do computador pode pedir permissão na primeira vez; sem ela, o celular não consegue se conectar. Se a sua rede estiver como "pública" no computador, permita também redes públicas ou defina a rede de casa como "privada".',
   uyari: {
     baslik: "Ativar conexão pelo celular",
     ne: "Um celular pareado lê suas conversas neste computador; se você permitir, escreve para o agente e aprova.",

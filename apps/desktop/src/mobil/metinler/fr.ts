@@ -16,7 +16,11 @@ export const fr: MobilMetinleri = {
   devam: "Continuer",
   gecersiz: "Ce n’est pas un code Phoenix, ou il est incomplet.",
   cevapYok:
-    "L’ordinateur ne répond pas. Les deux sont-ils sur le même réseau et le code est-il encore affiché ?",
+    "L’ordinateur ne répond pas. Les deux sont-ils sur le même réseau, le code est-il encore affiché et le pare-feu de l’ordinateur autorise-t-il Phoenix ?",
+  agIzni: "Accès au réseau local requis",
+  agIzniNeden:
+    "Le téléphone ne trouve votre ordinateur que sur votre propre réseau. Sans cette autorisation, il ne peut pas l’atteindre.",
+  agIzniVer: "Autoriser",
   saklanmadi: "L’ordinateur n’a pas pu être enregistré. Vérifiez l’espace libre du téléphone.",
   dogrula: "Vérifier le code",
   dogrulaAlt: "Se connecter à un ordinateur",

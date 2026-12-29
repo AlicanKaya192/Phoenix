@@ -34,7 +34,7 @@ export const de: TelefonMetinleri = {
   kaldir: "Entfernen",
   not: "Alles, was vom Telefon kommt, läuft mit strengen Berechtigungen: Dauerhafte Freigaben gelten nicht, jeder Befehl wird einzeln gefragt.",
   duvar:
-    "Die Firewall deines Computers fragt beim ersten Mal eventuell nach. Private Netzwerke zu erlauben genügt.",
+    "Die Firewall deines Computers fragt beim ersten Mal eventuell nach; ohne Erlaubnis kann sich das Telefon nicht verbinden. Ist dein Netzwerk am Computer als „öffentlich“ eingestellt, erlaube auch öffentliche Netzwerke oder stelle dein Heimnetz auf „privat“.",
   uyari: {
     baslik: "Verbinden vom Telefon einschalten",
     ne: "Ein gekoppeltes Telefon liest deine Chats auf diesem Computer; wenn du es erlaubst, schreibt es dem Agenten und erteilt Freigaben.",

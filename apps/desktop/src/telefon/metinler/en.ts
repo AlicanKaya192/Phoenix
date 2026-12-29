@@ -34,7 +34,7 @@ export const en: TelefonMetinleri = {
   kaldir: "Remove",
   not: "Everything that comes from a phone runs with strict permissions: your lasting permissions do not apply, each command is asked about.",
   duvar:
-    "Your computer's firewall may ask for permission the first time. Allowing private networks is enough.",
+    'Your computer\'s firewall may ask for permission the first time; without it the phone cannot connect. If your network is set to "public" on the computer, allow public networks too, or set your home network to "private".',
   uyari: {
     baslik: "Turn on connecting from a phone",
     ne: "A phone you pair reads your chats on this computer; if you allow it, it writes to the agent and approves.",

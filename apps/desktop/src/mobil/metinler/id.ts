@@ -13,7 +13,12 @@ export const id: MobilMetinleri = {
   yanlisSayi: "Angkanya salah. Ketik lagi angka yang ada di layar komputer.",
   devam: "Lanjut",
   gecersiz: "Ini bukan kode Phoenix atau kodenya tidak lengkap.",
-  cevapYok: "Komputer tidak menjawab. Apakah keduanya di jaringan yang sama dan kode masih tampil?",
+  cevapYok:
+    "Komputer tidak menjawab. Apakah keduanya di jaringan yang sama, kode masih tampil, dan firewall komputer mengizinkan Phoenix?",
+  agIzni: "Perlu akses jaringan lokal",
+  agIzniNeden:
+    "Ponsel hanya menemukan komputer Anda di jaringan Anda sendiri. Tanpa izin ini ponsel tidak dapat menjangkaunya.",
+  agIzniVer: "Izinkan",
   saklanmadi: "Komputer tidak dapat disimpan. Pastikan ponsel punya ruang kosong.",
   dogrula: "Verifikasi kode",
   dogrulaAlt: "Hubungkan ke komputer",
