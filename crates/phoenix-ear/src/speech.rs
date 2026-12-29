@@ -24,6 +24,14 @@ const BEFORE: usize = 14;
 /// A click is shorter than this.
 const BEGINS_AFTER: usize = 4;
 
+/// Whoever speaks to the microphone is so much louder than a film, music or
+/// others in the room, as they were for the last second: twice as loud.
+const NEARER: f32 = 4.0;
+const NOW: usize = 5;
+const JUST_BEFORE: usize = 50;
+/// What is behind the user is known anew after a second or so.
+const LEARNS: f32 = 0.03;
+
 /// What one more block says.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Heard {
@@ -42,6 +50,13 @@ pub struct Speech {
     quiet: usize,
     speaking: bool,
     clip: Vec<i16>,
+    /// When the last one nearer was noticed, in blocks of this clip.
+    nearer_at: usize,
+    /// How loud it is behind the user: a film, music, others in the room.
+    /// Zero where nothing is known of that.
+    behind: f32,
+    /// It is the user who is waited for now, and nobody behind them.
+    is_for_the_user: bool,
 }
 
 impl Default for Speech {
@@ -54,6 +69,9 @@ impl Default for Speech {
             quiet: 0,
             speaking: false,
             clip: Vec::new(),
+            nearer_at: 0,
+            behind: 0.0,
+            is_for_the_user: false,
         }
     }
 }
@@ -82,6 +100,52 @@ impl Speech {
             self.quiet += 1;
             Heard::Pause(self.quiet)
         }
+    }
+
+    /// Whether somebody begins to speak right now over what goes on, plainly
+    /// louder than that. The clip begins with them then.
+    pub fn somebody_nearer_begins(&mut self) -> bool {
+        let length = self.clip.len() / BLOCK;
+        let known = self.levels.len();
+        if length < self.nearer_at + JUST_BEFORE + NOW || known < JUST_BEFORE + NOW {
+            return false;
+        }
+        let mean = |levels: std::ops::Range<usize>| {
+            let blocks = levels.len() as f32;
+            self.levels.range(levels).sum::<f32>() / blocks
+        };
+        let now = mean(known - NOW..known);
+        let before = mean(known - NOW - JUST_BEFORE..known - NOW);
+        if now < before * NEARER {
+            return false;
+        }
+        self.behind = before;
+        self.take_up_to(self.clip.len() - (BEFORE + NOW) * BLOCK);
+        self.nearer_at = BEFORE;
+        true
+    }
+
+    /// From now on only the user is meant, or anybody again. What goes on
+    /// behind them is then neither the start of what they say nor holds up its
+    /// end.
+    pub fn listen_to_the_user(&mut self, is_for_the_user: bool) {
+        self.is_for_the_user = is_for_the_user;
+    }
+
+    /// What was heard for the last seconds is not the user, but behind them.
+    pub fn learn_what_is_behind(&mut self) {
+        let mut sorted: Vec<f32> = self.levels.iter().copied().collect();
+        sorted.sort_by(f32::total_cmp);
+        self.behind = sorted.get(sorted.len() / 2).copied().unwrap_or_default();
+    }
+
+    pub fn nothing_is_behind(&mut self) {
+        self.behind = 0.0;
+    }
+
+    /// Whether the user was told from somebody behind them in this clip.
+    pub fn is_over_somebody(&self) -> bool {
+        self.nearer_at > 0
     }
 
     pub fn is_speaking(&self) -> bool {
@@ -118,6 +182,7 @@ impl Speech {
         self.speaking = false;
         self.loud = 0;
         self.quiet = 0;
+        self.nearer_at = 0;
         self.clip.clear();
     }
 
@@ -134,12 +199,27 @@ impl Speech {
             let wanted = (room * 9.0).min(CLEAR.max(room * 2.9));
             self.limit = wanted.max(AUDIBLE);
         }
-        level
-            > if self.speaking {
-                self.limit * GOES_ON
-            } else {
-                self.limit
-            }
+        let limit = if self.speaking {
+            self.limit * GOES_ON
+        } else {
+            self.limit
+        };
+        level > limit && self.is_over_what_is_behind()
+    }
+
+    fn is_over_what_is_behind(&mut self) -> bool {
+        if !self.is_for_the_user || self.behind == 0.0 {
+            return true;
+        }
+        let first = self.levels.len().saturating_sub(NOW);
+        let blocks = self.levels.len() - first;
+        let now = self.levels.range(first..).sum::<f32>() / blocks as f32;
+        let is_over = now > self.behind * NEARER;
+        if !is_over {
+            // It grows louder and softer, and may end.
+            self.behind += (now - self.behind) * LEARNS;
+        }
+        is_over
     }
 }
 
@@ -188,6 +268,37 @@ mod tests {
         assert_eq!(feed(&mut speech, 14, 40).pop(), Some(Heard::Pause(40)));
         // Whoever goes on softly was not done.
         assert_eq!(feed(&mut speech, 32, 5).pop(), Some(Heard::Speech));
+    }
+
+    #[test]
+    fn user_is_told_from_the_film_behind_them() {
+        let mut speech = Speech::default();
+        feed(&mut speech, 0, 50);
+        assert_eq!(feed(&mut speech, 800, 100).pop(), Some(Heard::Speech));
+        assert!(!speech.somebody_nearer_begins());
+        feed(&mut speech, 2_600, NOW);
+        assert!(speech.somebody_nearer_begins());
+        assert_eq!(speech.clip().len(), (BEFORE + NOW) * BLOCK);
+        assert!(!speech.somebody_nearer_begins(), "once is enough");
+
+        // The end of what they say is heard over it, and they are heard again.
+        speech.listen_to_the_user(true);
+        feed(&mut speech, 2_600, 20);
+        assert!(matches!(
+            feed(&mut speech, 800, 40).pop(),
+            Some(Heard::Pause(36..))
+        ));
+        speech.done();
+        for _ in 0..15 {
+            assert_eq!(feed(&mut speech, 800, 9), [Heard::Nothing; 9]);
+            assert_eq!(feed(&mut speech, 100, 1), [Heard::Nothing]);
+        }
+        assert_eq!(feed(&mut speech, 2_600, 10).pop(), Some(Heard::Speech));
+
+        // Nobody is waited for: the name may come from anybody.
+        speech.done();
+        speech.listen_to_the_user(false);
+        assert_eq!(feed(&mut speech, 800, 10).pop(), Some(Heard::Speech));
     }
 
     #[test]

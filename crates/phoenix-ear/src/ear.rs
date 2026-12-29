@@ -3,8 +3,10 @@
 //! says what to ask them.
 
 use crate::made_up::is_made_up;
-use crate::name::{after_name, without_first};
+use crate::name::{after_call, without_first};
 use crate::speech::{BLOCK, Heard, Speech};
+use std::cmp::Ordering;
+use std::collections::VecDeque;
 
 const fn blocks(milliseconds: usize) -> usize {
     milliseconds / 20
@@ -13,6 +15,11 @@ const fn blocks(milliseconds: usize) -> usize {
 /// The name takes no longer than the first; the others are for those who
 /// begin slowly or say it together with what follows.
 const LOOKS_FOR_THE_NAME: [usize; 3] = [blocks(800), blocks(1_400), blocks(2_400)];
+/// Where talk or a film goes on without a pause, the name may come at any
+/// moment of it: so it is looked for again each time after so long, in no more
+/// than what was heard last.
+const LOOKS_AGAIN_AFTER: usize = blocks(800);
+const LOOKS_AT_THE_LAST: usize = blocks(2_400);
 /// The text is asked for here already, to be there when the pause is over.
 /// Whoever goes on speaking has it asked again.
 const GUESS_AFTER: usize = blocks(240);
@@ -102,8 +109,11 @@ pub struct Ear {
     speech: Speech,
     /// How often this clip was looked at for the name.
     looks: usize,
-    /// Clips the small model has not answered for yet.
-    looking: usize,
+    /// How long it was then.
+    looked_at: usize,
+    /// Where in this clip each of those begins that the small model has not
+    /// answered for yet.
+    looking: VecDeque<usize>,
     /// The number of the text that is on its way, for the clip as it is.
     asked: Option<u64>,
     /// What it said, when that came before the pause was over.
@@ -123,7 +133,8 @@ impl Default for Ear {
             is_shown: false,
             speech: Speech::default(),
             looks: 0,
-            looking: 0,
+            looked_at: 0,
+            looking: VecDeque::new(),
             asked: None,
             text: None,
             over: false,
@@ -139,6 +150,7 @@ impl Ear {
         if self.over {
             return asks;
         }
+        self.speech.listen_to_the_user(self.state != State::Waiting);
         let heard = self.speech.push(block);
         let length = self.speech.clip().len() / BLOCK;
         match heard {
@@ -148,10 +160,13 @@ impl Ear {
                 if let State::Named { alone } = &mut self.state {
                     *alone = false;
                 }
-                if self.state == State::Waiting
-                    && LOOKS_FOR_THE_NAME.get(self.looks) == Some(&length)
-                {
-                    self.look_for_name(&mut asks);
+                if self.state == State::Waiting {
+                    if self.speech.somebody_nearer_begins() {
+                        self.looks = 0;
+                        self.looking.iter_mut().for_each(|at| *at = 0);
+                    } else if length >= self.looks_next_at() {
+                        self.look_for_name(&mut asks);
+                    }
                 }
             }
             Heard::Pause(quiet) => self.pause(quiet, &mut asks),
@@ -164,16 +179,21 @@ impl Ear {
 
     /// What the small model made of a clip.
     pub fn name_read(&mut self, said: &str) -> Vec<Ask> {
-        self.looking = self.looking.saturating_sub(1);
-        let Some(rest) = after_name(said).filter(|_| self.state == State::Waiting) else {
+        let begins = self.looking.pop_front().unwrap_or_default();
+        let Some(rest) = after_call(said).filter(|_| self.state == State::Waiting) else {
             // Over Phoenix there is no pause to wait for: its own voice may
             // fill it. Whoever still speaks is noticed again at once.
-            let is_no_call = self.is_over_phoenix && self.looks == LOOKS_FOR_THE_NAME.len();
+            let is_no_call = self.is_over_phoenix && self.looks >= LOOKS_FOR_THE_NAME.len();
             if self.state == State::Waiting && (self.speech.quiet() >= GUESS_AFTER || is_no_call) {
                 self.leave_talk();
             }
             return Vec::new();
         };
+        // What was said before the call is no part of the wish.
+        self.speech.take_up_to(begins);
+        if !self.speech.is_over_somebody() {
+            self.speech.nothing_is_behind();
+        }
         let quiet = self.speech.quiet();
         let alone = rest.is_empty() && quiet > 0;
         if !self.speech.is_speaking() || alone && quiet >= ENDS_AFTER {
@@ -225,6 +245,7 @@ impl Ear {
     /// something, or pressed the button for it.
     pub fn open(&mut self) {
         self.without = Without::One;
+        self.learn_what_is_behind();
         let has_just_begun = self.state == State::Waiting
             && !self.speaks
             && self.speech.is_speaking()
@@ -241,7 +262,22 @@ impl Ear {
     /// may be: an answer. What was begun before it asked is none.
     pub fn ask(&mut self) {
         self.without = Without::Answers;
+        self.learn_what_is_behind();
         self.listen();
+    }
+
+    /// Talk that went on for a while without the name is a film, or others in
+    /// the room. Whoever began just now may be the user, and Phoenix's own
+    /// voice is not there for long.
+    fn learn_what_is_behind(&mut self) {
+        if self.state != State::Waiting || self.speaks || self.may_be_called() {
+            return;
+        }
+        if self.speech.is_speaking() {
+            self.speech.learn_what_is_behind();
+        } else {
+            self.speech.nothing_is_behind();
+        }
     }
 
     /// What has begun is heard to its end: from out there nobody knows that
@@ -269,7 +305,12 @@ impl Ear {
     fn may_be_called(&self) -> bool {
         self.state == State::Waiting
             && self.speech.is_speaking()
-            && (self.looking > 0 || self.looks < LOOKS_FOR_THE_NAME.len())
+            && match self.looks.cmp(&LOOKS_FOR_THE_NAME.len()) {
+                Ordering::Less => true,
+                Ordering::Equal => !self.looking.is_empty(),
+                // Of talk without an end nobody waits for the end.
+                Ordering::Greater => false,
+            }
     }
 
     /// Phoenix begins to speak. Whether it is to hold its tongue, for the user
@@ -312,7 +353,7 @@ impl Ear {
     /// Something else takes what is said from now on. What was begun is not
     /// heard to its end; whoever was waited for still is, after that.
     pub fn turn_away(&mut self) {
-        self.looking = 0;
+        self.looking.clear();
         self.rest();
     }
 
@@ -392,15 +433,15 @@ impl Ear {
 
     fn pause(&mut self, quiet: usize, asks: &mut Vec<Ask>) {
         if self.state == State::Waiting {
-            // A short clip was not looked at yet.
-            if quiet == GUESS_AFTER && self.looks < LOOKS_FOR_THE_NAME.len() {
+            // The last of it was not looked at yet.
+            if quiet == GUESS_AFTER {
                 self.look_for_name(asks);
             } else if quiet >= GUESS_AFTER {
                 self.leave_talk();
             }
             // A short wish is over before the small model has found the name
             // in it: nothing of it is thrown away until then.
-            if quiet >= ENDS_AFTER && self.looking == 0 {
+            if quiet >= ENDS_AFTER && self.looking.is_empty() {
                 self.rest();
             }
             return;
@@ -416,15 +457,23 @@ impl Ear {
         if quiet >= GUESS_AFTER && self.asked.is_none() && self.text.is_none() {
             self.ask_text(asks);
         }
-        if quiet >= ENDS_AFTER {
+        // Nobody who only called waits longer than it takes to know that.
+        if quiet >= ENDS_AFTER || quiet >= ONLY_CALLED_AFTER && self.is_only_called() {
             self.end(asks);
         }
+    }
+
+    /// Whether the name is all there is, by the words of the large model.
+    fn is_only_called(&self) -> bool {
+        self.text
+            .as_deref()
+            .is_some_and(|said| after_call(said) == Some(""))
     }
 
     /// People talk on with short breaths in between. After each of them the
     /// name may come, and only at the start of a clip is it looked for.
     fn leave_talk(&mut self) {
-        if self.looking == 0 {
+        if self.looking.is_empty() {
             self.rest();
         }
     }
@@ -447,7 +496,7 @@ impl Ear {
     fn settle(&mut self) -> Vec<Ask> {
         let said = self.text.take().unwrap_or_default();
         let wanted = self.wanted_in(&said).to_owned();
-        let is_called = after_name(&said).is_some();
+        let is_called = after_call(&said).is_some();
         if !wanted.is_empty() {
             let told = if self.is_meant(&said) {
                 self.was_heard();
@@ -461,12 +510,9 @@ impl Ear {
             return told;
         }
         match self.state {
-            // The name again, or a noise: they may still be about to say it.
-            State::Open { .. } if is_called => {
-                self.begin_anew(State::Open { quiet_for: 0 });
-                Vec::new()
-            }
-            state @ State::Open { .. } => {
+            // A noise: they may still be about to say it. Whoever says the name
+            // once more does not know that they were heard, and is told so.
+            state @ State::Open { .. } if !is_called => {
                 self.begin_anew(state);
                 Vec::new()
             }
@@ -489,7 +535,7 @@ impl Ear {
     fn is_meant(&self, said: &str) -> bool {
         match self.state {
             State::Named { .. } | State::Open { .. } => true,
-            _ if after_name(said).is_some() => true,
+            _ if after_call(said).is_some() => true,
             State::Over { .. } => self.called || self.without == Without::One,
             State::Waiting | State::Asked | State::Unasked => false,
         }
@@ -528,7 +574,7 @@ impl Ear {
 
     /// Without the name before it.
     fn wanted_in<'a>(&self, said: &'a str) -> &'a str {
-        let wanted = match (after_name(said), self.state) {
+        let wanted = match (after_call(said), self.state) {
             (Some(rest), _) => rest,
             // The small model heard the name; the large one wrote another
             // word for it.
@@ -536,13 +582,24 @@ impl Ear {
             (None, _) => said.trim(),
         };
         // Said again, or after a word nobody meant.
-        after_name(wanted).unwrap_or(wanted)
+        after_call(wanted).unwrap_or(wanted)
     }
 
     fn look_for_name(&mut self, asks: &mut Vec<Ask>) {
         self.looks += 1;
-        self.looking += 1;
-        asks.push(Ask::Name(self.speech.clip().to_vec()));
+        let clip = self.speech.clip();
+        let begins = clip.len().saturating_sub(LOOKS_AT_THE_LAST * BLOCK);
+        asks.push(Ask::Name(clip[begins..].to_vec()));
+        self.looking.push_back(begins);
+        self.looked_at = clip.len() / BLOCK;
+    }
+
+    /// How long the clip is when the name is looked for again.
+    fn looks_next_at(&self) -> usize {
+        match LOOKS_FOR_THE_NAME.get(self.looks) {
+            Some(length) => *length,
+            None => self.looked_at + LOOKS_AGAIN_AFTER,
+        }
     }
 
     fn ask_text(&mut self, asks: &mut Vec<Ask>) {
@@ -559,7 +616,10 @@ impl Ear {
     fn begin_anew(&mut self, state: State) {
         self.state = state;
         self.speech.done();
+        // What is read of the clip before has no place in the next.
+        self.looking.iter_mut().for_each(|at| *at = 0);
         self.looks = 0;
+        self.looked_at = 0;
         self.over = false;
         self.is_over_phoenix = false;
         self.drop_text();
@@ -784,16 +844,15 @@ mod tests {
 
     #[test]
     fn whoever_says_the_name_again_has_all_the_time_again() {
-        for (said, is_heard) in [("Phoenix.", true), ("Hım.", false)] {
-            let mut ear = Ear::default();
-            ear.open();
-            assert_eq!(quiet(&mut ear, 6_000), []);
-            speak(&mut ear, 800);
-            let asks = quiet(&mut ear, 700);
-            assert_eq!(ear.text_read(number(&asks), said), [], "{said}");
-            let closed = quiet(&mut ear, 4_000);
-            assert_eq!(closed.is_empty(), is_heard, "{said}: {closed:?}");
-        }
+        let mut ear = Ear::default();
+        ear.open();
+        assert_eq!(quiet(&mut ear, 6_000), []);
+        speak(&mut ear, 800);
+        let asked = number(&quiet(&mut ear, 700));
+        assert_eq!(ear.text_read(asked, "Phoenix."), []);
+        assert_eq!(quiet(&mut ear, 20), [WAITS]);
+        assert_eq!(quiet(&mut ear, 7_000), []);
+        assert_eq!(quiet(&mut ear, 1_100), [Ask::Tell(Told::Nothing)]);
     }
 
     #[test]
@@ -817,10 +876,10 @@ mod tests {
         let asked = number(&quiet(&mut ear, 1_100));
         assert_eq!(ear.text_read(asked, "Phoenix."), [WAITS]);
 
-        // Asked again, it does not ask back again.
+        // Whoever calls again does not know that they were heard.
         speak(&mut ear, 500);
         let asked = number(&quiet(&mut ear, 1_100));
-        assert_eq!(ear.text_read(asked, "Phoenix."), []);
+        assert_eq!(ear.text_read(asked, "Phoenix."), [WAITS]);
     }
 
     #[test]
@@ -840,7 +899,6 @@ mod tests {
     fn talk_that_is_not_meant_for_it_never_reaches_the_large_model() {
         let mut ear = Ear::default();
         let mut asks = speak(&mut ear, 6_000);
-        assert_eq!(asks.len(), LOOKS_FOR_THE_NAME.len());
         assert_eq!(ear.name_read("Yarın akşam yemekte"), []);
         asks.extend(quiet(&mut ear, 3_000));
 
@@ -855,7 +913,10 @@ mod tests {
         for _ in looks {
             assert_eq!(ear.name_read("Duvarları boyuyorlar"), []);
         }
-        assert_eq!(quiet(&mut ear, 420), []);
+        // The end of it may be the name.
+        assert!(is_name(&quiet(&mut ear, 300)));
+        assert_eq!(ear.name_read("boyuyorlar"), []);
+        assert_eq!(quiet(&mut ear, 120), []);
 
         let asks = speak(&mut ear, 1_000);
         let [Ask::Name(clip)] = asks.as_slice() else {
@@ -864,6 +925,77 @@ mod tests {
         // Nothing of the talk before is in it.
         assert!(clip.len() / BLOCK <= blocks(1_000));
         assert_eq!(ear.name_read("Phoenix saat"), [Ask::Tell(Told::Called)]);
+    }
+
+    #[test]
+    fn name_is_heard_in_talk_that_goes_on_without_a_breath() {
+        let mut ear = Ear::default();
+        let (mut looks, mut asks) = (0, Vec::new());
+        for _ in 0..10 {
+            asks = speak(&mut ear, 1_000);
+            looks += asks.len();
+            for _ in &asks {
+                assert_eq!(ear.name_read("Duvarları boyuyorlar"), []);
+            }
+        }
+        assert!((10..=14).contains(&looks), "{looks}");
+        asks.clear();
+        while asks.is_empty() {
+            asks = speak(&mut ear, 20);
+        }
+        let [Ask::Name(clip)] = asks.as_slice() else {
+            panic!("{} things", asks.len());
+        };
+        assert_eq!(clip.len(), LOOKS_AT_THE_LAST * BLOCK, "only the last of it");
+        assert_eq!(ear.name_read("boyuyorlar. Phoenix"), [CALLED]);
+        let asks = quiet(&mut ear, 300);
+        let [Ask::Text(number, clip)] = asks.as_slice() else {
+            panic!("the words are asked for");
+        };
+        assert!(
+            clip.len() < 3 * 16_000,
+            "nothing of the talk before is a wish"
+        );
+        ear.text_read(*number, "Boyuyorlar. Phoenix, saat kaç?");
+        assert_eq!(quiet(&mut ear, 700), wants("saat kaç?"));
+    }
+
+    #[test]
+    fn answer_is_told_from_the_talk_that_went_on_before_the_question() {
+        let mut ear = Ear::default();
+        let film = |ear: &mut Ear, milliseconds| feed(ear, 800, milliseconds);
+        for ask in film(&mut ear, 6_000) {
+            assert!(matches!(ask, Ask::Name(_)));
+            assert_eq!(ear.name_read("Duvarları boyuyorlar"), []);
+        }
+        ear.ask();
+        assert_eq!(film(&mut ear, 3_000), []);
+        assert_eq!(speak(&mut ear, 600), []);
+        let asked = number(&film(&mut ear, 400));
+        ear.text_read(asked, "Evet.");
+        assert_eq!(film(&mut ear, 500), answers("Evet."));
+    }
+
+    #[test]
+    fn look_that_falls_into_a_gap_is_made_after_it() {
+        let mut ear = Ear::default();
+        // It begins to hear four blocks late, with some of the sound before.
+        let asks = speak(&mut ear, 700);
+        assert_eq!(asks, []);
+        assert_eq!(quiet(&mut ear, 200), []);
+        assert!(is_name(&speak(&mut ear, 100)));
+    }
+
+    #[test]
+    fn who_only_called_is_told_so_before_a_wish_would_be_over() {
+        let mut ear = Ear::default();
+        // The name was found while its last sound was still to come.
+        speak(&mut ear, 900);
+        assert_eq!(ear.name_read("Phoenix"), [CALLED]);
+        speak(&mut ear, 100);
+        let asked = number(&quiet(&mut ear, 300));
+        assert_eq!(ear.text_read(asked, "Phoenix."), []);
+        assert_eq!(quiet(&mut ear, 180), [WAITS]);
     }
 
     #[test]

@@ -4,8 +4,13 @@
 
 /// What may stand before the name.
 const BEFORE: &[&str] = &[
-    "hey", "hei", "ey", "ok", "okay", "tamam", "merhaba", "selam", "hi", "hello",
+    "hey", "hei", "ey", "ok", "okay", "tamam", "merhaba", "selam", "hi", "hello", "evet", "hayır",
+    "ya", "yaa", "şey", "bak", "peki", "hadi", "haydi", "alo", "şimdi", "eee", "yes", "no", "so",
+    "well", "now",
 ];
+/// Whoever says no more than this before the name, and then stops for a
+/// breath, turns to Phoenix: "Dur bir dakika, Phoenix".
+const WORDS_BEFORE_A_COMMA: usize = 3;
 /// `Hey Phoenix` and what a model may take it for.
 const LONGEST_CALL: usize = 13;
 /// The sounds of the name without its vowels.
@@ -30,6 +35,36 @@ pub fn after_name(said: &str) -> Option<&str> {
                 .starts_with(|it| "naeıioöuü".contains(it));
         (is_apart && is_name(&whole)).then(|| rest(&said[at + last.len()..]))
     })
+}
+
+/// The same where something else was said before the call, by the user or by
+/// somebody in the room: it is one where it begins a sentence of its own, and
+/// bears no ending. "Saat kaç? Phoenix, ışığı aç" is, "dün Phoenix'i açtım" is
+/// not.
+pub fn after_call(said: &str) -> Option<&str> {
+    let begins = said.char_indices().filter_map(|(at, char)| match char {
+        '.' | '?' | '!' | '…' => Some(at + char.len_utf8()),
+        ',' if words(&said[..at]).len() <= WORDS_BEFORE_A_COMMA => Some(at + 1),
+        _ => None,
+    });
+    let mut rest = after_name(said).or_else(|| {
+        begins
+            .map(|at| &said[at..])
+            .find_map(|part| after_name(part).filter(|_| !bears_an_ending(part)))
+    })?;
+    // Called again and again, it is called once.
+    while let Some(after) = after_name(rest) {
+        rest = after;
+    }
+    Some(rest)
+}
+
+/// Whether the name in it is no call but what is talked about: `Phoenix'i`.
+fn bears_an_ending(said: &str) -> bool {
+    words(said)
+        .iter()
+        .take(3)
+        .any(|(at, word)| is_name(word) && said[at + word.len()..].starts_with(['\'', '’']))
 }
 
 /// What is left without a call at the start that was written down as some
@@ -143,6 +178,27 @@ mod tests {
             ("Matematikçiniks nedir", "Matematikçiniks nedir"),
         ] {
             assert_eq!(without_first(said), wanted, "{said}");
+        }
+    }
+
+    #[test]
+    fn call_after_something_else_is_one_where_it_stands_on_its_own() {
+        for (said, wanted) in [
+            ("Saat kaç? Phoenix.", Some("")),
+            ("Evet. Phoenix, dur.", Some("dur.")),
+            ("Evet Phoenix dur", Some("dur")),
+            ("Dur bir dakika, Phoenix, sesi kıs.", Some("sesi kıs.")),
+            ("Geliyorum abi. Hey Phoenix saat kaç?", Some("saat kaç?")),
+            ("Phoenix, Phoenix. Phoenix!", Some("")),
+            ("Dün akşam Phoenix'i açtım", None),
+            ("Açtım. Phoenix'i kapatma dedi.", None),
+            (
+                "Sonra dün arkadaşlarla uzun uzun oturduk, Phoenix güzel",
+                None,
+            ),
+            ("Bunu Phoenix yaptı.", None),
+        ] {
+            assert_eq!(after_call(said), wanted, "{said}");
         }
     }
 
