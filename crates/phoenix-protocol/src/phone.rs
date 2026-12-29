@@ -3,7 +3,7 @@
 //! list of their own, so that nothing new is open to a phone by accident.
 
 use crate::event::{AgentKind, Event};
-use crate::rpc::{AgentModel, MovePreview, SessionSummary, TurnSpend, UserDecision};
+use crate::rpc::{AgentModel, AgentQuota, MovePreview, SessionSummary, TurnSpend, UserDecision};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use ts_rs::TS;
@@ -177,6 +177,16 @@ pub enum PhoneCall {
     Delete {
         session_id: String,
     },
+    /// Gives a chat another name, or a place above the others.
+    Mark {
+        session_id: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        title: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        pinned: Option<bool>,
+    },
     /// The models `agent` offers now.
     Models {
         agent: AgentKind,
@@ -222,6 +232,12 @@ pub enum PhoneCall {
     },
     Statistics {
         from_ms: u64,
+    },
+    /// How much of each account is used, as its CLI has last said.
+    Quotas,
+    /// The same, once the CLIs were asked again.
+    AskQuotas {
+        utc_offset_mins: i32,
     },
 }
 
@@ -284,6 +300,9 @@ pub enum PhoneAnswer {
     Statistics {
         turns: Vec<TurnSpend>,
         decisions: Vec<UserDecision>,
+    },
+    Quotas {
+        quotas: Vec<AgentQuota>,
     },
     Done,
 }

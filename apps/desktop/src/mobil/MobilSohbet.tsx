@@ -1,16 +1,18 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AjanLogosu } from "../ortak/AjanLogosu";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { modelAdi } from "../ortak/modelAdi";
-import { klasorAdi, projeKlasoru } from "../ortak/projeKlasoru";
 import { Simge } from "../ortak/Simge";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
 import { Akis } from "../sohbet/Akis";
 import { AjanModelSayfasi } from "./AjanModelSayfasi";
 import { sohbetHali, telefonIcin } from "./bekleyenler";
+import { KullanimDugmesi, KullanimSayfasi } from "./KullanimSayfasi";
 import type { MobilKabuk } from "./kabuk";
 import { MobilYazma } from "./MobilYazma";
 import { useMobilMetinleri } from "./metinler";
+import { useYerAdi } from "./SohbetSatiri";
+import { UstDugme } from "./UstDugme";
 import type { Bilgisayar } from "./useBilgisayar";
 import { useCevaplar } from "./useCevaplar";
 
@@ -26,6 +28,8 @@ interface MobilSohbetProps {
   onMenu: () => void;
   onTasindi: (kimlik: string) => void;
   onYeni: (ajan: AjanTuru) => void;
+  /** The app's pages, below what is written. */
+  cubuk: ReactNode;
 }
 
 /** One chat, as it goes on at the computer (v4b.py `telefon_projeler`). */
@@ -37,8 +41,10 @@ export function MobilSohbet({
   onMenu,
   onTasindi,
   onYeni,
+  cubuk,
 }: MobilSohbetProps) {
   const m = useMobilMetinleri();
+  const yeri = useYerAdi();
   const { kayitlar, kaydiGetir, cagir, yetki, hat } = bilgisayar;
   const kimlik = sohbet.session_id;
   const olaylar = kayitlar.get(kimlik);
@@ -46,7 +52,8 @@ export function MobilSohbet({
   const ogeler = useMemo(() => telefonIcin(durum.ogeler), [durum.ogeler]);
   const cevaplar = useCevaplar(kabuk, bilgisayar, kimlik);
   const [hata, setHata] = useState(false);
-  const [ajanAcik, setAjanAcik] = useState(false);
+  const [acik, setAcik] = useState<"ajan" | "kullanim" | null>(null);
+  const kapat = () => setAcik(null);
   const ajan = sohbet.agent ?? "claude";
   // A model just picked has the list's name until the agent says its own.
   const modelinAdi =
@@ -94,70 +101,74 @@ export function MobilSohbet({
   return (
     <>
       <header className="mbl-ust">
-        <button type="button" className="ibtn mbl-geri" aria-label={m.geri} onClick={onGeri}>
-          <Simge ad="chevr" boyut={22} />
-        </button>
+        <UstDugme simge="solOk" etiket={m.geri} onClick={onGeri} />
         <div className="pcol mbl-genis">
           <h1 className="mbl-kisa">{sohbet.title}</h1>
           <span className={durum.turSuruyor ? "mbl-calisiyor" : undefined}>
-            {sohbet.scratch ? m.projesiz : klasorAdi(projeKlasoru(sohbet.cwd))}
-            {durum.turSuruyor && ` · ${m.calisiyor}`}
+            {[yeri(sohbet), durum.turSuruyor ? m.calisiyor : modelinAdi]
+              .filter(Boolean)
+              .join(" · ")}
           </span>
         </div>
-        <button type="button" className="ibtn" aria-label={m.sohbetMenusu} onClick={onMenu}>
-          <Simge ad="dots" boyut={22} />
-        </button>
+        <div className="mbl-dugmeler">
+          <KullanimDugmesi kota={bilgisayar.kotalar.get(ajan)} onAc={() => setAcik("kullanim")} />
+          <UstDugme simge="dikNokta" etiket={m.sohbetMenusu} onClick={onMenu} />
+        </div>
       </header>
-      <main
-        className="mbl-kaydir mbl-akis"
-        ref={kaydir}
-        onScroll={({ currentTarget: k }) => {
-          dipte.current = k.scrollHeight - k.scrollTop - k.clientHeight < DIPTE;
-        }}
-      >
-        <Akis ogeler={ogeler} {...cevaplar} />
-        {durum.kuyruk.map(({ kimlik: sira, metin }) => (
-          <div key={sira} className="umsg mbl-sirada">
-            {metin}
-          </div>
-        ))}
-      </main>
-      {hata && (
-        <p className="mbl-hata mbl-altta" role="alert">
-          <Simge ad="alert" boyut={16} />
-          {m.gonderilemedi}
-        </p>
-      )}
-      {yetki.writes ? (
-        <MobilYazma
-          etiket={m.yaz}
-          onGonder={(text) => {
-            dipte.current = true;
-            return yap({ do: "write", session_id: kimlik, text });
+      <div className="mbl-yuzey">
+        <main
+          className="mbl-kaydir mbl-akis"
+          ref={kaydir}
+          onScroll={({ currentTarget: k }) => {
+            dipte.current = k.scrollHeight - k.scrollTop - k.clientHeight < DIPTE;
           }}
-          onDurdur={
-            durum.turSuruyor ? () => void yap({ do: "stop", session_id: kimlik }) : undefined
-          }
         >
-          <button
-            type="button"
-            className="mbl-cip"
-            aria-label={`${m.ajanVeModel}: ${AJAN_ADLARI[ajan].ad} ${modelinAdi}`}
-            onClick={() => setAjanAcik(true)}
+          <Akis ogeler={ogeler} {...cevaplar} />
+          {durum.kuyruk.map(({ kimlik: sira, metin }) => (
+            <div key={sira} className="umsg mbl-sirada">
+              {metin}
+            </div>
+          ))}
+        </main>
+        {hata && (
+          <p className="mbl-hata mbl-altta" role="alert">
+            <Simge ad="alert" boyut={16} />
+            {m.gonderilemedi}
+          </p>
+        )}
+        {yetki.writes ? (
+          <MobilYazma
+            etiket={m.yaz}
+            onGonder={(text) => {
+              dipte.current = true;
+              return yap({ do: "write", session_id: kimlik, text });
+            }}
+            onDurdur={
+              durum.turSuruyor ? () => void yap({ do: "stop", session_id: kimlik }) : undefined
+            }
           >
-            <AjanLogosu tur={ajan} boyut={18} halka="transparent" />
-            <span className="mbl-kisalt">{modelinAdi || AJAN_ADLARI[ajan].ad}</span>
-            <Simge ad="chev" boyut={14} />
-          </button>
-          <span className="mbl-rozet">
-            <Simge ad="shield" boyut={14} />
-            <span className="mbl-kisalt">{m.siki}</span>
-          </span>
-        </MobilYazma>
-      ) : (
-        <p className="mbl-yazamaz">{m.yazamaz}</p>
+            <button
+              type="button"
+              className="mbl-kim"
+              aria-label={`${m.ajanVeModel}: ${AJAN_ADLARI[ajan].ad} ${modelinAdi}`}
+              onClick={() => setAcik("ajan")}
+            >
+              <AjanLogosu tur={ajan} boyut={26} halka="transparent" />
+            </button>
+          </MobilYazma>
+        ) : (
+          <p className="mbl-yazamaz">{m.yazamaz}</p>
+        )}
+        {cubuk}
+      </div>
+      {acik === "kullanim" && (
+        <KullanimSayfasi
+          bilgisayar={bilgisayar}
+          sohbetin={{ ajan, baglam: durum.baglam }}
+          onKapat={kapat}
+        />
       )}
-      {ajanAcik && (
+      {acik === "ajan" && (
         <AjanModelSayfasi
           bilgisayar={bilgisayar}
           ajan={ajan}
@@ -172,7 +183,7 @@ export function MobilSohbet({
             })
           }
           suren={{ oturum: kimlik, onTasindi, onYeni }}
-          onKapat={() => setAjanAcik(false)}
+          onKapat={kapat}
         />
       )}
     </>

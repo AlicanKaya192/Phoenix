@@ -56,6 +56,7 @@ const SIMGELER = {
   edit: [yol("M4 20h4L19 9l-4-4L4 16Z")],
   arrow: [yol("M5 12h14M13 6l6 6-6 6")],
   alinti: [yol("M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6v1")],
+  solOk: [yol("M19 12H5M11 6l-6 6 6 6")],
   up: [yol("M12 19V5M6 11l6-6 6 6")],
   sliders: [
     yol("M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"),
@@ -85,6 +86,7 @@ const SIMGELER = {
     daire("9", "18", "1"),
     daire("15", "18", "1"),
   ],
+  dikNokta: [daire("12", "5", "1.4"), daire("12", "12", "1.4"), daire("12", "19", "1.4")],
   dots: [daire("5", "12", "1"), daire("12", "12", "1"), daire("19", "12", "1")],
   lock: [kutu("5", "11", "14", "10", "2"), yol("M8 11V7a4 4 0 0 1 8 0v4")],
   q: [daire("12", "12", "9"), yol("M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01")],
@@ -93,6 +95,7 @@ const SIMGELER = {
     daire("12", "12", "9"),
     yol("M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"),
   ],
+  gosterge: [yol("M5.4 18a9 9 0 1 1 13.2 0"), yol("m12 13 3.6-4.6"), daire("12", "13", "1.2")],
   menu: [yol("M4 6h16M4 12h16M4 18h16")],
   liste: [yol("M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01")],
   info: [daire("12", "12", "9"), yol("M12 11v5M12 8h.01")],

@@ -120,5 +120,12 @@ export const ptBR: MobilMetinleri = {
   silAciklama: "Ela será excluída de vez do celular e do computador. Não é possível desfazer.",
   sil: "Excluir",
   silinemedi: "A conversa não foi excluída. Tente de novo.",
-  siki: "Rígido",
+  sonSohbetler: "Conversas recentes",
+  sohbetinAdi: "Nome da conversa",
+  kaydet: "Salvar",
+  degismedi: "Nada foi alterado. Tente de novo.",
+  sinirlar: "Limites da conta",
+  yenile: "Atualizar",
+  sikiNe:
+    "O trabalho iniciado no celular roda no modo rígido: o agente pergunta antes de cada comando.",
 };

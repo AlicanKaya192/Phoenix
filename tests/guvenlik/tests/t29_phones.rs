@@ -753,6 +753,38 @@ async fn chat_deleted_at_a_phone_is_gone_from_the_computer_and_no_other_is() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn chat_is_named_and_pinned_at_a_phone_that_may_write_and_sees_it() {
+    let computer = Computer::on("isaret").await;
+    let (seen, hidden) = (computer.chat().await, computer.chat().await);
+    computer.show(&seen).await;
+    let mark = |session_id: &str| PhoneCall::Mark {
+        session_id: session_id.to_owned(),
+        title: Some("Yeni ad".to_owned()),
+        pinned: Some(true),
+    };
+    let reads = PhoneRights::default();
+    let (reader, invitation) = Phone::paired(&computer, reads).await;
+    let mut talk = reader.greeted(&invitation).await;
+    assert_eq!(talk.ask(mark(&seen)).await, Err(PhoneDenial::NotAllowed));
+
+    let (writer, invitation) = Phone::paired(&computer, ALL).await;
+    let mut talk = writer.greeted(&invitation).await;
+    assert_eq!(talk.ask(mark(&hidden)).await, Err(PhoneDenial::NoSuchChat));
+    assert_eq!(talk.ask(mark(&seen)).await, Ok(PhoneAnswer::Done));
+    talk.hears(|kind| matches!(kind, EventKind::SessionMarked))
+        .await;
+    let ResponseBody::Sessions { sessions } = computer.window(Request::ListSessions).await else {
+        panic!("expected the chats");
+    };
+    let marked: Vec<_> = sessions
+        .iter()
+        .filter(|it| it.pinned && it.title == "Yeni ad")
+        .map(|it| it.session_id.as_str())
+        .collect();
+    assert_eq!(marked, [seen.as_str()]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn chat_goes_to_another_provider_from_a_phone_only_where_the_computer_allows_it() {
     let computer = Computer::on("tasiyan").await;
     let chat = computer.chat().await;

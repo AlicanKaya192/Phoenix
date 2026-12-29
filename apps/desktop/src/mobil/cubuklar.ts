@@ -2,7 +2,7 @@ import type { Theme } from "../tema/tema";
 
 /** What `MainActivity.kt` gives the page. */
 interface SistemCubuklari {
-  follow: (background: string, isLight: boolean) => void;
+  follow: (top: string, bottom: string, isLight: boolean) => void;
 }
 
 declare global {
@@ -11,8 +11,9 @@ declare global {
   }
 }
 
-/** The phone's clock and its buttons stand on the page's own colour, and can be read there. */
+/** The phone's clock and its buttons stand on the colour of the page beside them, and can be read there. */
 export function cubuklariUydur(tema: Theme): void {
-  const zemin = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
-  window.PhoenixBars?.follow(zemin, tema === "acik");
+  const renkler = getComputedStyle(document.documentElement);
+  const [ust, alt] = ["--side", "--bg"].map((ad) => renkler.getPropertyValue(ad).trim());
+  window.PhoenixBars?.follow(ust ?? "", alt ?? "", tema === "acik");
 }

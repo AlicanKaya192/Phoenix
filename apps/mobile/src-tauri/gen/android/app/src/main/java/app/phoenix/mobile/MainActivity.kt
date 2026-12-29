@@ -4,6 +4,7 @@ import android.app.KeyguardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -107,10 +108,11 @@ class MainActivity : TauriActivity() {
   /** Lets the page have the system's bars follow its theme. It can do nothing else. */
   private inner class Bars {
     @JavascriptInterface
-    fun follow(background: String, isLight: Boolean) {
-      val color = runCatching { Color.parseColor(background) }.getOrNull() ?: return
+    fun follow(top: String, bottom: String, isLight: Boolean) {
+      val colors = runCatching { intArrayOf(Color.parseColor(top), Color.parseColor(bottom)) }.getOrNull() ?: return
       runOnUiThread {
-        window.decorView.setBackgroundColor(color)
+        // Only its two ends are seen; the page stands over what is between.
+        window.decorView.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, colors)
         WindowCompat.getInsetsController(window, window.decorView).apply {
           isAppearanceLightStatusBars = isLight
           isAppearanceLightNavigationBars = isLight

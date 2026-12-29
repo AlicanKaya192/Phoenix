@@ -120,5 +120,12 @@ export const id: MobilMetinleri = {
   silAciklama: "Obrolan dihapus permanen dari ponsel dan komputer, dan tidak dapat dikembalikan.",
   sil: "Hapus",
   silinemedi: "Obrolan tidak terhapus. Coba lagi.",
-  siki: "Ketat",
+  sonSohbetler: "Obrolan terbaru",
+  sohbetinAdi: "Nama obrolan",
+  kaydet: "Simpan",
+  degismedi: "Tidak ada yang berubah. Coba lagi.",
+  sinirlar: "Batas akun",
+  yenile: "Segarkan",
+  sikiNe:
+    "Pekerjaan yang dimulai dari ponsel berjalan dalam mode ketat: agen bertanya sebelum setiap perintah.",
 };

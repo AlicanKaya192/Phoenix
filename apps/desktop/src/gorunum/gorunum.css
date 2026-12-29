@@ -51,7 +51,9 @@
     .aga-panel,
     .belge-panel,
     .harita-panel,
-    .mbl-alt-sayfa
+    .mbl-alt-sayfa,
+    .mbl-yan-menu,
+    .mbl-menu
   ) {
   animation: 0.42s var(--yay) backwards;
 }
@@ -96,6 +98,15 @@
   animation-name: yay-alttan;
 }
 
+[data-gecis="akici"] .mbl-menu {
+  animation-name: yay-menu;
+  transform-origin: top right;
+}
+
+[data-gecis="akici"] .mbl-yan-menu {
+  animation-name: yay-soldan;
+}
+
 /* `scale` and `translate` leave an element's own `transform` alone. */
 @keyframes yay-menu {
   from {
@@ -123,6 +134,12 @@
   from {
     opacity: 0;
     translate: 18px 0;
+  }
+}
+
+@keyframes yay-soldan {
+  from {
+    translate: -60% 0;
   }
 }
 

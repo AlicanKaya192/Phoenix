@@ -187,6 +187,9 @@ pub enum EventKind {
     /// The user has deleted the chat, at another window or at their phone. It
     /// is in no record: there is none any more.
     SessionDeleted,
+    /// The user has given the chat another name or place in the list, at a
+    /// window or at their phone. It only passes by, as the one above.
+    SessionMarked,
     /// All of a reply that is still being written. It only passes by: it is
     /// never stored, its `seq` is 0, and the `AssistantText` that follows
     /// takes its place.

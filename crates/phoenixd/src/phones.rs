@@ -580,7 +580,10 @@ async fn converse<L: AgentLauncher>(connection: &Connection, line: &Line, room: 
 fn takes_long(call: &PhoneCall) -> bool {
     matches!(
         call,
-        PhoneCall::Models { .. } | PhoneCall::Begin { .. } | PhoneCall::Move { .. }
+        PhoneCall::Models { .. }
+            | PhoneCall::AskQuotas { .. }
+            | PhoneCall::Begin { .. }
+            | PhoneCall::Move { .. }
     )
 }
 

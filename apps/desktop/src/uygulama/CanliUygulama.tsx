@@ -686,8 +686,8 @@ function CanliEkranlar({
       if (olay.type === "session_deleted") {
         silinince.current(olay.session_id);
       }
-      // Begun beside some work, it is a chat of the list from here on.
-      if (olay.type === "opened_under") {
+      // Begun beside some work, it is a chat of the list from here on; or it has another name.
+      if (olay.type === "opened_under" || olay.type === "session_marked") {
         void listeyiYenile();
       }
     });

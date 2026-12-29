@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { olayEkle } from "../durum/olayEkle";
+import { enYeniKotalar, type Kota } from "../kullanim/kota";
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { AgentModel } from "../protokol/uretilen/AgentModel";
+import type { AgentQuota } from "../protokol/uretilen/AgentQuota";
 import type { Event } from "../protokol/uretilen/Event";
 import type { PhoneAnswer } from "../protokol/uretilen/PhoneAnswer";
 import type { PhoneCall } from "../protokol/uretilen/PhoneCall";
@@ -29,6 +31,10 @@ export interface Bilgisayar {
   /** What each agent offers, once it was asked for. */
   modeller: ReadonlyMap<AjanTuru, AgentModel[]>;
   modelleriGetir: (ajan: AjanTuru) => Promise<void>;
+  /** How much of each account is used, as its CLI has last said. */
+  kotalar: ReadonlyMap<AjanTuru, Kota>;
+  /** Has the CLIs asked again, which takes seconds. */
+  kotalariSor: () => Promise<void>;
   /** Looks at the shell again, after a pairing or a farewell. */
   yenile: () => Promise<void>;
 }
@@ -39,6 +45,7 @@ export function useBilgisayar(kabuk: MobilKabuk): Bilgisayar {
   const [ad, setAd] = useState<string | null>(null);
   const [yetki, setYetki] = useState(YETKISIZ);
   const [sohbetler, setSohbetler] = useState<SessionSummary[] | null>(null);
+  const [kayitliKotalar, setKayitliKotalar] = useState<AgentQuota[]>([]);
   const [kayitlar, setKayitlar] = useState<ReadonlyMap<string, readonly Event[]>>(new Map());
   /** The records of now, for what is not drawn again with them. */
   const eldeki = useRef(kayitlar);
@@ -63,6 +70,24 @@ export function useBilgisayar(kabuk: MobilKabuk): Bilgisayar {
     },
     [cagir],
   );
+
+  const kotalariGetir = useCallback(
+    async (cagri: Extract<PhoneCall, { do: "quotas" | "ask_quotas" }>) => {
+      const cevap = await cagir(cagri);
+      if (cevap.kind === "quotas") {
+        setKayitliKotalar(cevap.quotas);
+      }
+    },
+    [cagir],
+  );
+  const kotalariSor = useCallback(
+    () => kotalariGetir({ do: "ask_quotas", utc_offset_mins: -new Date().getTimezoneOffset() }),
+    [kotalariGetir],
+  );
+  const kotalar = useMemo(() => {
+    const ajanlar = new Map((sohbetler ?? []).map(({ session_id, agent }) => [session_id, agent]));
+    return enYeniKotalar(kayitliKotalar, kayitlar, (oturum) => ajanlar.get(oturum) ?? null);
+  }, [kayitliKotalar, kayitlar, sohbetler]);
 
   const kaydiGetir = useCallback(
     async (kimlik: string) => {
@@ -105,8 +130,8 @@ export function useBilgisayar(kabuk: MobilKabuk): Bilgisayar {
       setYetki(cevap.rights);
       setAd(cevap.computer);
     }
-    await listeyiGetir();
-  }, [cagir, listeyiGetir]);
+    await Promise.all([listeyiGetir(), kotalariGetir({ do: "quotas" })]);
+  }, [cagir, listeyiGetir, kotalariGetir]);
 
   const hatDegisti = useCallback(
     (yeni: Hat) => {
@@ -115,6 +140,7 @@ export function useBilgisayar(kabuk: MobilKabuk): Bilgisayar {
         tanis().catch((hata: unknown) => console.warn("phoenix: not introduced", hata));
       } else if (yeni === "not_paired" || yeni === "sent_away") {
         setModeller(new Map());
+        setKayitliKotalar([]);
         setAd(null);
         setSohbetler(null);
         setKayitlar(new Map());
@@ -185,6 +211,8 @@ export function useBilgisayar(kabuk: MobilKabuk): Bilgisayar {
     cagir,
     modeller,
     modelleriGetir,
+    kotalar,
+    kotalariSor,
     yenile,
   };
 }

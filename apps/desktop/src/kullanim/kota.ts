@@ -66,7 +66,7 @@ function pencereDurumu(pencere: QuotaWindow, eskiMi: boolean, simdiMs: number): 
 }
 
 /** Whether the agent could be used now; an untested newer version can. */
-function bagliMi(rapor: AgentReport): boolean {
+function bagliMi(rapor: Pick<AgentReport, "state">): boolean {
   return rapor.state.status === "ready" || rapor.state.status === "version_untested";
 }
 
@@ -88,7 +88,7 @@ function enDolu(pencereler: readonly PencereDurumu[]): PencereDurumu | null {
 }
 
 export function kullanimDurumu(
-  rapor: AgentReport,
+  rapor: Pick<AgentReport, "state">,
   kota: Kota | undefined,
   simdiMs: number,
 ): KullanimDurumu {

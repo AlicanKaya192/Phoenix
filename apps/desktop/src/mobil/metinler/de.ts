@@ -122,5 +122,11 @@ export const de: MobilMetinleri = {
     "Er wird endgültig vom Telefon und vom Computer gelöscht. Das lässt sich nicht rückgängig machen.",
   sil: "Löschen",
   silinemedi: "Der Chat wurde nicht gelöscht. Versuche es noch einmal.",
-  siki: "Streng",
+  sonSohbetler: "Letzte Chats",
+  sohbetinAdi: "Name des Chats",
+  kaydet: "Speichern",
+  degismedi: "Es wurde nichts geändert. Versuche es noch einmal.",
+  sinirlar: "Kontolimits",
+  yenile: "Aktualisieren",
+  sikiNe: "Am Handy begonnene Arbeit läuft im strengen Modus: Der Agent fragt vor jedem Befehl.",
 };

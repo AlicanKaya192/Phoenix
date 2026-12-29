@@ -12,7 +12,7 @@ name?: string, } | { "do": "chats" } | { "do": "record", session_id: string, aft
 /**
  * One of the ids `Models` gave; the agent's own default without one.
  */
-model?: string, } | { "do": "stop", session_id: string, } | { "do": "delete", session_id: string, } | { "do": "models", agent: AgentKind, } | { "do": "change_model", session_id: string, model: string | null, effort: string | null, } | { "do": "preview_move", session_id: string, agent: AgentKind, } | { "do": "move", session_id: string, agent: AgentKind, 
+model?: string, } | { "do": "stop", session_id: string, } | { "do": "delete", session_id: string, } | { "do": "mark", session_id: string, title?: string, pinned?: boolean, } | { "do": "models", agent: AgentKind, } | { "do": "change_model", session_id: string, model: string | null, effort: string | null, } | { "do": "preview_move", session_id: string, agent: AgentKind, } | { "do": "move", session_id: string, agent: AgentKind, 
 /**
  * The preview's.
  */
@@ -20,4 +20,4 @@ fingerprint: string, } | { "do": "answer_permission", session_id: string, reques
 /**
  * For this one time; more is allowed at the computer only.
  */
-allow: boolean, } | { "do": "answer_question", session_id: string, request_id: string, fingerprint: string, answers: { [key in string]: string } | null, } | { "do": "answer_plan", session_id: string, request_id: string, fingerprint: string, approve: boolean, } | { "do": "statistics", from_ms: number, };
+allow: boolean, } | { "do": "answer_question", session_id: string, request_id: string, fingerprint: string, answers: { [key in string]: string } | null, } | { "do": "answer_plan", session_id: string, request_id: string, fingerprint: string, approve: boolean, } | { "do": "statistics", from_ms: number, } | { "do": "quotas" } | { "do": "ask_quotas", utc_offset_mins: number, };

@@ -25,13 +25,17 @@ export interface Proje {
   sohbetler: SessionSummary[];
 }
 
-/** The chats by their folder, the one last used first. What stands in another chat is left out. */
-export function projelereAyir(sohbetler: readonly SessionSummary[]): Proje[] {
-  const projeler = new Map<string | null, SessionSummary[]>();
-  const sirali = [...sohbetler]
+/** The one last used first. What stands in another chat is left out. */
+export function gorunenSohbetler(sohbetler: readonly SessionSummary[]): SessionSummary[] {
+  return [...sohbetler]
     .filter(({ thread_of, beside_session, under }) => !thread_of && (!beside_session || under))
     .sort((bir, oteki) => oteki.last_event_at_ms - bir.last_event_at_ms);
-  for (const sohbet of sirali) {
+}
+
+/** The chats by their folder, the one last used first. */
+export function projelereAyir(sohbetler: readonly SessionSummary[]): Proje[] {
+  const projeler = new Map<string | null, SessionSummary[]>();
+  for (const sohbet of gorunenSohbetler(sohbetler)) {
     const klasor = sohbet.scratch ? null : sohbet.cwd;
     projeler.set(klasor, [...(projeler.get(klasor) ?? []), sohbet]);
   }

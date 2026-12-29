@@ -8,6 +8,7 @@
 use super::routed::Start;
 use super::{Core, CoreError, NewSession};
 use crate::agent::AgentLauncher;
+use crate::marks::MarkChange;
 use crate::phones::Phones;
 use crate::session::{BridgeWriter, Message};
 use phoenix_permission::{AnswerError, Resolution};
@@ -104,6 +105,27 @@ impl<L: AgentLauncher> Core<L> {
                 self.delete_session(&session_id).await?;
                 Ok(PhoneAnswer::Done)
             }
+            PhoneCall::Mark {
+                session_id,
+                title,
+                pinned,
+            } => {
+                allowed(rights.writes)?;
+                self.listed_for_phones(&session_id)?;
+                let change = MarkChange {
+                    title,
+                    pinned,
+                    ..MarkChange::default()
+                };
+                self.mark_session(&session_id, change)?;
+                Ok(PhoneAnswer::Done)
+            }
+            PhoneCall::Quotas => Ok(PhoneAnswer::Quotas {
+                quotas: self.agent_quotas()?,
+            }),
+            PhoneCall::AskQuotas { utc_offset_mins } => Ok(PhoneAnswer::Quotas {
+                quotas: self.ask_quotas(utc_offset_mins).await?,
+            }),
             PhoneCall::Models { agent } => {
                 allowed(rights.writes)?;
                 let models = self.models(agent).await?;

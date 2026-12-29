@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { AjanLogosu } from "../ortak/AjanLogosu";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { Logo } from "../ortak/Logo";
@@ -10,6 +10,7 @@ import { SecimSayfasi } from "./AltSayfa";
 import { projelereAyir } from "./kayitlar";
 import { MobilYazma } from "./MobilYazma";
 import { useMobilMetinleri } from "./metinler";
+import { UstDugme } from "./UstDugme";
 import type { Bilgisayar } from "./useBilgisayar";
 
 const PROJESIZ = "";
@@ -26,10 +27,12 @@ interface YeniSohbetProps {
   baslangic: YeniBaslangic | null;
   onGeri: () => void;
   onAcildi: (kimlik: string) => void;
+  /** The app's pages, below what is written. */
+  cubuk: ReactNode;
 }
 
 /** A chat begun at the phone, in the folder of one it sees or in none. */
-export function YeniSohbet({ bilgisayar, baslangic, onGeri, onAcildi }: YeniSohbetProps) {
+export function YeniSohbet({ bilgisayar, baslangic, onGeri, onAcildi, cubuk }: YeniSohbetProps) {
   const m = useMobilMetinleri();
   const { sohbetler, yetki, cagir } = bilgisayar;
   const projeler = projelereAyir(sohbetler ?? []).filter(({ klasor }) => klasor !== null);
@@ -81,48 +84,52 @@ export function YeniSohbet({ bilgisayar, baslangic, onGeri, onAcildi }: YeniSohb
   return (
     <>
       <header className="mbl-ust">
-        <button type="button" className="ibtn mbl-geri" aria-label={m.geri} onClick={onGeri}>
-          <Simge ad="chevr" boyut={22} />
-        </button>
+        <UstDugme simge="solOk" etiket={m.geri} onClick={onGeri} />
         <h1 className="mbl-kisa">{m.yeniSohbet}</h1>
       </header>
-      <main className="mbl-kaydir mbl-ortala mbl-karsilama">
-        <Logo size={52} />
-        <h2 role={aciliyor ? "status" : undefined}>{aciliyor ? m.aciliyor : m.neYapalim}</h2>
-        <p>{m.nerede}</p>
-      </main>
-      {hata && (
-        <p className="mbl-hata mbl-altta" role="alert">
-          <Simge ad="alert" boyut={16} />
-          {m.gonderilemedi}
-        </p>
-      )}
-      {yetki.writes ? (
-        <MobilYazma etiket={m.ilkMesaj} onGonder={basla}>
-          <button
-            type="button"
-            className="mbl-cip"
-            aria-label={`${m.hangiKlasor}: ${adi(klasor)}`}
-            onClick={() => setSecilen("klasor")}
-          >
-            <Simge ad="folder" boyut={16} />
-            <span className="mbl-kisalt">{adi(klasor)}</span>
-            <Simge ad="chev" boyut={14} />
-          </button>
-          <button
-            type="button"
-            className="mbl-cip"
-            aria-label={`${m.ajanVeModel}: ${ajanVeModeli}`}
-            onClick={() => setSecilen("ajan")}
-          >
-            <AjanLogosu tur={agent} boyut={18} halka="transparent" />
-            <span className="mbl-kisalt">{model?.name ?? AJAN_ADLARI[agent].ad}</span>
-            <Simge ad="chev" boyut={14} />
-          </button>
-        </MobilYazma>
-      ) : (
-        <p className="mbl-yazamaz">{m.yazamaz}</p>
-      )}
+      <div className="mbl-yuzey">
+        <main className="mbl-kaydir mbl-ortala mbl-karsilama">
+          <Logo size={52} />
+          <h2 role={aciliyor ? "status" : undefined}>{aciliyor ? m.aciliyor : m.neYapalim}</h2>
+          <p>{m.nerede}</p>
+        </main>
+        {hata && (
+          <p className="mbl-hata mbl-altta" role="alert">
+            <Simge ad="alert" boyut={16} />
+            {m.gonderilemedi}
+          </p>
+        )}
+        {yetki.writes ? (
+          <>
+            <div className="mbl-cipler">
+              <button
+                type="button"
+                className="mbl-cip"
+                aria-label={`${m.hangiKlasor}: ${adi(klasor)}`}
+                onClick={() => setSecilen("klasor")}
+              >
+                <Simge ad="folder" boyut={16} />
+                <span className="mbl-kisalt">{adi(klasor)}</span>
+                <Simge ad="chev" boyut={14} />
+              </button>
+              <button
+                type="button"
+                className="mbl-cip"
+                aria-label={`${m.ajanVeModel}: ${ajanVeModeli}`}
+                onClick={() => setSecilen("ajan")}
+              >
+                <AjanLogosu tur={agent} boyut={18} halka="transparent" />
+                <span className="mbl-kisalt">{model?.name ?? AJAN_ADLARI[agent].ad}</span>
+                <Simge ad="chev" boyut={14} />
+              </button>
+            </div>
+            <MobilYazma etiket={m.ilkMesaj} onGonder={basla} hemen />
+          </>
+        ) : (
+          <p className="mbl-yazamaz">{m.yazamaz}</p>
+        )}
+        {cubuk}
+      </div>
       {secilen === "klasor" && (
         <SecimSayfasi
           baslik={m.hangiKlasor}

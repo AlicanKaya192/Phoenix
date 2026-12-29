@@ -121,5 +121,11 @@ export const en: MobilMetinleri = {
   silAciklama: "It is deleted for good from the phone and the computer. This cannot be undone.",
   sil: "Delete",
   silinemedi: "The chat was not deleted. Try again.",
-  siki: "Strict",
+  sonSohbetler: "Recent chats",
+  sohbetinAdi: "Name of the chat",
+  kaydet: "Save",
+  degismedi: "Nothing was changed. Try again.",
+  sinirlar: "Account limits",
+  yenile: "Refresh",
+  sikiNe: "Work begun at the phone runs in strict mode: the agent asks before every command.",
 };

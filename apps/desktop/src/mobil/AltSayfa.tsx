@@ -7,11 +7,13 @@ import { useMobilMetinleri } from "./metinler";
 interface AltSayfaProps {
   baslik: string;
   onKapat: () => void;
+  /** Stands across from the button that closes it. */
+  sag?: ReactNode;
   children: ReactNode;
 }
 
 /** A page that comes up from below, within the thumb's reach. */
-export function AltSayfa({ baslik, onKapat, children }: AltSayfaProps) {
+export function AltSayfa({ baslik, onKapat, sag, children }: AltSayfaProps) {
   const m = useMobilMetinleri();
   const kimlik = useId();
   const kapat = useIlkOdak<HTMLButtonElement>();
@@ -34,10 +36,11 @@ export function AltSayfa({ baslik, onKapat, children }: AltSayfaProps) {
         }}
       >
         <div className="mbl-alt-bas">
-          <h2 id={kimlik}>{baslik}</h2>
           <button ref={kapat} type="button" className="ibtn" aria-label={m.kapat} onClick={geriGit}>
-            <Simge ad="x" boyut={20} />
+            <Simge ad="x" boyut={22} />
           </button>
+          <h2 id={kimlik}>{baslik}</h2>
+          {sag}
         </div>
         <div className="mbl-alt-govde">{children}</div>
       </div>

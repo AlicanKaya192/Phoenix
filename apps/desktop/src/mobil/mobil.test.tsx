@@ -10,6 +10,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentModel } from "../protokol/uretilen/AgentModel";
+import type { AgentQuota } from "../protokol/uretilen/AgentQuota";
 import type { Event } from "../protokol/uretilen/Event";
 import type { EventKind } from "../protokol/uretilen/EventKind";
 import type { MovePreview } from "../protokol/uretilen/MovePreview";
@@ -18,6 +19,7 @@ import type { PhoneCall } from "../protokol/uretilen/PhoneCall";
 import type { PhoneRights } from "../protokol/uretilen/PhoneRights";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
 import type { TurnSpend } from "../protokol/uretilen/TurnSpend";
+import { ceviriler as uygulamaCevirileri } from "../uygulama/metinler";
 import type { Haber, Hat, MobilKabuk, Sorun } from "./kabuk";
 import { kayitlariBirlestir, projelereAyir, sonSira } from "./kayitlar";
 import {
@@ -33,6 +35,7 @@ import { ceviriler } from "./metinler";
 import { useKopma } from "./useKopma";
 
 const m = ceviriler.tr;
+const { menu: MENU, sohbetMenusu: SECENEKLER } = uygulamaCevirileri.tr;
 const AN = new Date(2026, 11, 29, 10, 0).getTime();
 const EVET = /Evet, bir kez/;
 const HAYIR = /Hayır, /;
@@ -82,6 +85,9 @@ class SahteKabuk implements MobilKabuk {
   yazilan: string[] = [];
   kullanim: PhoneAnswer = { kind: "statistics", turns: [], decisions: [] };
   modeller: AgentModel[] = [];
+  /** What the CLIs said before, and what they say when they are asked. */
+  kotalar: AgentQuota[] = [];
+  yeniKotalar: AgentQuota[] = [];
   /** `null` while moving chats is not allowed at the computer. */
   onizleme: MovePreview | null = null;
   #haber: ((haber: Haber) => void) | null = null;
@@ -147,6 +153,17 @@ class SahteKabuk implements MobilKabuk {
       case "move":
         this.sohbetler = [...this.sohbetler, sohbet("tasinan", { agent: cagri.agent })];
         return { kind: "begun", session_id: "tasinan" };
+      case "mark":
+        this.sohbetler = this.sohbetler.map((it) =>
+          it.session_id === cagri.session_id
+            ? { ...it, title: cagri.title ?? it.title, pinned: cagri.pinned ?? it.pinned ?? false }
+            : it,
+        );
+        return { kind: "done" };
+      case "quotas":
+        return { kind: "quotas", quotas: this.kotalar };
+      case "ask_quotas":
+        return { kind: "quotas", quotas: this.yeniKotalar };
       case "statistics":
         return this.kullanim;
       default:
@@ -162,7 +179,16 @@ class SahteKabuk implements MobilKabuk {
   get isler(): PhoneCall[] {
     return this.cagrilar.filter(
       (cagri) =>
-        !["hello", "chats", "record", "statistics", "models", "preview_move"].includes(cagri.do),
+        ![
+          "hello",
+          "chats",
+          "record",
+          "statistics",
+          "models",
+          "preview_move",
+          "quotas",
+          "ask_quotas",
+        ].includes(cagri.do),
     );
   }
 }
@@ -338,26 +364,36 @@ describe("the computer", () => {
 });
 
 describe("the chats", () => {
-  it("stand by their project, and what goes on now above them", async () => {
+  it("stand by when they were used, below what goes on now and what is pinned", async () => {
     kabuk.sohbetler = [
       sohbet("calisan", { last_event_at_ms: AN + 9 }),
       sohbet("bekleyen"),
-      sohbet("duran", { cwd: "C:/kod/site", running: false }),
+      sohbet("duran", { running: false }),
+      sohbet("yeni", { cwd: "C:/kod/site", running: false, last_event_at_ms: AN + 5 }),
+      sohbet("sabit", { running: false, pinned: true, last_event_at_ms: AN - 5 }),
     ];
     kabuk.kayitlar = {
       calisan: kayit("calisan", { type: "user_message", text: "Dene" }),
       bekleyen: kayit("bekleyen", { type: "user_message", text: "Dene" }, izin("i-1")),
     };
     ac();
-    expect(await screen.findByRole("heading", { name: "site" })).toBeTruthy();
     await screen.findByText(m.onayBekliyor);
-    const suren = screen.getByRole("heading", { name: m.suruyor }).closest("section");
-    // The one that waits for the user is first, though the other was used later.
     expect(
-      within(suren as HTMLElement)
-        .getAllByRole("button")
-        .map((dugme) => dugme.querySelector("b")?.textContent),
-    ).toEqual(["Sohbet bekleyen", "Sohbet calisan"]);
+      screen
+        .getAllByRole("heading", { level: 2 })
+        .map((baslik) => [
+          baslik.textContent,
+          ...[...(baslik.closest("section")?.querySelectorAll("b") ?? [])].map(
+            (ad) => ad.textContent,
+          ),
+        ]),
+    ).toEqual([
+      // The one that waits for the user is first, though the other was used later.
+      [m.suruyor, "Sohbet bekleyen", "Sohbet calisan"],
+      [uygulamaCevirileri.tr.gruplar.sabit, "Sohbet sabit"],
+      [m.sonSohbetler, "Sohbet yeni", "Sohbet duran"],
+    ]);
+    expect(screen.getByText(/^site · /)).toBeTruthy();
   });
 
   it("offer no writing to a phone that may only read", async () => {
@@ -616,8 +652,129 @@ describe("deleting a chat", () => {
     kabuk.sohbetler = [sohbet("a")];
     ac();
     fireEvent.contextMenu(await screen.findByRole("button", { name: /Sohbet a/ }));
-    expect(await screen.findByRole("dialog", { name: "Sohbet a" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: m.sohbetiSil })).toBeNull();
+    const menu = within(await screen.findByRole("dialog", { name: "Sohbet a" }));
+    expect(menu.getByText(m.yazamaz)).toBeTruthy();
+    expect(menu.queryByRole("button")).toBeNull();
+  });
+});
+
+describe("the menu of a chat", () => {
+  async function menuyuAc() {
+    kabuk.yetki = HEPSI;
+    kabuk.sohbetler = [sohbet("a", { running: false })];
+    const kullanici = ac();
+    fireEvent.contextMenu(await screen.findByRole("button", { name: /Sohbet a/ }));
+    return kullanici;
+  }
+
+  it("pins it, and takes the pin away again", async () => {
+    const kullanici = await menuyuAc();
+    await kullanici.click(screen.getByRole("button", { name: SECENEKLER.sabitle }));
+    await waitFor(() =>
+      expect(kabuk.isler).toEqual([{ do: "mark", session_id: "a", pinned: true }]),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    // The computer tells every phone of it.
+    const olay = { seq: 0, session_id: "a", at_ms: AN, type: "session_marked" } as const;
+    kabuk.haberVer({ kind: "message", message: { kind: "happened", event: olay } });
+    expect(await screen.findByRole("heading", { name: "Sabitlenenler" })).toBeTruthy();
+    fireEvent.contextMenu(screen.getByRole("button", { name: /Sohbet a/ }));
+    expect(screen.getByRole("button", { name: SECENEKLER.birak })).toBeTruthy();
+  });
+
+  it("gives it another name, and none that is empty", async () => {
+    const kullanici = await menuyuAc();
+    await kullanici.click(screen.getByRole("button", { name: SECENEKLER.adlandir }));
+    const kutu = screen.getByRole("textbox", { name: m.sohbetinAdi });
+    const kaydet = screen.getByRole<HTMLButtonElement>("button", { name: m.kaydet });
+    await kullanici.clear(kutu);
+    expect(kaydet.disabled).toBe(true);
+    await kullanici.type(kutu, " Ses paketi ");
+    await kullanici.click(kaydet);
+    await waitFor(() =>
+      expect(kabuk.isler).toEqual([{ do: "mark", session_id: "a", title: "Ses paketi" }]),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+});
+
+describe("the limits of the accounts", () => {
+  const kota = (utilization: number): AgentQuota => ({
+    agent: "claude",
+    at_ms: Date.now(),
+    windows: [{ name: "5h", utilization, resets_at_ms: null, duration_mins: 300 }],
+  });
+
+  it("stand over a chat, and are asked for again when they are looked at", async () => {
+    kabuk.sohbetler = [sohbet("a", { running: false })];
+    kabuk.kayitlar = {
+      a: kayit("a", {
+        type: "turn_finished",
+        is_error: false,
+        context: { used_tokens: 230_000, window_tokens: 1_000_000 },
+      }),
+    };
+    kabuk.kotalar = [kota(11)];
+    kabuk.yeniKotalar = [kota(42)];
+    const kullanici = ac();
+    await kullanici.click(await screen.findByRole("button", { name: /Sohbet a/ }));
+    await kullanici.click(await screen.findByRole("button", { name: "Kullanım: %11" }));
+    const sayfa = within(screen.getByRole("dialog", { name: "Kullanım" }));
+    expect(await sayfa.findByText("%42")).toBeTruthy();
+    expect(sayfa.getByText("230k / 1M")).toBeTruthy();
+    expect(kabuk.cagrilar).toContainEqual(expect.objectContaining({ do: "ask_quotas" }));
+  });
+
+  it("are not made up where nothing is known", async () => {
+    kabuk.sohbetler = [sohbet("a", { running: false })];
+    const kullanici = ac();
+    await kullanici.click(await screen.findByRole("button", { name: /Sohbet a/ }));
+    expect(await screen.findByRole("button", { name: "Kullanım: bilinmiyor" })).toBeTruthy();
+  });
+});
+
+describe("the side menu", () => {
+  it("leads from any page to a chat, and closes on the way back", async () => {
+    kabuk.sohbetler = [sohbet("a", { running: false })];
+    const kullanici = ac();
+    await screen.findByText("Sohbet a");
+    await kullanici.click(sekme(m.istatistik));
+    await kullanici.click(screen.getByRole("button", { name: MENU }));
+    act(() => history.back());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await kullanici.click(screen.getByRole("button", { name: MENU }));
+    const yan = within(screen.getByRole("dialog", { name: MENU }));
+    await kullanici.click(yan.getByRole("button", { name: /Sohbet a/ }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Sohbet a" })).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("the pages of the app", () => {
+  it("come back once the keyboard is put away, and not while it opens", async () => {
+    kabuk.yetki = HEPSI;
+    kabuk.sohbetler = [sohbet("a", { running: false })];
+    const kullanici = ac();
+    await kullanici.click(await screen.findByRole("button", { name: /Sohbet a/ }));
+    const kutu = await screen.findByRole("textbox");
+    await kullanici.click(kutu);
+    const boy = (yukseklik: number) => {
+      vi.stubGlobal("innerHeight", yukseklik);
+      act(() => void window.dispatchEvent(new window.Event("resize")));
+    };
+    boy(400);
+    expect(document.activeElement).toBe(kutu);
+    boy(800);
+    expect(document.activeElement).not.toBe(kutu);
+  });
+
+  it("are reached from an open chat too", async () => {
+    kabuk.sohbetler = [sohbet("a", { running: false })];
+    const kullanici = ac();
+    await kullanici.click(await screen.findByRole("button", { name: /Sohbet a/ }));
+    await screen.findByRole("heading", { level: 1, name: "Sohbet a" });
+    await kullanici.click(sekme(m.ayarlar));
+    expect(await screen.findByRole("heading", { level: 1, name: m.ayarlar })).toBeTruthy();
   });
 });
 
@@ -714,15 +871,22 @@ describe("a chat whose agent works", () => {
 
 describe("the search in the chats", () => {
   it("finds by the title and by the project", async () => {
-    kabuk.sohbetler = ["a", "b", "c", "d", "e"].map((ad) => sohbet(ad, { running: false }));
-    kabuk.sohbetler.push(sohbet("f", { cwd: "C:/kod/site", running: false }));
+    kabuk.sohbetler = [
+      sohbet("a", { running: false }),
+      sohbet("f", { cwd: "C:/kod/site", running: false }),
+    ];
     const kullanici = ac();
-    const kutu = await screen.findByRole("searchbox", { name: m.ara });
+    await screen.findByText("Sohbet a");
+    await kullanici.click(screen.getByRole("button", { name: m.ara }));
+    const kutu = screen.getByRole("searchbox", { name: m.ara });
+    expect(document.activeElement).toBe(kutu);
     await kullanici.type(kutu, "SITE");
     expect(screen.getByText("Sohbet f")).toBeTruthy();
     expect(screen.queryByText("Sohbet a")).toBeNull();
     await kullanici.type(kutu, "x");
     expect(screen.getByText(m.bulunamadi)).toBeTruthy();
+    await kullanici.click(screen.getByRole("button", { name: m.kapat }));
+    expect(await screen.findByText("Sohbet a")).toBeTruthy();
   });
 });
 

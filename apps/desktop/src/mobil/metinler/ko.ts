@@ -118,5 +118,11 @@ export const ko: MobilMetinleri = {
   silAciklama: "휴대폰과 컴퓨터에서 영구적으로 삭제되며 되돌릴 수 없습니다.",
   sil: "삭제",
   silinemedi: "대화를 삭제하지 못했습니다. 다시 시도하세요.",
-  siki: "엄격",
+  sonSohbetler: "최근 대화",
+  sohbetinAdi: "대화 이름",
+  kaydet: "저장",
+  degismedi: "변경하지 못했습니다. 다시 시도하세요.",
+  sinirlar: "계정 한도",
+  yenile: "새로 고침",
+  sikiNe: "휴대폰에서 시작한 작업은 엄격 모드로 실행되며, 에이전트가 명령마다 확인을 요청합니다.",
 };

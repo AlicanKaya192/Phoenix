@@ -114,5 +114,11 @@ export const zh: MobilMetinleri = {
   silAciklama: "它将从手机和电脑上永久删除，无法撤销。",
   sil: "删除",
   silinemedi: "对话未删除。请重试。",
-  siki: "严格",
+  sonSohbetler: "最近的对话",
+  sohbetinAdi: "对话名称",
+  kaydet: "保存",
+  degismedi: "未能更改。请重试。",
+  sinirlar: "账户限额",
+  yenile: "刷新",
+  sikiNe: "从手机开始的工作以严格模式运行：代理每次执行命令前都会询问。",
 };

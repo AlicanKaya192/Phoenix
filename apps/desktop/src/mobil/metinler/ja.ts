@@ -121,5 +121,12 @@ export const ja: MobilMetinleri = {
   silAciklama: "スマートフォンとパソコンから完全に削除され、元に戻せません。",
   sil: "削除",
   silinemedi: "チャットを削除できませんでした。もう一度お試しください。",
-  siki: "厳格",
+  sonSohbetler: "最近のチャット",
+  sohbetinAdi: "チャットの名前",
+  kaydet: "保存",
+  degismedi: "変更できませんでした。もう一度お試しください。",
+  sinirlar: "アカウントの上限",
+  yenile: "更新",
+  sikiNe:
+    "スマートフォンから始めた作業は厳格モードで動きます。エージェントはコマンドごとに確認します。",
 };

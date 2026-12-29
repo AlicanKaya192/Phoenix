@@ -5,6 +5,7 @@ import { HANE, KodKutulari } from "./KodKutulari";
 import { type MobilKabuk, sorunMu } from "./kabuk";
 import { useMobilMetinleri } from "./metinler";
 import type { MobilMetinleri } from "./metinler/tr";
+import { UstDugme } from "./UstDugme";
 import { useKamera } from "./useKamera";
 
 type Adim =
@@ -130,9 +131,7 @@ export function MobilEslesme({ kabuk, onBitti, onGeri }: MobilEslesmeProps) {
   return (
     <>
       <header className="mbl-ust">
-        <button type="button" className="ibtn mbl-geri" aria-label={m.geri} onClick={onGeri}>
-          <Simge ad="chevr" boyut={22} />
-        </button>
+        <UstDugme simge="solOk" etiket={m.geri} onClick={onGeri} />
         <h1 className="mbl-kisa">{m.baglan}</h1>
       </header>
       <main className="mbl-kaydir mbl-ortala">

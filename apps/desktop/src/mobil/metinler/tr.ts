@@ -118,7 +118,13 @@ export const tr = {
   silAciklama: "Telefondan ve bilgisayardan kalıcı olarak silinir, geri alınamaz.",
   sil: "Sil",
   silinemedi: "Sohbet silinemedi. Yeniden dene.",
-  siki: "Sıkı kip",
+  sonSohbetler: "Son sohbetler",
+  sohbetinAdi: "Sohbetin adı",
+  kaydet: "Kaydet",
+  degismedi: "Değiştirilemedi. Yeniden dene.",
+  sinirlar: "Hesap sınırları",
+  yenile: "Yenile",
+  sikiNe: "Telefondan başlayan işler sıkı kipte çalışır; ajan her komutu sorar.",
 };
 
 export type MobilMetinleri = typeof tr;

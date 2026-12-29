@@ -2860,7 +2860,9 @@ impl<L: AgentLauncher> Core<L> {
             if mark != SessionMark::default() {
                 marks.insert(session_id.to_owned(), mark);
             }
-        })
+        })?;
+        self.recorder.pass_by(session_id, EventKind::SessionMarked);
+        Ok(())
     }
 
     fn change_marks(&self, change: impl FnOnce(&mut Marks)) -> Result<(), CoreError> {

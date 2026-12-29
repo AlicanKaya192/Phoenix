@@ -125,5 +125,12 @@ export const fr: MobilMetinleri = {
     "Elle sera définitivement supprimée du téléphone et de l’ordinateur. Cette action est irréversible.",
   sil: "Supprimer",
   silinemedi: "La discussion n’a pas été supprimée. Réessayez.",
-  siki: "Strict",
+  sonSohbetler: "Discussions récentes",
+  sohbetinAdi: "Nom de la discussion",
+  kaydet: "Enregistrer",
+  degismedi: "Rien n’a été modifié. Réessayez.",
+  sinirlar: "Limites du compte",
+  yenile: "Actualiser",
+  sikiNe:
+    "Le travail lancé depuis le téléphone s’exécute en mode strict : l’agent demande avant chaque commande.",
 };

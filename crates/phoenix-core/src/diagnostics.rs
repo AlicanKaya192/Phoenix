@@ -269,6 +269,7 @@ mod tests {
             {"type": "assistant_text", "text": MARK},
             {"type": "assistant_typing", "text": MARK},
             {"type": "session_deleted"},
+            {"type": "session_marked"},
             {"type": "local_reply_notice", "notice": "cut_short"},
             {"type": "mcp_servers_failed", "names": [MARK]},
             {"type": "tool_started", "tool_use_id": MARK, "tool": MARK, "input": {"command": MARK, MARK: [MARK]}},
