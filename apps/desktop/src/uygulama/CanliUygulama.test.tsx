@@ -18,6 +18,7 @@ import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
 import type { RoutingHeld } from "../protokol/uretilen/RoutingHeld";
 import type { SearchResult } from "../protokol/uretilen/SearchResult";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
+import { rehberGoruldu } from "../rehber/goruldu";
 import { ACIK_AYAR, SahteVault } from "../vault/sahteVault";
 import { CanliUygulama, type Cekirdek } from "./CanliUygulama";
 import type { Kabuk } from "./kabuk";
@@ -1738,8 +1739,25 @@ describe("CanliUygulama: the title bar's menu", () => {
       "Claude Code oturumlarını listele",
       "AyarlarCtrl ,",
       "Klavye kısayolları",
+      "Phoenix'i tanı",
       "Phoenix hakkında",
     ]);
+  });
+
+  it("opens the introduction, which comes back where it was after the settings it led to", async () => {
+    ac();
+    await menuyuAc();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Phoenix'i tanı" }));
+    const pencere = () => screen.getByRole("dialog", { name: "Phoenix'i tanı" });
+    await userEvent.click(within(pencere()).getByRole("button", { name: "Vault" }));
+    await userEvent.click(within(pencere()).getByRole("button", { name: "Vault'u ayarla" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await userEvent.click(await screen.findByRole("button", { name: "Sohbete dön" }));
+    const bolum = within(pencere()).getByRole("button", { name: "Vault" });
+    expect(bolum.getAttribute("aria-current")).toBe("step");
+    await userEvent.click(within(pencere()).getByRole("button", { name: "Tanıtımı kapat" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(rehberGoruldu()).toBe(true);
   });
 
   it("is walked with the arrow keys and closed with Escape, back on its button", async () => {

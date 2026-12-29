@@ -91,6 +91,10 @@ function enAzBasilan(ekran: string): number {
   if (ekran.startsWith("ada-") || ekran === "sekme-disarida") {
     return 0;
   }
+  // The introduction has its ways on, back and out.
+  if (ekran === "rehber") {
+    return 3;
+  }
   return /^(kontrol-odasi|oda-harita|oda-kuyruk|oda-ekip-odasi-kapali|vault)/.test(ekran) ? 2 : 11;
 }
 

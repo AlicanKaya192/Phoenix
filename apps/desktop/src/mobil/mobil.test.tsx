@@ -195,7 +195,9 @@ class SahteKabuk implements MobilKabuk {
 
 let kabuk: SahteKabuk;
 
-beforeEach(() => {
+beforeEach(async () => {
+  // What the test before left open takes its step back only now; a step forward would cancel it.
+  await new Promise((bitti) => setTimeout(bitti));
   kabuk = new SahteKabuk();
   localStorage.clear();
   vi.stubGlobal("matchMedia", () => ({
