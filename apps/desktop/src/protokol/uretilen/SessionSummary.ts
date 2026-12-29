@@ -60,4 +60,8 @@ routine?: string,
 /**
  * The user began it with their voice.
  */
-spoken?: boolean, };
+spoken?: boolean, 
+/**
+ * The user began it at their phone.
+ */
+by_phone?: boolean, };

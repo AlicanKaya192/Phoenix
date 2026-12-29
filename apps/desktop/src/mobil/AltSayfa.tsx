@@ -39,7 +39,7 @@ export function AltSayfa({ baslik, onKapat, children }: AltSayfaProps) {
             <Simge ad="x" boyut={20} />
           </button>
         </div>
-        {children}
+        <div className="mbl-alt-govde">{children}</div>
       </div>
     </div>
   );
@@ -49,7 +49,7 @@ export interface Secenek<D> {
   deger: D;
   ad: string;
   /** What stands before its name. */
-  simge: ReactNode;
+  simge?: ReactNode;
 }
 
 interface SecimSayfasiProps<D> {
@@ -70,24 +70,22 @@ export function SecimSayfasi<D extends string>({
 }: SecimSayfasiProps<D>) {
   return (
     <AltSayfa baslik={baslik} onKapat={onKapat}>
-      <div className="mbl-secenekler">
-        {secenekler.map(({ deger, ad, simge }) => (
-          <button
-            key={deger}
-            type="button"
-            className="mbl-secenek"
-            aria-pressed={deger === secili}
-            onClick={() => {
-              onSec(deger);
-              geriGit();
-            }}
-          >
-            {simge}
-            <span className="mbl-kisalt">{ad}</span>
-            {deger === secili && <Simge ad="check" boyut={18} />}
-          </button>
-        ))}
-      </div>
+      {secenekler.map(({ deger, ad, simge }) => (
+        <button
+          key={deger}
+          type="button"
+          className="mbl-secenek"
+          aria-pressed={deger === secili}
+          onClick={() => {
+            onSec(deger);
+            geriGit();
+          }}
+        >
+          {simge}
+          <span className="mbl-kisalt">{ad}</span>
+          {deger === secili && <Simge ad="check" boyut={18} />}
+        </button>
+      ))}
     </AltSayfa>
   );
 }

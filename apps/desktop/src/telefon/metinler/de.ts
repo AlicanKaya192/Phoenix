@@ -28,7 +28,8 @@ export const de: TelefonMetinleri = {
   bagli: "Jetzt verbunden",
   sonGorulme: (zaman) => `Zuletzt gesehen: ${zaman}`,
   yazar: "Darf schreiben",
-  yazarAciklama: "Schreibt in sichtbaren Chats, beginnt neue und stoppt den Agenten.",
+  yazarAciklama:
+    "Schreibt in sichtbaren Chats, ändert deren Agenten und Modell und löscht sie; beginnt neue.",
   onaylar: "Darf freigeben",
   onaylarAciklama: "Sagt vom Telefon aus Ja oder Nein zu Befehlen, nach denen der Agent fragt.",
   yetkiler: "Rechte einstellen",

@@ -1,9 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AjanLogosu } from "../ortak/AjanLogosu";
+import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
+import { modelAdi } from "../ortak/modelAdi";
 import { klasorAdi, projeKlasoru } from "../ortak/projeKlasoru";
 import { Simge } from "../ortak/Simge";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
 import { Akis } from "../sohbet/Akis";
+import { AjanModelSayfasi } from "./AjanModelSayfasi";
 import { sohbetHali, telefonIcin } from "./bekleyenler";
 import type { MobilKabuk } from "./kabuk";
 import { MobilYazma } from "./MobilYazma";
@@ -20,10 +23,21 @@ interface MobilSohbetProps {
   bilgisayar: Bilgisayar;
   sohbet: SessionSummary;
   onGeri: () => void;
+  onMenu: () => void;
+  onTasindi: (kimlik: string) => void;
+  onYeni: (ajan: AjanTuru) => void;
 }
 
 /** One chat, as it goes on at the computer (v4b.py `telefon_projeler`). */
-export function MobilSohbet({ kabuk, bilgisayar, sohbet, onGeri }: MobilSohbetProps) {
+export function MobilSohbet({
+  kabuk,
+  bilgisayar,
+  sohbet,
+  onGeri,
+  onMenu,
+  onTasindi,
+  onYeni,
+}: MobilSohbetProps) {
   const m = useMobilMetinleri();
   const { kayitlar, kaydiGetir, cagir, yetki, hat } = bilgisayar;
   const kimlik = sohbet.session_id;
@@ -32,6 +46,12 @@ export function MobilSohbet({ kabuk, bilgisayar, sohbet, onGeri }: MobilSohbetPr
   const ogeler = useMemo(() => telefonIcin(durum.ogeler), [durum.ogeler]);
   const cevaplar = useCevaplar(kabuk, bilgisayar, kimlik);
   const [hata, setHata] = useState(false);
+  const [ajanAcik, setAjanAcik] = useState(false);
+  const ajan = sohbet.agent ?? "claude";
+  // A model just picked has the list's name until the agent says its own.
+  const modelinAdi =
+    bilgisayar.modeller.get(ajan)?.find(({ id }) => id === durum.model)?.name ??
+    (durum.model ? modelAdi(durum.model) : "");
   const kaydir = useRef<HTMLElement>(null);
   const dipte = useRef(true);
 
@@ -84,7 +104,9 @@ export function MobilSohbet({ kabuk, bilgisayar, sohbet, onGeri }: MobilSohbetPr
             {durum.turSuruyor && ` · ${m.calisiyor}`}
           </span>
         </div>
-        <AjanLogosu tur={sohbet.agent ?? "claude"} boyut={30} halka="var(--bg)" />
+        <button type="button" className="ibtn" aria-label={m.sohbetMenusu} onClick={onMenu}>
+          <Simge ad="dots" boyut={22} />
+        </button>
       </header>
       <main
         className="mbl-kaydir mbl-akis"
@@ -117,6 +139,16 @@ export function MobilSohbet({ kabuk, bilgisayar, sohbet, onGeri }: MobilSohbetPr
             durum.turSuruyor ? () => void yap({ do: "stop", session_id: kimlik }) : undefined
           }
         >
+          <button
+            type="button"
+            className="mbl-cip"
+            aria-label={`${m.ajanVeModel}: ${AJAN_ADLARI[ajan].ad} ${modelinAdi}`}
+            onClick={() => setAjanAcik(true)}
+          >
+            <AjanLogosu tur={ajan} boyut={18} halka="transparent" />
+            <span className="mbl-kisalt">{modelinAdi || AJAN_ADLARI[ajan].ad}</span>
+            <Simge ad="chev" boyut={14} />
+          </button>
           <span className="mbl-rozet">
             <Simge ad="shield" boyut={14} />
             <span className="mbl-kisalt">{m.siki}</span>
@@ -124,6 +156,24 @@ export function MobilSohbet({ kabuk, bilgisayar, sohbet, onGeri }: MobilSohbetPr
         </MobilYazma>
       ) : (
         <p className="mbl-yazamaz">{m.yazamaz}</p>
+      )}
+      {ajanAcik && (
+        <AjanModelSayfasi
+          bilgisayar={bilgisayar}
+          ajan={ajan}
+          model={durum.secilenModel}
+          onModel={(_, { id, efforts }) =>
+            void yap({
+              do: "change_model",
+              session_id: kimlik,
+              model: id,
+              // How hard it works stays as it was, where the new one knows that.
+              effort: durum.caba && efforts?.includes(durum.caba) ? durum.caba : null,
+            })
+          }
+          suren={{ oturum: kimlik, onTasindi, onYeni }}
+          onKapat={() => setAjanAcik(false)}
+        />
       )}
     </>
   );

@@ -184,6 +184,9 @@ pub enum EventKind {
     AssistantText {
         text: String,
     },
+    /// The user has deleted the chat, at another window or at their phone. It
+    /// is in no record: there is none any more.
+    SessionDeleted,
     /// All of a reply that is still being written. It only passes by: it is
     /// never stored, its `seq` is 0, and the `AssistantText` that follows
     /// takes its place.

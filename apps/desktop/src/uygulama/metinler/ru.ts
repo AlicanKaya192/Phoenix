@@ -26,6 +26,7 @@ export const ru: UygulamaMetinleri = {
   onay: "одобрение",
   okunmamis: "не прочитано",
   sesleAcildi: "Этот чат начат голосом",
+  telefondanAcildi: "Этот чат начат на телефоне",
   sohbetMenusu: {
     yanaAc: "Открыть рядом",
     sabitle: "Закрепить",

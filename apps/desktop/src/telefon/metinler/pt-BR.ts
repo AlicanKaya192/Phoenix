@@ -28,7 +28,8 @@ export const ptBR: TelefonMetinleri = {
   bagli: "Conectado agora",
   sonGorulme: (zaman) => `Visto por último: ${zaman}`,
   yazar: "Pode escrever",
-  yazarAciklama: "Escreve nas conversas que vê, abre novas e para o agente.",
+  yazarAciklama:
+    "Escreve nas conversas que vê, troca o agente e o modelo delas e as exclui; abre novas.",
   onaylar: "Pode aprovar",
   onaylarAciklama: "Responde sim ou não pelo celular aos comandos que o agente pergunta.",
   yetkiler: "Definir permissões",

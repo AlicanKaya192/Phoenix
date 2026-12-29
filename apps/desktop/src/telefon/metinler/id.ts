@@ -27,7 +27,8 @@ export const id: TelefonMetinleri = {
   bagli: "Terhubung sekarang",
   sonGorulme: (zaman) => `Terakhir terlihat: ${zaman}`,
   yazar: "Boleh menulis",
-  yazarAciklama: "Menulis di obrolan yang terlihat, memulai yang baru, dan menghentikan agen.",
+  yazarAciklama:
+    "Menulis di obrolan yang terlihat, mengganti agen dan modelnya, serta menghapusnya; memulai yang baru.",
   onaylar: "Boleh memberi izin",
   onaylarAciklama: "Menjawab ya atau tidak dari ponsel untuk perintah yang ditanyakan agen.",
   yetkiler: "Atur izin",

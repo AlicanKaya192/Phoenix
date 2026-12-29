@@ -108,5 +108,22 @@ export const fr: MobilMetinleri = {
   },
   sistem: "Système",
   dil: "Langue",
-  siki: "S’exécute sur l’ordinateur · strict",
+  baglantiYok: "Aucun ordinateur connecté",
+  baglantiYokNasil:
+    "Vos discussions sont conservées par Phoenix sur votre ordinateur. Connectez-vous une fois pour les voir ici.",
+  baglantiKur: "Se connecter",
+  koptu: "L’ordinateur n’est plus connecté",
+  koptuNe: "Est-il allumé et sur le même réseau ? Nouvelle tentative en cours.",
+  ajanVeModel: "Agent et modèle",
+  modellerAliniyor: "Chargement des modèles…",
+  modelYok: (ad: string) => `Les modèles de ${ad} ne sont pas disponibles.`,
+  tasimaNerede: "Vous pouvez l’activer sur l’ordinateur dans Paramètres › Général.",
+  sohbetMenusu: "Menu de la discussion",
+  sohbetiSil: "Supprimer la discussion",
+  silinsinMi: "Supprimer cette discussion ?",
+  silAciklama:
+    "Elle sera définitivement supprimée du téléphone et de l’ordinateur. Cette action est irréversible.",
+  sil: "Supprimer",
+  silinemedi: "La discussion n’a pas été supprimée. Réessayez.",
+  siki: "Strict",
 };

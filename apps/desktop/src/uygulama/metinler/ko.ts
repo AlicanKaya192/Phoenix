@@ -26,6 +26,7 @@ export const ko: UygulamaMetinleri = {
   onay: "승인",
   okunmamis: "읽지 않음",
   sesleAcildi: "음성으로 시작한 채팅입니다",
+  telefondanAcildi: "휴대폰에서 시작한 채팅입니다",
   sohbetMenusu: {
     yanaAc: "나란히 열기",
     sabitle: "고정",

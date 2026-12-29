@@ -160,4 +160,34 @@ describe("a chat on the phone", () => {
     render(<Akis ogeler={ogeler} />);
     expect(screen.getByText(`${m.telefon} · Alo`)).toBeTruthy();
   });
+
+  it("keeps the phone's name to what was sent from it, not to what is written after a move", () => {
+    const olay = (seq: number, kind: object) =>
+      ({ seq, session_id: "s", at_ms: seq, ...kind }) as unknown as Event;
+    const { ogeler } = sohbetDurumu(
+      [
+        olay(1, {
+          type: "conversation_received",
+          handoff_id: "h",
+          from_session_id: "eski",
+          from_agent: "claude",
+          title: "Araba çiz",
+          messages: [],
+        }),
+        olay(2, {
+          type: "written_by_bridge",
+          writer_id: "k",
+          name: "Alo",
+          is_held: true,
+          by_phone: true,
+        }),
+        olay(3, { type: "handoff_delivered", handoff_id: "h" }),
+        olay(4, { type: "user_message", text: "bilgisayardan" }),
+      ],
+      "codex",
+    );
+    const yazilan = ogeler.find((oge) => oge.tur === "kullanici");
+    expect(yazilan).toMatchObject({ metin: "bilgisayardan" });
+    expect(yazilan).not.toHaveProperty("yazan");
+  });
 });

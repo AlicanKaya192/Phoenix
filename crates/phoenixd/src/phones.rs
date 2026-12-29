@@ -33,6 +33,8 @@ const LONGEST_CALL: usize = 1024 * 1024;
 const LONGEST_VERDICT: usize = 64;
 /// How many calls of one phone may wait.
 const MOST_WAITING: usize = 32;
+/// The calls of one phone that wait for an agent's CLI.
+const MOST_AT_ONCE: usize = 4;
 /// So long a phone may take to hear the last word and go.
 const GOES_WITHIN: Duration = Duration::from_secs(5);
 
@@ -572,6 +574,23 @@ async fn converse<L: AgentLauncher>(connection: &Connection, line: &Line, room: 
     }
 }
 
+/// Whether an agent's CLI has to start before it is answered. Nothing else a
+/// phone asks for has to wait behind it, and none of these has to come before
+/// another.
+fn takes_long(call: &PhoneCall) -> bool {
+    matches!(
+        call,
+        PhoneCall::Models { .. } | PhoneCall::Begin { .. } | PhoneCall::Move { .. }
+    )
+}
+
+fn answered(id: u32, outcome: Result<PhoneAnswer, PhoneDenial>) -> PhoneMessage {
+    match outcome {
+        Ok(answer) => PhoneMessage::Answer { id, answer },
+        Err(why) => PhoneMessage::Refused { id, why },
+    }
+}
+
 /// One after another: a message must not overtake the one before it.
 async fn answer_calls<L: AgentLauncher>(
     mut receive: RecvStream,
@@ -581,8 +600,23 @@ async fn answer_calls<L: AgentLauncher>(
     answers: mpsc::Sender<PhoneMessage>,
 ) {
     let mut has_greeted = false;
+    // They end with the line.
+    let mut long_ones = JoinSet::new();
     while let Ok(PhoneEnvelope { id: number, call }) = read_frame(&mut receive, LONGEST_CALL).await
     {
+        if has_greeted && takes_long(&call) {
+            if long_ones.len() >= MOST_AT_ONCE {
+                long_ones.join_next().await;
+            }
+            let (core, id) = (Arc::clone(&room.core), id.to_owned());
+            let (computer, answers) = (computer.clone(), answers.clone());
+            long_ones.spawn(async move {
+                let outcome = core.answer_phone(&id, &computer, call).await;
+                // The phone may be gone.
+                let _ = answers.send(answered(number, outcome)).await;
+            });
+            continue;
+        }
         let greets = matches!(call, PhoneCall::Hello { .. });
         let called = match &call {
             PhoneCall::Hello { name, .. } => name.as_deref().map(plain_name),
@@ -599,11 +633,7 @@ async fn answer_calls<L: AgentLauncher>(
             // What is not kept is told again with the next call.
             let _ = room.phones().rename(id, &name);
         }
-        let message = match outcome {
-            Ok(answer) => PhoneMessage::Answer { id: number, answer },
-            Err(why) => PhoneMessage::Refused { id: number, why },
-        };
-        if answers.send(message).await.is_err() {
+        if answers.send(answered(number, outcome)).await.is_err() {
             return;
         }
     }

@@ -137,6 +137,7 @@ mod tests {
             last_event_at_ms: u64::try_from(last.as_millis()).expect("fits"),
             running: false,
             removed: false,
+            by_phone: false,
             pinned: false,
             symbol: None,
             unread: false,

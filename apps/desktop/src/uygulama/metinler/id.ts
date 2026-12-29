@@ -26,6 +26,7 @@ export const id: UygulamaMetinleri = {
   onay: "persetujuan",
   okunmamis: "belum dibaca",
   sesleAcildi: "Obrolan ini dimulai dengan suara",
+  telefondanAcildi: "Obrolan ini dimulai dari ponsel",
   sohbetMenusu: {
     yanaAc: "Buka berdampingan",
     sabitle: "Sematkan",

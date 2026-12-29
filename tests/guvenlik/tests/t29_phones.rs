@@ -21,7 +21,7 @@ use phoenix_protocol::{
     AgentKind, AgentModel, AgentReport, AgentState, Decision, DecisionSource, EventKind,
     PHONE_PROTOCOL_VERSION, PermissionConfig, PhoneAnswer, PhoneCall, PhoneDenial, PhoneEnvelope,
     PhoneInvitation, PhoneMessage, PhoneRefusal, PhoneReply, PhoneRequest, PhoneRights, PhoneState,
-    Request, ResponseBody, SecretText, ShellMode,
+    Request, ResponseBody, SecretText, ShellMode, WorkspaceSettings,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, SecretVault, Store, StoreError};
 use phoenix_testkit::{fresh_dir, install_fake_claude};
@@ -84,7 +84,9 @@ impl AgentLauncher for ObedientClaude {
         Vec::new()
     }
 
+    /// As a CLI that hangs.
     async fn models(&self, _: AgentKind) -> Result<Vec<AgentModel>, ModelsError> {
+        sleep(LIMIT * 10).await;
         Err(ModelsError::NoAnswer)
     }
 
@@ -402,6 +404,12 @@ fn write(session_id: &str, text: String) -> PhoneCall {
     }
 }
 
+fn delete(session_id: &str) -> PhoneCall {
+    PhoneCall::Delete {
+        session_id: session_id.to_owned(),
+    }
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn new_installation_listens_to_no_phone_and_invites_none() {
     let computer = Computer::new("kapali").await;
@@ -591,6 +599,7 @@ async fn new_phone_sees_the_picked_chats_and_only_reads() {
         agent: AgentKind::Claude,
         text: "[]".to_owned(),
         beside: Some(picked.clone()),
+        model: None,
     };
     let answer = PhoneCall::AnswerPermission {
         session_id: picked.clone(),
@@ -598,7 +607,27 @@ async fn new_phone_sees_the_picked_chats_and_only_reads() {
         fingerprint: "b".to_owned(),
         allow: true,
     };
-    for call in [write(&picked, "[]".to_owned()), stop, begin, answer] {
+    let change = PhoneCall::ChangeModel {
+        session_id: picked.clone(),
+        model: None,
+        effort: None,
+    };
+    let agent = AgentKind::Codex;
+    let look = PhoneCall::PreviewMove {
+        session_id: picked.clone(),
+        agent,
+    };
+    let refused = [
+        write(&picked, "[]".to_owned()),
+        stop,
+        begin,
+        answer,
+        delete(&picked),
+        change,
+        look,
+        PhoneCall::Models { agent },
+    ];
+    for call in refused {
         assert_eq!(talk.ask(call).await, Err(PhoneDenial::NotAllowed));
     }
 }
@@ -668,11 +697,14 @@ async fn chat_begun_at_a_phone_is_seen_there_and_told_apart() {
         agent: AgentKind::Claude,
         text: "[]".to_owned(),
         beside: Some(chat.clone()),
+        model: None,
     };
     let Ok(PhoneAnswer::Begun { session_id }) = talk.ask(begin).await else {
         panic!("it begins");
     };
     assert!(talk.chats().await.contains(&session_id));
+    let marks = on_the_computer(&computer).await;
+    assert!(marks.contains(&(session_id, true)) && marks.contains(&(chat, false)));
     let written = talk
         .hears(|kind| matches!(kind, EventKind::WrittenByBridge { .. }))
         .await;
@@ -680,4 +712,105 @@ async fn chat_begun_at_a_phone_is_seen_there_and_told_apart() {
         written,
         EventKind::WrittenByBridge { is_held: true, by_phone: true, name, .. } if name == "Telefon"
     ));
+}
+
+/// The chats on the window's list, with whether each was begun at a phone.
+async fn on_the_computer(computer: &Computer) -> Vec<(String, bool)> {
+    match computer.window(Request::ListSessions).await {
+        ResponseBody::Sessions { sessions } => sessions
+            .into_iter()
+            .map(|it| (it.session_id, it.by_phone))
+            .collect(),
+        other => panic!("expected the chats, got {other:?}"),
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn chat_deleted_at_a_phone_is_gone_from_the_computer_and_no_other_is() {
+    let computer = Computer::on("silen").await;
+    let (hidden, picked) = (computer.chat().await, computer.chat().await);
+    computer.show(&picked).await;
+    let (phone, invitation) = Phone::paired(&computer, ALL).await;
+    let mut talk = phone.greeted(&invitation).await;
+    let mut events = computer.service.events();
+
+    let unseen = talk.ask(delete(&hidden)).await;
+    assert_eq!(unseen, Err(PhoneDenial::NoSuchChat));
+    assert_eq!(talk.ask(delete(&picked)).await, Ok(PhoneAnswer::Done));
+
+    assert!(talk.chats().await.is_empty());
+    assert_eq!(on_the_computer(&computer).await, [(hidden, false)]);
+    let told = async {
+        loop {
+            let event = events.recv().await.expect("it goes on");
+            if event.kind == EventKind::SessionDeleted {
+                return event.session_id;
+            }
+        }
+    };
+    let told = timeout(LIMIT, told).await.expect("the window is told");
+    assert_eq!(told, picked);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn chat_goes_to_another_provider_from_a_phone_only_where_the_computer_allows_it() {
+    let computer = Computer::on("tasiyan").await;
+    let chat = computer.chat().await;
+    computer.show(&chat).await;
+    let (phone, invitation) = Phone::paired(&computer, ALL).await;
+    let mut talk = phone.greeted(&invitation).await;
+    let agent = AgentKind::Codex;
+    let look = PhoneCall::PreviewMove {
+        session_id: chat.clone(),
+        agent,
+    };
+    assert_eq!(
+        talk.ask(look.clone()).await,
+        Err(PhoneDenial::MovingIsOff),
+        "it is off in a new installation"
+    );
+
+    let settings = WorkspaceSettings {
+        moving_chats_on: true,
+        ..WorkspaceSettings::default()
+    };
+    computer
+        .window(Request::SetWorkspaceSettings { settings })
+        .await;
+    let Ok(PhoneAnswer::MovePreview { preview }) = talk.ask(look).await else {
+        panic!("what would go is shown");
+    };
+    let go = |fingerprint: &str| PhoneCall::Move {
+        session_id: chat.clone(),
+        agent,
+        fingerprint: fingerprint.to_owned(),
+    };
+    let unseen = talk.ask(go("another text's")).await;
+    assert_eq!(unseen, Err(PhoneDenial::ChatChanged));
+    let Ok(PhoneAnswer::Begun { session_id }) = talk.ask(go(&preview.fingerprint)).await else {
+        panic!("it goes on with the other agent");
+    };
+    let chats = talk.chats().await;
+    assert!(chats.contains(&session_id) && chats.contains(&chat));
+    // It counts as the phone's words, and so nothing the user has allowed for
+    // good holds in it.
+    talk.hears(|kind| matches!(kind, EventKind::WrittenByBridge { by_phone: true, .. }))
+        .await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn phone_is_answered_while_an_agent_does_not_tell_its_models() {
+    let computer = Computer::on("bekleten").await;
+    let chat = computer.chat().await;
+    computer.show(&chat).await;
+    let (phone, invitation) = Phone::paired(&computer, ALL).await;
+    let mut talk = phone.greeted(&invitation).await;
+    let hanging = PhoneEnvelope {
+        id: 1_000,
+        call: PhoneCall::Models {
+            agent: AgentKind::Codex,
+        },
+    };
+    write_frame(&mut talk.send, &hanging).await.expect("sent");
+    assert_eq!(talk.ask(delete(&chat)).await, Ok(PhoneAnswer::Done));
 }

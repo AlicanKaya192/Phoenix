@@ -28,7 +28,8 @@ export const en: TelefonMetinleri = {
   bagli: "Connected now",
   sonGorulme: (zaman) => `Last seen: ${zaman}`,
   yazar: "May write",
-  yazarAciklama: "Writes in the chats it sees, starts new ones and stops the agent.",
+  yazarAciklama:
+    "Writes in the chats it sees, changes their agent and model and deletes them; starts new ones.",
   onaylar: "May approve",
   onaylarAciklama: "Says yes or no from the phone to commands the agent asks about.",
   yetkiler: "Set permissions",

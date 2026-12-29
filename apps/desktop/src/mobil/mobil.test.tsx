@@ -1,8 +1,18 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { AgentModel } from "../protokol/uretilen/AgentModel";
 import type { Event } from "../protokol/uretilen/Event";
 import type { EventKind } from "../protokol/uretilen/EventKind";
+import type { MovePreview } from "../protokol/uretilen/MovePreview";
 import type { PhoneAnswer } from "../protokol/uretilen/PhoneAnswer";
 import type { PhoneCall } from "../protokol/uretilen/PhoneCall";
 import type { PhoneRights } from "../protokol/uretilen/PhoneRights";
@@ -20,6 +30,7 @@ import {
 } from "./kullanim";
 import { MobilUygulama } from "./MobilUygulama";
 import { ceviriler } from "./metinler";
+import { useKopma } from "./useKopma";
 
 const m = ceviriler.tr;
 const AN = new Date(2026, 11, 29, 10, 0).getTime();
@@ -70,6 +81,9 @@ class SahteKabuk implements MobilKabuk {
   onaylandi = true;
   yazilan: string[] = [];
   kullanim: PhoneAnswer = { kind: "statistics", turns: [], decisions: [] };
+  modeller: AgentModel[] = [];
+  /** `null` while moving chats is not allowed at the computer. */
+  onizleme: MovePreview | null = null;
   #haber: ((haber: Haber) => void) | null = null;
 
   durum = async () => ({
@@ -120,6 +134,19 @@ class SahteKabuk implements MobilKabuk {
       case "begin":
         this.sohbetler = [...this.sohbetler, sohbet("yeni", { title: cagri.text })];
         return { kind: "begun", session_id: "yeni" };
+      case "models":
+        return { kind: "models", models: this.modeller };
+      case "delete":
+        this.sohbetler = this.sohbetler.filter((it) => it.session_id !== cagri.session_id);
+        return { kind: "done" };
+      case "preview_move":
+        if (this.onizleme) {
+          return { kind: "move_preview", preview: this.onizleme };
+        }
+        throw { kind: "refused", why: "moving_is_off" } satisfies Sorun;
+      case "move":
+        this.sohbetler = [...this.sohbetler, sohbet("tasinan", { agent: cagri.agent })];
+        return { kind: "begun", session_id: "tasinan" };
       case "statistics":
         return this.kullanim;
       default:
@@ -134,7 +161,8 @@ class SahteKabuk implements MobilKabuk {
   /** What the page asked for besides looking. */
   get isler(): PhoneCall[] {
     return this.cagrilar.filter(
-      (cagri) => !["hello", "chats", "record", "statistics"].includes(cagri.do),
+      (cagri) =>
+        !["hello", "chats", "record", "statistics", "models", "preview_move"].includes(cagri.do),
     );
   }
 }
@@ -166,6 +194,7 @@ describe("pairing on the phone", () => {
   async function kodYaz() {
     kabuk.hat = "not_paired";
     const kullanici = ac();
+    await kullanici.click(await screen.findByRole("button", { name: m.baglantiKur }));
     await kullanici.click(await screen.findByRole("button", { name: m.elleGir }));
     // Letters do not count, and the last digit is enough.
     await kullanici.type(screen.getByRole("textbox", { name: m.kodYaz }), `a${SAYI}`);
@@ -203,10 +232,78 @@ describe("pairing on the phone", () => {
   });
 
   it("is asked for again once the computer has sent the phone away", async () => {
-    ac();
+    const kullanici = ac();
     await screen.findByText(m.sohbetYok);
     kabuk.haberVer({ kind: "line", state: "sent_away" });
     expect((await screen.findByRole("alert")).textContent).toContain(m.cikarildi);
+    await kullanici.click(screen.getByRole("button", { name: m.baglantiKur }));
+    expect(await screen.findByRole("heading", { name: m.baglan })).toBeTruthy();
+  });
+
+  it("is offered on every page of a phone without a computer, and leads to the settings", async () => {
+    kabuk.hat = "not_paired";
+    const kullanici = ac();
+    expect(await screen.findByText(m.baglantiYok)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: m.yeniSohbet })).toBeNull();
+    for (const ad of [m.onaylar, m.istatistik]) {
+      await kullanici.click(sekme(ad));
+      expect(screen.getByRole("button", { name: m.baglantiKur })).toBeTruthy();
+    }
+    await kullanici.click(screen.getByRole("button", { name: m.baglantiKur }));
+    expect(await screen.findByRole("heading", { name: m.baglan })).toBeTruthy();
+    await kullanici.click(screen.getByRole("button", { name: m.geri }));
+    expect(await screen.findByRole("heading", { name: m.ayarlar })).toBeTruthy();
+  });
+
+  it("is taken back when the user goes away while the codes are compared", async () => {
+    const bitir = vi.spyOn(kabuk, "eslesmeyiBitir");
+    await kodYaz();
+    await screen.findByText("123 456");
+    act(() => history.back());
+    await waitFor(() => expect(bitir).toHaveBeenCalledWith(false));
+  });
+});
+
+describe("a line that is lost", () => {
+  it("is told of when it does not come back at once, and only if it was there", () => {
+    vi.useFakeTimers();
+    const { result, rerender } = renderHook(({ hat }: { hat: Hat }) => useKopma(hat), {
+      initialProps: { hat: "calling" },
+    });
+    const gecsin = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+    gecsin(60_000);
+    expect(result.current).toBe(false);
+    rerender({ hat: "connected" });
+    rerender({ hat: "calling" });
+    gecsin(1_000);
+    expect(result.current).toBe(false);
+    gecsin(5_000);
+    expect(result.current).toBe(true);
+    rerender({ hat: "connected" });
+    expect(result.current).toBe(false);
+    vi.useRealTimers();
+  });
+});
+
+describe("the phone's settings", () => {
+  it("offer the themes and the languages on a page of Phoenix's own", async () => {
+    const kullanici = ac();
+    await screen.findByText(m.sohbetYok);
+    await kullanici.click(sekme(m.ayarlar));
+    expect(screen.queryByRole("combobox")).toBeNull();
+    await kullanici.click(screen.getByRole("button", { name: new RegExp(`^${m.tema}`) }));
+    const sayfa = within(screen.getByRole("dialog", { name: m.tema }));
+    await kullanici.click(sayfa.getByRole("button", { name: m.temalar.acik }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.documentElement.dataset.tema).toBe("acik");
+    expect(screen.getByRole("button", { name: new RegExp(m.temalar.acik) })).toBeTruthy();
+
+    await kullanici.click(screen.getByRole("button", { name: new RegExp(`^${m.dil}`) }));
+    expect(
+      within(screen.getByRole("dialog", { name: m.dil })).getAllByRole("button", {
+        name: /Türkçe|English|Deutsch/,
+      }),
+    ).toHaveLength(3);
   });
 });
 
@@ -234,7 +331,7 @@ describe("the computer", () => {
     await screen.findByText(m.sohbetYok);
     expect(kabuk.cagrilar).toContainEqual({
       do: "hello",
-      version: 1,
+      version: 2,
       name: "Galaxy S24 (SM-S921B)",
     });
   });
@@ -365,7 +462,7 @@ describe("forgetting the computer", () => {
     await kullanici.click(screen.getByRole("button", { name: m.unut }));
     expect(kabuk.hat).toBe("connected");
     await kullanici.click(screen.getByRole("button", { name: m.unut }));
-    expect(await screen.findByRole("heading", { name: m.baglan })).toBeTruthy();
+    expect(await screen.findByText(m.baglantiYok)).toBeTruthy();
   });
 });
 
@@ -428,11 +525,108 @@ function tur(session_id: string, at_ms: number, input_tokens: number, model = "x
   };
 }
 
+const MODELLER: AgentModel[] = [
+  { id: "gpt-buyuk", name: "GPT Büyük", description: "En güçlüsü", is_default: true },
+  {
+    id: "gpt-hizli",
+    name: "GPT Hızlı",
+    description: "",
+    is_default: false,
+    efforts: ["low", "high"],
+  },
+];
+
+describe("the agent of a chat", () => {
+  async function sayfayiAc(turler: EventKind[] = []) {
+    kabuk.yetki = HEPSI;
+    kabuk.modeller = MODELLER;
+    kabuk.sohbetler = [sohbet("a", { running: false })];
+    kabuk.kayitlar = { a: kayit("a", ...turler, { type: "user_message", text: "Dene" }) };
+    const kullanici = ac();
+    await kullanici.click(await screen.findByRole("button", { name: /Sohbet a/ }));
+    await screen.findByText("Dene");
+    await kullanici.click(screen.getByRole("button", { name: new RegExp(`^${m.ajanVeModel}`) }));
+    return { kullanici, sayfa: within(screen.getByRole("dialog", { name: m.ajanVeModel })) };
+  }
+
+  it("takes another model, and works as hard as before where that one can", async () => {
+    const { kullanici, sayfa } = await sayfayiAc([
+      { type: "model_changed", model: "gpt-buyuk", effort: "high" },
+    ]);
+    await kullanici.click(await sayfa.findByRole("button", { name: "GPT Hızlı" }));
+    await waitFor(() =>
+      expect(kabuk.isler).toEqual([
+        { do: "change_model", session_id: "a", model: "gpt-hizli", effort: "high" },
+      ]),
+    );
+  });
+
+  it("changes only after the user has seen what would go to the other company", async () => {
+    kabuk.onizleme = {
+      text: "Dene",
+      fingerprint: "iz",
+      opening: [{ from: { kind: "user" }, text: "Dene" }],
+      messages: 1,
+      approx_tokens: 12,
+      masked_lines: 0,
+      left_out: 0,
+      shortened: 0,
+    };
+    const { kullanici, sayfa } = await sayfayiAc();
+    await kullanici.click(sayfa.getByRole("button", { name: "Codex" }));
+    expect(await sayfa.findByText(/başka sağlayıcının servisine/)).toBeTruthy();
+    expect(kabuk.isler).toEqual([]);
+    await kullanici.click(sayfa.getByRole("button", { name: "Codex ile sürdür" }));
+    await waitFor(() =>
+      expect(kabuk.isler).toEqual([
+        { do: "move", session_id: "a", agent: "codex", fingerprint: "iz" },
+      ]),
+    );
+  });
+
+  it("stays where moving is off, and a new chat in the same folder is offered", async () => {
+    const { kullanici, sayfa } = await sayfayiAc();
+    await kullanici.click(sayfa.getByRole("button", { name: "Gemini" }));
+    expect(await sayfa.findByText(m.tasimaNerede)).toBeTruthy();
+    await kullanici.click(sayfa.getByRole("button", { name: "Gemini ile yeni sohbet" }));
+    expect(await screen.findByText(m.neYapalim)).toBeTruthy();
+    expect(screen.getByRole("button", { name: `${m.ajanVeModel}: Gemini` })).toBeTruthy();
+    expect(screen.getByRole("button", { name: `${m.hangiKlasor}: odyssey` })).toBeTruthy();
+  });
+});
+
+describe("deleting a chat", () => {
+  it("is asked once more, and leads back to the list without it", async () => {
+    kabuk.yetki = HEPSI;
+    kabuk.sohbetler = [sohbet("a"), sohbet("b")];
+    const kullanici = ac();
+    await kullanici.click(await screen.findByRole("button", { name: /Sohbet a/ }));
+    await kullanici.click(await screen.findByRole("button", { name: m.sohbetMenusu }));
+    await kullanici.click(screen.getByRole("button", { name: m.sohbetiSil }));
+    expect(kabuk.isler).toEqual([]);
+    await kullanici.click(screen.getByRole("button", { name: m.sil }));
+    await waitFor(() => expect(kabuk.isler).toEqual([{ do: "delete", session_id: "a" }]));
+    kabuk.haberVer({ kind: "message", message: { kind: "changed", rights: HEPSI } });
+    await waitFor(() => expect(screen.queryByText("Sohbet a")).toBeNull());
+    expect(await screen.findByText("Sohbet b")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("is reached from the list with a long press, but not by a phone that may only read", async () => {
+    kabuk.sohbetler = [sohbet("a")];
+    ac();
+    fireEvent.contextMenu(await screen.findByRole("button", { name: /Sohbet a/ }));
+    expect(await screen.findByRole("dialog", { name: "Sohbet a" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: m.sohbetiSil })).toBeNull();
+  });
+});
+
 describe("a new chat", () => {
   const yeniDugmesi = () => screen.findByRole("button", { name: m.yeniSohbet });
 
   it("is begun with the agent and in the folder the user picks", async () => {
     kabuk.yetki = HEPSI;
+    kabuk.modeller = MODELLER;
     kabuk.sohbetler = [
       sohbet("a", { last_event_at_ms: AN + 1 }),
       sohbet("b", { cwd: "C:/kod/site", running: false }),
@@ -443,16 +637,17 @@ describe("a new chat", () => {
     await kullanici.click(screen.getByRole("button", { name: `${m.hangiKlasor}: odyssey` }));
     await kullanici.click(within(screen.getByRole("dialog")).getByRole("button", { name: "site" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    await kullanici.click(screen.getByRole("button", { name: `${m.ajan}: Claude` }));
-    await kullanici.click(
-      within(screen.getByRole("dialog")).getByRole("button", { name: "Codex" }),
-    );
+    await kullanici.click(screen.getByRole("button", { name: `${m.ajanVeModel}: Claude` }));
+    const sayfa = within(screen.getByRole("dialog", { name: m.ajanVeModel }));
+    await kullanici.click(sayfa.getByRole("button", { name: "Codex" }));
+    await kullanici.click(await sayfa.findByRole("button", { name: /GPT Hızlı/ }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(kabuk.cagrilar).toContainEqual({ do: "models", agent: "codex" });
     await kullanici.type(screen.getByRole("textbox"), "Testleri koş");
     await kullanici.click(screen.getByRole("button", { name: /gönder/i }));
     await waitFor(() =>
       expect(kabuk.isler).toEqual([
-        { do: "begin", agent: "codex", text: "Testleri koş", beside: "b" },
+        { do: "begin", agent: "codex", text: "Testleri koş", beside: "b", model: "gpt-hizli" },
       ]),
     );
   });
@@ -492,7 +687,7 @@ describe("a new chat", () => {
     kabuk.yetki = HEPSI;
     const kullanici = ac();
     await kullanici.click(await yeniDugmesi());
-    await kullanici.click(await screen.findByRole("button", { name: `${m.ajan}: Claude` }));
+    await kullanici.click(await screen.findByRole("button", { name: `${m.ajanVeModel}: Claude` }));
     act(() => history.back());
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(screen.getByText(m.neYapalim)).toBeTruthy();

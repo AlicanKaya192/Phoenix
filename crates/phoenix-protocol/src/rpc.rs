@@ -1503,6 +1503,10 @@ pub struct SessionSummary {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub spoken: bool,
+    /// The user began it at their phone.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub by_phone: bool,
 }
 
 /// What the store keeps of the user's wishes for a session on the list.

@@ -102,7 +102,23 @@ export const tr = {
   },
   sistem: "Sistem",
   dil: "Dil",
-  siki: "Bilgisayarda çalışır · sıkı kip",
+  baglantiYok: "Bilgisayara bağlı değil",
+  baglantiYokNasil:
+    "Sohbetlerin bilgisayarındaki Phoenix'te durur. Bir kez bağla, telefonda da görünsünler.",
+  baglantiKur: "Bağlantı kur",
+  koptu: "Bilgisayar bağlantın kesildi",
+  koptuNe: "Bilgisayar açık ve aynı ağda mı? Bağlanmayı deniyorum.",
+  ajanVeModel: "Ajan ve model",
+  modellerAliniyor: "Modeller alınıyor…",
+  modelYok: (ad: string) => `${ad} modelleri alınamadı.`,
+  tasimaNerede: "Bilgisayarda Ayarlar › Genel sayfasından açabilirsin.",
+  sohbetMenusu: "Sohbet menüsü",
+  sohbetiSil: "Sohbeti sil",
+  silinsinMi: "Sohbet silinsin mi?",
+  silAciklama: "Telefondan ve bilgisayardan kalıcı olarak silinir, geri alınamaz.",
+  sil: "Sil",
+  silinemedi: "Sohbet silinemedi. Yeniden dene.",
+  siki: "Sıkı kip",
 };
 
 export type MobilMetinleri = typeof tr;

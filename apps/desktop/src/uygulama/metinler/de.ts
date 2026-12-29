@@ -26,6 +26,7 @@ export const de: UygulamaMetinleri = {
   onay: "Freigabe",
   okunmamis: "ungelesen",
   sesleAcildi: "Dieser Chat wurde per Sprache gestartet",
+  telefondanAcildi: "Dieser Chat wurde am Telefon gestartet",
   sohbetMenusu: {
     yanaAc: "Nebeneinander öffnen",
     sabitle: "Anheften",

@@ -523,16 +523,6 @@
   background: var(--surface);
 }
 
-.mbl-alan select {
-  min-width: 0;
-  max-width: 65%;
-  min-height: 40px;
-  border: 0;
-  background: var(--surface);
-  font: inherit;
-  color: var(--fg);
-}
-
 .mbl-secim {
   display: grid;
   flex: none;
@@ -831,11 +821,6 @@
   font-size: 17px;
   line-height: 24px;
   color: var(--fg);
-}
-
-.mbl-secenekler {
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
 
 .mbl-secenek {
@@ -1179,16 +1164,6 @@
   margin-right: 3px;
 }
 
-.mbl-modeller > li > svg {
-  flex: none;
-  width: 24px;
-  color: var(--muted);
-}
-
-.mbl-secenek > svg:last-child {
-  color: var(--accent);
-}
-
 .mbl-ozet dt::first-letter {
   text-transform: uppercase;
 }
@@ -1202,4 +1177,134 @@
   .mbl-cip > svg:last-child {
     display: none;
   }
+}
+
+.mbl-alt-govde {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.mbl-alt-govde > * {
+  flex: none;
+}
+
+.mbl-ajan-sec {
+  margin: 4px 0 8px;
+}
+
+.mbl-ajan-sec > button {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+}
+
+.mbl-alt-not {
+  padding: 18px 12px 24px;
+  color: var(--muted);
+}
+
+/* What would go to another company, and the question before a chat is deleted. */
+.mbl-tasima {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 10px 8px 6px;
+}
+
+.mbl-tasima > p {
+  color: var(--muted);
+}
+
+.mbl-tasima .tas-metin {
+  max-height: 34vh;
+}
+
+.mbl-dugme.mbl-siler {
+  border-color: color-mix(in srgb, var(--err) 45%, var(--line));
+  background: color-mix(in srgb, var(--err) 14%, var(--surface));
+  color: var(--err);
+}
+
+.mbl-baglan {
+  margin-top: 8px;
+  padding: 8px 24px;
+}
+
+/* The line was there and is gone. */
+.mbl > .mbl-koptu {
+  display: flex;
+  flex: none;
+  gap: 12px;
+  align-items: center;
+  margin: 10px 12px 0;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--line));
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--warn) 12%, var(--surface));
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.mbl-koptu > svg {
+  flex: none;
+  color: var(--warn);
+}
+
+.mbl-koptu b {
+  display: block;
+}
+
+.mbl-degeri {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  color: var(--muted);
+}
+
+.mbl-degeri > svg {
+  flex: none;
+  color: var(--faint);
+}
+
+.mbl-tema {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--bg) 50%, var(--accent) 50%);
+}
+
+.mbl-modeller > li > svg {
+  flex: none;
+  width: 24px;
+  color: var(--muted);
+}
+
+.mbl-tasima > p > b {
+  color: var(--fg);
+}
+
+.mbl-secenek > svg:last-child {
+  color: var(--accent);
+}
+
+.mbl-secenek.mbl-silme,
+.mbl-secenek.mbl-silme > svg {
+  color: var(--err);
+}
+
+.mbl-secenek .pcol > b {
+  font-weight: 550;
+  line-height: 22px;
+}
+
+.mbl .mbl-aciklama {
+  font-weight: 400;
 }

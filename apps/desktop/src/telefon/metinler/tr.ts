@@ -26,7 +26,8 @@ export const tr = {
   bagli: "Şimdi bağlı",
   sonGorulme: (zaman: string) => `Son görülme: ${zaman}`,
   yazar: "Yazabilsin",
-  yazarAciklama: "Gördüğü sohbetlere yazar, yeni sohbet açar, ajanı durdurur.",
+  yazarAciklama:
+    "Gördüğü sohbetlere yazar, ajanını ve modelini değiştirir, onları siler; yeni sohbet açar.",
   onaylar: "Onay verebilsin",
   onaylarAciklama: "Ajanın izin istediği komutlara telefondan evet ya da hayır der.",
   yetkiler: "Yetkileri ayarla",

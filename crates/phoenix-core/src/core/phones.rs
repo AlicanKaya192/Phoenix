@@ -30,6 +30,8 @@ impl From<CoreError> for PhoneDenial {
     fn from(failure: CoreError) -> Self {
         match failure {
             CoreError::UnknownSession => Self::NoSuchChat,
+            CoreError::MovingIsOff => Self::MovingIsOff,
+            CoreError::ConversationChanged => Self::ChatChanged,
             _ => {
                 eprintln!("phoenix: a call of a phone failed: {failure}");
                 Self::Failed
@@ -84,9 +86,10 @@ impl<L: AgentLauncher> Core<L> {
                 agent,
                 text,
                 beside,
+                model,
             } => {
                 let message = self.written_at(id, rights, text)?;
-                let session_id = self.begin_for_phone(agent, message, beside).await?;
+                let session_id = self.begin_for_phone(agent, model, message, beside).await?;
                 Ok(PhoneAnswer::Begun { session_id })
             }
             PhoneCall::Stop { session_id } => {
@@ -94,6 +97,49 @@ impl<L: AgentLauncher> Core<L> {
                 self.seen_by_phones(&session_id)?;
                 self.stop_session(&session_id).await?;
                 Ok(PhoneAnswer::Done)
+            }
+            PhoneCall::Delete { session_id } => {
+                allowed(rights.writes)?;
+                self.listed_for_phones(&session_id)?;
+                self.delete_session(&session_id).await?;
+                Ok(PhoneAnswer::Done)
+            }
+            PhoneCall::Models { agent } => {
+                allowed(rights.writes)?;
+                let models = self.models(agent).await?;
+                Ok(PhoneAnswer::Models { models })
+            }
+            PhoneCall::ChangeModel {
+                session_id,
+                model,
+                effort,
+            } => {
+                allowed(rights.writes)?;
+                self.listed_for_phones(&session_id)?;
+                self.change_model(&session_id, model, effort).await?;
+                Ok(PhoneAnswer::Done)
+            }
+            PhoneCall::PreviewMove { session_id, agent } => {
+                allowed(rights.writes)?;
+                self.listed_for_phones(&session_id)?;
+                let preview = self.preview_move(&session_id, agent)?;
+                Ok(PhoneAnswer::MovePreview { preview })
+            }
+            PhoneCall::Move {
+                session_id,
+                agent,
+                fingerprint,
+            } => {
+                allowed(rights.writes)?;
+                self.listed_for_phones(&session_id)?;
+                let as_from_phone = |message: &mut Message| self.mark_as_from(id, message);
+                let show = |new: &str| {
+                    let _ = self.phones.show(new, true);
+                };
+                let session_id = self
+                    .move_as(&session_id, agent, &fingerprint, as_from_phone, show)
+                    .await?;
+                Ok(PhoneAnswer::Begun { session_id })
             }
             PhoneCall::AnswerPermission {
                 session_id,
@@ -187,6 +233,13 @@ impl<L: AgentLauncher> Core<L> {
     ) -> Result<Message, PhoneDenial> {
         allowed(rights.writes && !text.trim().is_empty())?;
         let mut message = Message::from_user(text);
+        self.mark_as_from(id, &mut message);
+        Ok(message)
+    }
+
+    /// Nothing the user has allowed for longer than one call holds in the turn
+    /// it begins.
+    fn mark_as_from(&self, id: &str, message: &mut Message) {
         message.limit = Some(AgentPermissions::ALL);
         message.by_bridge = Some(Box::new(BridgeWriter {
             id: id.to_owned(),
@@ -194,12 +247,12 @@ impl<L: AgentLauncher> Core<L> {
             is_held: true,
             by_phone: true,
         }));
-        Ok(message)
     }
 
     async fn begin_for_phone(
         &self,
         agent: AgentKind,
+        model: Option<String>,
         message: Message,
         beside: Option<String>,
     ) -> Result<String, PhoneDenial> {
@@ -211,7 +264,7 @@ impl<L: AgentLauncher> Core<L> {
             agent,
             cwd,
             prompt: String::new(),
-            model: None,
+            model: model.clone(),
             definition_id: None,
         };
         // Before the first word of it is told, so that the phone hears it.
@@ -233,13 +286,22 @@ impl<L: AgentLauncher> Core<L> {
         Ok(session_id)
     }
 
-    fn folder_seen_by_phones(&self, session_id: &str) -> Result<PathBuf, PhoneDenial> {
+    /// The chat as the phone's list has it. What is changed for good has to be
+    /// one the user sees there.
+    fn listed_for_phones(&self, session_id: &str) -> Result<SessionSummary, PhoneDenial> {
         self.chats_for_phones()?
             .into_iter()
-            // The folder of a chat without a project is that chat's alone.
-            .find(|session| session.session_id == session_id && !session.scratch)
-            .map(|session| PathBuf::from(session.cwd))
+            .find(|session| session.session_id == session_id)
             .ok_or(PhoneDenial::NoSuchChat)
+    }
+
+    fn folder_seen_by_phones(&self, session_id: &str) -> Result<PathBuf, PhoneDenial> {
+        let session = self.listed_for_phones(session_id)?;
+        // The folder of a chat without a project is that chat's alone.
+        if session.scratch {
+            return Err(PhoneDenial::NoSuchChat);
+        }
+        Ok(PathBuf::from(session.cwd))
     }
 }
 

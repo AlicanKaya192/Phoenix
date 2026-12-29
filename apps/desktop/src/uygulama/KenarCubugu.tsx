@@ -16,8 +16,8 @@ import { SohbetSimgesi } from "../sohbetSimgesi/SohbetSimgesi";
 import { simgeOku } from "../sohbetSimgesi/simgeler";
 import { useYanYanaMetinleri } from "../yanYana/metinler";
 import { BolmeNo } from "../yanYana/parcalar";
+import { AcilisIsareti } from "./AcilisIsareti";
 import { useUygulamaMetinleri } from "./metinler";
-import { SesliIsareti } from "./SesliIsareti";
 import { AdKutusu, type SohbetIsleri, SohbetMenusu, useSohbetMenusu } from "./SohbetMenusu";
 
 /** Rows deeper than this are indented no further. */
@@ -39,6 +39,8 @@ export interface OturumSatiri {
   okunmamis?: boolean;
   /** The user began it with their voice. */
   sesli?: boolean;
+  /** It was begun at the user's phone. */
+  telefondan?: boolean;
   /** What the user has stand before its name. */
   simge?: string | null;
 }
@@ -326,7 +328,8 @@ function Satir({
         onPointerDown={(olay) => onOturumBasildi?.(satir.kimlik, olay)}
       >
         {simge && <SohbetSimgesi simge={simge} />}
-        {satir.sesli && <SesliIsareti />}
+        {satir.sesli && <AcilisIsareti nasil="sesle" />}
+        {satir.telefondan && <AcilisIsareti nasil="telefondan" />}
         {satir.catal && <Simge ad="catal" boyut={13} />}
         {bolme !== undefined && (
           <BolmeNo no={bolme} odakta={secili} mini etiket={bolmeMetni.bolmeNo(bolme)} />

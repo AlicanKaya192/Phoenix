@@ -2658,6 +2658,20 @@ impl<L: AgentLauncher> Core<L> {
         agent: AgentKind,
         fingerprint: &str,
     ) -> Result<String, CoreError> {
+        self.move_as(session_id, agent, fingerprint, |_| {}, |_| {})
+            .await
+    }
+
+    /// The same. `word` may change the message the new session begins with,
+    /// and `on_ready` hears its id before anything is told of it.
+    async fn move_as(
+        &self,
+        session_id: &str,
+        agent: AgentKind,
+        fingerprint: &str,
+        word: impl FnOnce(&mut Message),
+        on_ready: impl FnOnce(&str),
+    ) -> Result<String, CoreError> {
         let record = self.movable_record(session_id)?;
         let transfer = self.transfer(session_id, &record, agent)?;
         if transfer.fingerprint != fingerprint {
@@ -2695,19 +2709,17 @@ impl<L: AgentLauncher> Core<L> {
             tool_servers: Vec::new(),
         };
         let new_session_id = request.session_id.clone();
-        self.launch_session(
-            request,
-            chosen_definition(&record),
-            transfer.message(),
-            || {
-                self.shared
-                    .plans
-                    .pass_on(session_id, &new_session_id, false)?;
-                self.recorder
-                    .record(&new_session_id, &transfer.received())?;
-                Ok(())
-            },
-        )
+        let mut message = transfer.message();
+        word(&mut message);
+        self.launch_session(request, chosen_definition(&record), message, || {
+            on_ready(&new_session_id);
+            self.shared
+                .plans
+                .pass_on(session_id, &new_session_id, false)?;
+            self.recorder
+                .record(&new_session_id, &transfer.received())?;
+            Ok(())
+        })
         .await?;
         Ok(new_session_id)
     }
@@ -2830,7 +2842,11 @@ impl<L: AgentLauncher> Core<L> {
         self.change_removed(|removed| removed.remove(session_id))?;
         self.change_marks(|marks| {
             marks.remove(session_id);
-        })
+        })?;
+        // A phone that is not told now misses it in the next list.
+        let _ = self.phones.show(session_id, false);
+        self.recorder.pass_by(session_id, EventKind::SessionDeleted);
+        Ok(())
     }
 
     /// Keeps what the user wants of a session on the list.

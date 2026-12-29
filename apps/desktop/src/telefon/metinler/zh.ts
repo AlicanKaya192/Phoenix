@@ -27,7 +27,7 @@ export const zh: TelefonMetinleri = {
   bagli: "已连接",
   sonGorulme: (zaman) => `上次在线：${zaman}`,
   yazar: "允许写入",
-  yazarAciklama: "在可见的对话中留言、新建对话并停止智能体。",
+  yazarAciklama: "在可见的对话中留言，更换其智能体和模型，并删除对话；也可新建对话。",
   onaylar: "允许批准",
   onaylarAciklama: "在手机上对智能体询问的命令回答是或否。",
   yetkiler: "设置权限",

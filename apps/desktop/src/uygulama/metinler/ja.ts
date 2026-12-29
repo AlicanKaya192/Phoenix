@@ -26,6 +26,7 @@ export const ja: UygulamaMetinleri = {
   onay: "承認待ち",
   okunmamis: "未読",
   sesleAcildi: "このチャットは音声で開始されました",
+  telefondanAcildi: "このチャットはスマートフォンで開始されました",
   sohbetMenusu: {
     yanaAc: "並べて開く",
     sabitle: "ピン留め",

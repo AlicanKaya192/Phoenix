@@ -896,6 +896,8 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         break;
       }
       case "handoff_delivered": {
+        // The words that came from there are the work itself.
+        yazan = null;
         const kart = yoldakiKartlar.get(olay.handoff_id);
         const odadan = odadanGelenler.get(olay.handoff_id);
         const is = devriAl(durum, olay.handoff_id);

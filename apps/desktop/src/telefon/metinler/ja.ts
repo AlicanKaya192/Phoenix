@@ -28,7 +28,8 @@ export const ja: TelefonMetinleri = {
   bagli: "接続中",
   sonGorulme: (zaman) => `最終接続: ${zaman}`,
   yazar: "書き込みを許可",
-  yazarAciklama: "見えるチャットに書き、新しいチャットを始め、エージェントを止めます。",
+  yazarAciklama:
+    "見えるチャットに書き、エージェントとモデルを変え、削除します。新しいチャットも始めます。",
   onaylar: "承認を許可",
   onaylarAciklama:
     "エージェントが確認を求めるコマンドに、スマートフォンから「はい」か「いいえ」で答えます。",

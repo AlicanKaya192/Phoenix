@@ -3,13 +3,13 @@
 //! list of their own, so that nothing new is open to a phone by accident.
 
 use crate::event::{AgentKind, Event};
-use crate::rpc::{SessionSummary, TurnSpend, UserDecision};
+use crate::rpc::{AgentModel, MovePreview, SessionSummary, TurnSpend, UserDecision};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use ts_rs::TS;
 
 /// Told by a phone first: the two are updated apart from each other.
-pub const PHONE_PROTOCOL_VERSION: u32 = 1;
+pub const PHONE_PROTOCOL_VERSION: u32 = 2;
 /// The oldest one the computer still speaks.
 pub const OLDEST_PHONE_PROTOCOL_VERSION: u32 = 1;
 pub const MOST_PHONES: usize = 10;
@@ -164,9 +164,42 @@ pub enum PhoneCall {
         agent: AgentKind,
         text: String,
         beside: Option<String>,
+        /// One of the ids `Models` gave; the agent's own default without one.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        model: Option<String>,
     },
     Stop {
         session_id: String,
+    },
+    /// Stops the chat's agent and deletes what was said in it, on the
+    /// computer too.
+    Delete {
+        session_id: String,
+    },
+    /// The models `agent` offers now.
+    Models {
+        agent: AgentKind,
+    },
+    /// Another model for a chat that is there already; its agent stays.
+    ChangeModel {
+        session_id: String,
+        model: Option<String>,
+        effort: Option<String>,
+    },
+    /// What would go to `agent`, another provider's; sends nothing. Refused
+    /// while the user has not allowed moving chats at the computer.
+    PreviewMove {
+        session_id: String,
+        agent: AgentKind,
+    },
+    /// Goes on with `agent` in a new chat that begins with the text the user
+    /// saw.
+    Move {
+        session_id: String,
+        agent: AgentKind,
+        /// The preview's.
+        fingerprint: String,
     },
     AnswerPermission {
         session_id: String,
@@ -242,6 +275,12 @@ pub enum PhoneAnswer {
     Begun {
         session_id: String,
     },
+    Models {
+        models: Vec<AgentModel>,
+    },
+    MovePreview {
+        preview: MovePreview,
+    },
     Statistics {
         turns: Vec<TurnSpend>,
         decisions: Vec<UserDecision>,
@@ -262,5 +301,9 @@ pub enum PhoneDenial {
     NoSuchChat,
     /// The card is answered already, or was withdrawn.
     NotWaiting,
+    /// The user has not allowed moving chats to another provider.
+    MovingIsOff,
+    /// The chat went on after the user saw what would go.
+    ChatChanged,
     Failed,
 }

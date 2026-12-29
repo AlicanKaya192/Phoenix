@@ -8,7 +8,15 @@ export type PhoneCall = { "do": "hello", version: number,
 /**
  * What the phone is called now; the computer's user knows it by that.
  */
-name?: string, } | { "do": "chats" } | { "do": "record", session_id: string, after_seq: number, } | { "do": "write", session_id: string, text: string, } | { "do": "begin", agent: AgentKind, text: string, beside: string | null, } | { "do": "stop", session_id: string, } | { "do": "answer_permission", session_id: string, request_id: string, fingerprint: string, 
+name?: string, } | { "do": "chats" } | { "do": "record", session_id: string, after_seq: number, } | { "do": "write", session_id: string, text: string, } | { "do": "begin", agent: AgentKind, text: string, beside: string | null, 
+/**
+ * One of the ids `Models` gave; the agent's own default without one.
+ */
+model?: string, } | { "do": "stop", session_id: string, } | { "do": "delete", session_id: string, } | { "do": "models", agent: AgentKind, } | { "do": "change_model", session_id: string, model: string | null, effort: string | null, } | { "do": "preview_move", session_id: string, agent: AgentKind, } | { "do": "move", session_id: string, agent: AgentKind, 
+/**
+ * The preview's.
+ */
+fingerprint: string, } | { "do": "answer_permission", session_id: string, request_id: string, fingerprint: string, 
 /**
  * For this one time; more is allowed at the computer only.
  */

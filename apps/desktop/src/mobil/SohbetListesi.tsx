@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type MouseEvent, useState } from "react";
 import { AjanLogosu } from "../ortak/AjanLogosu";
 import { AJAN_ADLARI } from "../ortak/ajanlar";
 import { klasorAdi, projeKlasoru } from "../ortak/projeKlasoru";
@@ -18,16 +18,28 @@ interface SohbetListesiProps {
   /** Those whose agent works now. */
   calisanlar: ReadonlySet<string>;
   onAc: (kimlik: string) => void;
+  /** The finger stays on it. */
+  onMenu: (kimlik: string) => void;
 }
 
 /**
  * The chats the user has picked for the phone: first what goes on now, then the others by their
  * project (v4b.py `telefon_projeler`).
  */
-export function SohbetListesi({ sohbetler, bekleyenler, calisanlar, onAc }: SohbetListesiProps) {
+export function SohbetListesi({
+  sohbetler,
+  bekleyenler,
+  calisanlar,
+  onAc,
+  onMenu,
+}: SohbetListesiProps) {
   const m = useMobilMetinleri();
   const tarih = useTarihMetni(new Date());
   const [aranan, setAranan] = useState("");
+  const basiliTutunca = (kimlik: string) => (olay: MouseEvent) => {
+    olay.preventDefault();
+    onMenu(kimlik);
+  };
   if (sohbetler.length === 0) {
     return (
       <div className="mbl-bos">
@@ -83,6 +95,7 @@ export function SohbetListesi({ sohbetler, bekleyenler, calisanlar, onAc }: Sohb
                 type="button"
                 className={bekler ? "mbl-suren mbl-bekler" : "mbl-suren"}
                 onClick={() => onAc(sohbet.session_id)}
+                onContextMenu={basiliTutunca(sohbet.session_id)}
               >
                 <AjanLogosu tur={sohbet.agent ?? "claude"} boyut={34} halka="var(--surface)" />
                 <span className="pcol mbl-genis">
@@ -112,6 +125,7 @@ export function SohbetListesi({ sohbetler, bekleyenler, calisanlar, onAc }: Sohb
                 type="button"
                 className="mbl-satir"
                 onClick={() => onAc(session_id)}
+                onContextMenu={basiliTutunca(session_id)}
               >
                 <AjanLogosu tur={agent ?? "claude"} boyut={34} halka="var(--bg)" />
                 <span className="pcol mbl-genis">

@@ -310,6 +310,7 @@ mod tests {
             thread_of: None,
             routine: None,
             spoken: false,
+            by_phone: false,
             scratch: false,
         };
         Forest {

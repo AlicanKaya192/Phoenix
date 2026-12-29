@@ -24,6 +24,7 @@ export const tr = {
   onay: "onay",
   okunmamis: "okunmamış",
   sesleAcildi: "Bu sohbet sesle açıldı",
+  telefondanAcildi: "Bu sohbet telefondan açıldı",
   sohbetMenusu: {
     yanaAc: "Yan yana aç",
     sabitle: "Sabitle",

@@ -26,6 +26,7 @@ export const zh: UygulamaMetinleri = {
   onay: "待批准",
   okunmamis: "未读",
   sesleAcildi: "此对话由语音开始",
+  telefondanAcildi: "此对话由手机开始",
   sohbetMenusu: {
     yanaAc: "并排打开",
     sabitle: "置顶",

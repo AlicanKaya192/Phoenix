@@ -26,6 +26,7 @@ export const ptBR: UygulamaMetinleri = {
   onay: "aprovação",
   okunmamis: "não lido",
   sesleAcildi: "Esta conversa foi iniciada por voz",
+  telefondanAcildi: "Esta conversa foi iniciada no celular",
   sohbetMenusu: {
     yanaAc: "Abrir lado a lado",
     sabitle: "Fixar",

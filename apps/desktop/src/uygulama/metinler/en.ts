@@ -26,6 +26,7 @@ export const en: UygulamaMetinleri = {
   onay: "approval",
   okunmamis: "unread",
   sesleAcildi: "This chat was started by voice",
+  telefondanAcildi: "This chat was started on the phone",
   sohbetMenusu: {
     yanaAc: "Open side by side",
     sabitle: "Pin",

@@ -28,7 +28,8 @@ export const fr: TelefonMetinleri = {
   bagli: "Connecté",
   sonGorulme: (zaman) => `Vu pour la dernière fois : ${zaman}`,
   yazar: "Peut écrire",
-  yazarAciklama: "Écrit dans les discussions visibles, en ouvre de nouvelles et arrête l’agent.",
+  yazarAciklama:
+    "Écrit dans les discussions visibles, change leur agent et leur modèle et les supprime ; en ouvre de nouvelles.",
   onaylar: "Peut approuver",
   onaylarAciklama: "Répond oui ou non depuis le téléphone aux commandes que l’agent soumet.",
   yetkiler: "Régler les droits",

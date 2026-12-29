@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { olayEkle } from "../durum/olayEkle";
+import type { AjanTuru } from "../ortak/ajanlar";
+import type { AgentModel } from "../protokol/uretilen/AgentModel";
 import type { Event } from "../protokol/uretilen/Event";
 import type { PhoneAnswer } from "../protokol/uretilen/PhoneAnswer";
 import type { PhoneCall } from "../protokol/uretilen/PhoneCall";
@@ -12,7 +14,7 @@ const YETKISIZ: PhoneRights = { writes: false, answers: false };
 /** Several events in a row change the list once. */
 const LISTE_BEKLER_MS = 400;
 /** As `PHONE_PROTOCOL_VERSION` of the core. */
-const SURUM = 1;
+const SURUM = 2;
 
 export interface Bilgisayar {
   /** `null` until the shell has told. */
@@ -24,6 +26,9 @@ export interface Bilgisayar {
   kayitlar: ReadonlyMap<string, readonly Event[]>;
   kaydiGetir: (kimlik: string) => Promise<void>;
   cagir: (cagri: PhoneCall) => Promise<PhoneAnswer>;
+  /** What each agent offers, once it was asked for. */
+  modeller: ReadonlyMap<AjanTuru, AgentModel[]>;
+  modelleriGetir: (ajan: AjanTuru) => Promise<void>;
   /** Looks at the shell again, after a pairing or a farewell. */
   yenile: () => Promise<void>;
 }
@@ -40,7 +45,24 @@ export function useBilgisayar(kabuk: MobilKabuk): Bilgisayar {
   eldeki.current = kayitlar;
   const listeSaati = useRef<ReturnType<typeof setTimeout>>(undefined);
 
+  const [modeller, setModeller] = useState<ReadonlyMap<AjanTuru, AgentModel[]>>(new Map());
+  const bilinenModeller = useRef(modeller);
+  bilinenModeller.current = modeller;
+
   const cagir = kabuk.cagir;
+
+  const modelleriGetir = useCallback(
+    async (ajan: AjanTuru) => {
+      if (bilinenModeller.current.has(ajan)) {
+        return;
+      }
+      const cevap = await cagir({ do: "models", agent: ajan });
+      if (cevap.kind === "models") {
+        setModeller((once) => new Map(once).set(ajan, cevap.models));
+      }
+    },
+    [cagir],
+  );
 
   const kaydiGetir = useCallback(
     async (kimlik: string) => {
@@ -91,7 +113,8 @@ export function useBilgisayar(kabuk: MobilKabuk): Bilgisayar {
       setHat(yeni);
       if (yeni === "connected") {
         tanis().catch((hata: unknown) => console.warn("phoenix: not introduced", hata));
-      } else if (yeni === "not_paired") {
+      } else if (yeni === "not_paired" || yeni === "sent_away") {
+        setModeller(new Map());
         setAd(null);
         setSohbetler(null);
         setKayitlar(new Map());
@@ -152,5 +175,16 @@ export function useBilgisayar(kabuk: MobilKabuk): Bilgisayar {
     };
   }, [kabuk, hatDegisti, listeyiIste, yenile]);
 
-  return { hat, ad, yetki, sohbetler, kayitlar, kaydiGetir, cagir, yenile };
+  return {
+    hat,
+    ad,
+    yetki,
+    sohbetler,
+    kayitlar,
+    kaydiGetir,
+    cagir,
+    modeller,
+    modelleriGetir,
+    yenile,
+  };
 }

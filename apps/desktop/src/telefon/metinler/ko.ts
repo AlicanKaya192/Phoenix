@@ -27,7 +27,7 @@ export const ko: TelefonMetinleri = {
   bagli: "지금 연결됨",
   sonGorulme: (zaman) => `마지막 접속: ${zaman}`,
   yazar: "쓰기 허용",
-  yazarAciklama: "보이는 대화에 쓰고, 새 대화를 시작하고, 에이전트를 멈춥니다.",
+  yazarAciklama: "보이는 대화에 쓰고, 에이전트와 모델을 바꾸고, 삭제합니다. 새 대화도 시작합니다.",
   onaylar: "승인 허용",
   onaylarAciklama: "에이전트가 묻는 명령에 휴대폰에서 예 또는 아니요로 답합니다.",
   yetkiler: "권한 설정",

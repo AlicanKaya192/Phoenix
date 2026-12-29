@@ -26,6 +26,7 @@ export const fr: UygulamaMetinleri = {
   onay: "validation",
   okunmamis: "non lu",
   sesleAcildi: "Cette discussion a été lancée à la voix",
+  telefondanAcildi: "Cette discussion a été lancée sur le téléphone",
   sohbetMenusu: {
     yanaAc: "Ouvrir côte à côte",
     sabitle: "Épingler",

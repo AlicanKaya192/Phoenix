@@ -4,29 +4,40 @@ import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { Logo } from "../ortak/Logo";
 import { klasorAdi, projeKlasoru } from "../ortak/projeKlasoru";
 import { Simge } from "../ortak/Simge";
+import type { AgentModel } from "../protokol/uretilen/AgentModel";
+import { AjanModelSayfasi } from "./AjanModelSayfasi";
 import { SecimSayfasi } from "./AltSayfa";
 import { projelereAyir } from "./kayitlar";
 import { MobilYazma } from "./MobilYazma";
 import { useMobilMetinleri } from "./metinler";
 import type { Bilgisayar } from "./useBilgisayar";
 
-const AJANLAR = ["claude", "codex", "gemini"] as const satisfies readonly AjanTuru[];
-type Ajan = (typeof AJANLAR)[number];
 const PROJESIZ = "";
+
+/** What the page begins with; the user may still change it. */
+export interface YeniBaslangic {
+  ajan: AjanTuru;
+  /** The folder of a chat the phone sees, or `null` for none. */
+  klasor: string | null;
+}
 
 interface YeniSohbetProps {
   bilgisayar: Bilgisayar;
+  baslangic: YeniBaslangic | null;
   onGeri: () => void;
   onAcildi: (kimlik: string) => void;
 }
 
 /** A chat begun at the phone, in the folder of one it sees or in none. */
-export function YeniSohbet({ bilgisayar, onGeri, onAcildi }: YeniSohbetProps) {
+export function YeniSohbet({ bilgisayar, baslangic, onGeri, onAcildi }: YeniSohbetProps) {
   const m = useMobilMetinleri();
   const { sohbetler, yetki, cagir } = bilgisayar;
   const projeler = projelereAyir(sohbetler ?? []).filter(({ klasor }) => klasor !== null);
-  const [klasor, setKlasor] = useState<string>(projeler[0]?.klasor ?? PROJESIZ);
-  const [agent, setAgent] = useState<Ajan>("claude");
+  const [klasor, setKlasor] = useState<string>(
+    (baslangic ? baslangic.klasor : projeler[0]?.klasor) ?? PROJESIZ,
+  );
+  const [agent, setAgent] = useState<AjanTuru>(baslangic?.ajan ?? "claude");
+  const [model, setModel] = useState<AgentModel | null>(null);
   const [secilen, setSecilen] = useState<"klasor" | "ajan" | null>(null);
   const [aciliyor, setAciliyor] = useState(false);
   const [hata, setHata] = useState(false);
@@ -38,6 +49,7 @@ export function YeniSohbet({ bilgisayar, onGeri, onAcildi }: YeniSohbetProps) {
       burada.current = false;
     };
   }, []);
+  const ajanVeModeli = [AJAN_ADLARI[agent].ad, model?.name].filter(Boolean).join(" ");
   const adi = (aday: string) => (aday === PROJESIZ ? m.projesiz : klasorAdi(projeKlasoru(aday)));
 
   const basla = async (text: string): Promise<boolean> => {
@@ -50,6 +62,7 @@ export function YeniSohbet({ bilgisayar, onGeri, onAcildi }: YeniSohbetProps) {
         agent,
         text,
         beside: komsu?.session_id ?? null,
+        ...(model && { model: model.id }),
       });
       if (cevap.kind === "begun") {
         if (burada.current) {
@@ -99,11 +112,11 @@ export function YeniSohbet({ bilgisayar, onGeri, onAcildi }: YeniSohbetProps) {
           <button
             type="button"
             className="mbl-cip"
-            aria-label={`${m.ajan}: ${AJAN_ADLARI[agent].ad}`}
+            aria-label={`${m.ajanVeModel}: ${ajanVeModeli}`}
             onClick={() => setSecilen("ajan")}
           >
             <AjanLogosu tur={agent} boyut={18} halka="transparent" />
-            <span className="mbl-kisalt">{AJAN_ADLARI[agent].ad}</span>
+            <span className="mbl-kisalt">{model?.name ?? AJAN_ADLARI[agent].ad}</span>
             <Simge ad="chev" boyut={14} />
           </button>
         </MobilYazma>
@@ -126,15 +139,18 @@ export function YeniSohbet({ bilgisayar, onGeri, onAcildi }: YeniSohbetProps) {
         />
       )}
       {secilen === "ajan" && (
-        <SecimSayfasi
-          baslik={m.ajan}
-          secenekler={AJANLAR.map((deger) => ({
-            deger,
-            ad: AJAN_ADLARI[deger].ad,
-            simge: <AjanLogosu tur={deger} boyut={28} halka="transparent" />,
-          }))}
-          secili={agent}
-          onSec={setAgent}
+        <AjanModelSayfasi
+          bilgisayar={bilgisayar}
+          ajan={agent}
+          model={model?.id ?? null}
+          onAjan={(ajan) => {
+            setAgent(ajan);
+            setModel(null);
+          }}
+          onModel={(ajan, yeni) => {
+            setAgent(ajan);
+            setModel(yeni);
+          }}
           onKapat={() => setSecilen(null)}
         />
       )}

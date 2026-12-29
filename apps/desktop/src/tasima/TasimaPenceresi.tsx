@@ -128,7 +128,7 @@ interface GideceklerProps {
 }
 
 /** The first messages at a glance or, when asked for, the text to the letter. */
-function Gidecekler({ onizleme, ilkAcik }: GideceklerProps) {
+export function Gidecekler({ onizleme, ilkAcik }: GideceklerProps) {
   const m = useTasimaMetinleri();
   const [acik, setAcik] = useState(ilkAcik);
   const kalan = onizleme.messages - onizleme.opening.length;

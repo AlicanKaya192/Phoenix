@@ -296,7 +296,8 @@ impl Store {
                     coalesce({run_name}, {own_title}, {title}, {forked_title}),
                     {cwd}, {agent}, {forked_from}, {under}, {beside_session},
                     {thread_of}, {routine},
-                    coalesce({spoken_to} < {written}, 0)
+                    coalesce({spoken_to} < {written}, 0),
+                    coalesce({from_phone} < {written}, 0)
              FROM events
              WHERE session_id NOT IN (SELECT session_id FROM deleted_sessions)
              GROUP BY session_id ORDER BY max(seq) DESC",
@@ -313,6 +314,11 @@ impl Store {
             // to later.
             spoken_to = first_of("spoken_to"),
             written = first_of("user_message"),
+            // The mark stands right before the words that came from there.
+            from_phone = "(SELECT min(first.seq) FROM events first
+                WHERE first.session_id = events.session_id
+                  AND json_extract(first.payload, '$.type') = 'written_by_bridge'
+                  AND json_extract(first.payload, '$.by_phone') = 1)",
         );
         let mut statement = self.connection.prepare(&sql)?;
         let rows = statement.query_map([], |row| {
@@ -329,6 +335,7 @@ impl Store {
                 row.get::<_, Option<String>>(9)?,
                 row.get::<_, Option<String>>(10)?,
                 row.get::<_, bool>(11)?,
+                row.get::<_, bool>(12)?,
             ))
         })?;
         let mut sessions = Vec::new();
@@ -346,6 +353,7 @@ impl Store {
                 thread_of,
                 routine,
                 spoken,
+                by_phone,
             ) = row?;
             sessions.push(SessionSummary {
                 session_id,
@@ -361,6 +369,7 @@ impl Store {
                 thread_of,
                 routine,
                 spoken,
+                by_phone,
                 // The record knows none of these; the core fills them in.
                 running: false,
                 removed: false,
@@ -1044,6 +1053,7 @@ mod tests {
                     thread_of: None,
                     routine: None,
                     spoken: false,
+                    by_phone: false,
                     scratch: false,
                 },
                 SessionSummary {
@@ -1065,6 +1075,7 @@ mod tests {
                     thread_of: None,
                     routine: None,
                     spoken: false,
+                    by_phone: false,
                     scratch: false,
                 },
             ]

@@ -664,6 +664,8 @@ function CanliEkranlar({
     }
   }, [cekirdek, duzenOkundu, acikAyar]);
 
+  /** Lets go of a chat that was deleted; the listener below is older than the panes of now. */
+  const silinince = useRef<(kimlik: string) => void>(() => {});
   useEffect(() => {
     const birak = cekirdek.olaylariDinle((olay) => {
       setCanliOlaylar((onceki) => olayEkle(onceki, olay));
@@ -679,6 +681,10 @@ function CanliEkranlar({
         !taninanlar.current.has(olay.session_id)
       ) {
         void listeyiYenile();
+      }
+      // At the user's phone, or by this window, which has let go of it already.
+      if (olay.type === "session_deleted") {
+        silinince.current(olay.session_id);
       }
       // Begun beside some work, it is a chat of the list from here on.
       if (olay.type === "opened_under") {
@@ -1736,6 +1742,7 @@ function CanliEkranlar({
     taraflar.ikisinde((onceki) => oturumuCikar(onceki, kimlik));
     await (cliOturumuMu(kimlik) ? gecmisiYenile() : listeyiYenile());
   };
+  silinince.current = (kimlik) => void listedenCikti(kimlik);
 
   const gruplar: SatirGrubu[] = oturumGruplari(
     // A run of a routine stands in that one's history once it is over.
@@ -1758,6 +1765,7 @@ function CanliEkranlar({
       altiAcilir: !cliOturumuMu(aday.session_id),
       okunmamis: aday.unread === true,
       sesli: aday.spoken === true,
+      telefondan: aday.by_phone === true,
       simge: aday.symbol ?? null,
     })),
   }));

@@ -890,6 +890,37 @@ describe("CanliUygulama", () => {
     expect(screen.queryByRole("tooltip")).toBeNull();
   });
 
+  it("marks a chat that was begun at the phone, and says so under the pointer", async () => {
+    cekirdek.oturumlar = [
+      { ...oturum("s-1", "Kırmızı araba çiz", SIMDI), by_phone: true },
+      oturum("s-2", "Testleri düzelt", SIMDI),
+    ];
+    ac();
+    const isaret = await kenar().findByRole("img", { name: "Bu sohbet telefondan açıldı" });
+    expect(isaret.closest("button")?.textContent).toContain("Kırmızı araba çiz");
+    await userEvent.hover(isaret);
+    expect(screen.getByRole("tooltip").textContent).toBe("Bu sohbet telefondan açıldı");
+  });
+
+  it("lets go of an open chat that was deleted at the phone", async () => {
+    cekirdek.oturumlar = [
+      oturum("s-1", "Kırmızı araba çiz", SIMDI),
+      oturum("s-2", "Testleri düzelt", SIMDI),
+    ];
+    ac();
+    await userEvent.click(await kenar().findByText("Kırmızı araba çiz"));
+    act(() => cekirdek.yayinla(olay("s-1", { type: "user_message", text: "Bir de tekerlek" })));
+    expect(await screen.findByText("Bir de tekerlek")).toBeTruthy();
+
+    cekirdek.oturumlar = [oturum("s-2", "Testleri düzelt", SIMDI)];
+    act(() => cekirdek.yayinla({ ...olay("s-1", { type: "session_deleted" }), seq: 0 }));
+    await waitFor(() => expect(kenar().queryByText("Kırmızı araba çiz")).toBeNull());
+    expect(kenar().getByText("Testleri düzelt")).toBeTruthy();
+    expect(screen.queryByText("Bir de tekerlek")).toBeNull();
+    // It is gone already; nothing is asked for again.
+    expect(cekirdek.gonderilen("delete_session")).toEqual([]);
+  });
+
   it("no longer lists a chat that the island took off the list", async () => {
     cekirdek.oturumlar = [oturum("s-9", "Ankara'da hava nasıl?", SIMDI)];
     ac();

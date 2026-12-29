@@ -105,5 +105,22 @@ export const de: MobilMetinleri = {
   },
   sistem: "System",
   dil: "Sprache",
-  siki: "Läuft am Computer · streng",
+  baglantiYok: "Nicht mit einem Computer verbunden",
+  baglantiYokNasil:
+    "Deine Chats liegen bei Phoenix auf deinem Computer. Verbinde dich einmal, dann siehst du sie auch hier.",
+  baglantiKur: "Verbinden",
+  koptu: "Der Computer ist nicht mehr verbunden",
+  koptuNe: "Ist er an und im selben Netzwerk? Es wird erneut versucht.",
+  ajanVeModel: "Agent und Modell",
+  modellerAliniyor: "Modelle werden geladen…",
+  modelYok: (ad: string) => `Die Modelle von ${ad} sind nicht verfügbar.`,
+  tasimaNerede: "Am Computer kannst du es unter Einstellungen › Allgemein einschalten.",
+  sohbetMenusu: "Chat-Menü",
+  sohbetiSil: "Chat löschen",
+  silinsinMi: "Diesen Chat löschen?",
+  silAciklama:
+    "Er wird endgültig vom Telefon und vom Computer gelöscht. Das lässt sich nicht rückgängig machen.",
+  sil: "Löschen",
+  silinemedi: "Der Chat wurde nicht gelöscht. Versuche es noch einmal.",
+  siki: "Streng",
 };

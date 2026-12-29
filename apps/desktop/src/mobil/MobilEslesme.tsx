@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Simge } from "../ortak/Simge";
 import { ikiyeBol } from "../telefon/kalanSure";
 import { HANE, KodKutulari } from "./KodKutulari";
@@ -17,10 +17,11 @@ interface MobilEslesmeProps {
   kabuk: MobilKabuk;
   /** The user has seen that it is connected. */
   onBitti: () => void;
+  onGeri: () => void;
 }
 
 /** From the code on the computer's screen to a line to it (v4e.py `eslesme`). */
-export function MobilEslesme({ kabuk, onBitti }: MobilEslesmeProps) {
+export function MobilEslesme({ kabuk, onBitti, onGeri }: MobilEslesmeProps) {
   const m = useMobilMetinleri();
   const [adim, setAdim] = useState<Adim>({ ad: "okut" });
   const [hata, setHata] = useState<string | null>(null);
@@ -36,6 +37,20 @@ export function MobilEslesme({ kabuk, onBitti }: MobilEslesmeProps) {
       }
     },
     [kabuk, m],
+  );
+
+  // Whoever goes back while the codes are compared has not said that they are the same.
+  const soruluyor = useRef(false);
+  soruluyor.current = adim.ad === "dogrula" && !adim.bekliyor;
+  useEffect(
+    () => () => {
+      if (soruluyor.current) {
+        kabuk.eslesmeyiBitir(false).catch((sorun: unknown) => {
+          console.warn("phoenix: the pairing was not taken back", sorun);
+        });
+      }
+    },
+    [kabuk],
   );
 
   const bitir = async (ayni: boolean) => {
@@ -115,10 +130,10 @@ export function MobilEslesme({ kabuk, onBitti }: MobilEslesmeProps) {
   return (
     <>
       <header className="mbl-ust">
-        <div className="pcol">
-          <h1>{m.baglan}</h1>
-          <span>{m.bagliDegil}</span>
-        </div>
+        <button type="button" className="ibtn mbl-geri" aria-label={m.geri} onClick={onGeri}>
+          <Simge ad="chevr" boyut={22} />
+        </button>
+        <h1 className="mbl-kisa">{m.baglan}</h1>
       </header>
       <main className="mbl-kaydir mbl-ortala">
         {hata && (
