@@ -2017,7 +2017,13 @@ function CanliEkranlar({
   // Behind a dialog or another screen the panes stay as they are.
   const devirPenceresiYok = devreden === null && tasinan === null;
   const bolmelerOnde =
-    !acikAyar && !odaAcik && !vaultAcik && devirPenceresiYok && !iceAktarmaAcik && !aramaAcik;
+    !acikAyar &&
+    !odaAcik &&
+    !vaultAcik &&
+    devirPenceresiYok &&
+    !iceAktarmaAcik &&
+    !aramaAcik &&
+    rehberBolumu === null;
 
   const hazirAjanlar = (hesapliAjanlar ?? []).filter(kullanilabilir).map(({ agent }) => agent);
   // The core refuses an agent it cannot keep in the folder of a session without a project.
