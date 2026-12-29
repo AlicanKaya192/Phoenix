@@ -1,0 +1,38 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "active": true,
+    "publisher": "Phoenix",
+    "category": "DeveloperTool",
+    "shortDescription": "AI agents side by side on your computer",
+    "externalBin": [
+      "binaries/phoenixd",
+      "binaries/phoenix-broker",
+      "binaries/phoenix-ear",
+      "binaries/phoenix-voice"
+    ],
+    "resources": {
+      "../../../THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md"
+    },
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper" },
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "languages": [
+          "English",
+          "Turkish",
+          "German",
+          "French",
+          "Indonesian",
+          "Japanese",
+          "Korean",
+          "PortugueseBR",
+          "Russian",
+          "SimpChinese"
+        ]
+      }
+    }
+  }
+}
