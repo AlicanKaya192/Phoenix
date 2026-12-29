@@ -13,6 +13,7 @@ import { KullanimSayfasi } from "./KullanimSayfasi";
 import type { Hat, MobilKabuk } from "./kabuk";
 import { MobilAyarlar } from "./MobilAyarlar";
 import { MobilEslesme } from "./MobilEslesme";
+import { GuncellemeHaberi } from "./MobilGuncelleme";
 import { MobilSohbet } from "./MobilSohbet";
 import { useMobilMetinleri } from "./metinler";
 import type { MobilMetinleri } from "./metinler/tr";
@@ -54,7 +55,7 @@ const HAT_METNI: Record<Hat, DuzMetin> = {
 };
 
 /** Phoenix on the phone: the computer's chats, what waits for a yes, and what was used. */
-export function MobilUygulama({ kabuk }: { kabuk: MobilKabuk }) {
+export function MobilUygulama({ kabuk, surum }: { kabuk: MobilKabuk; surum?: string }) {
   const m = useMobilMetinleri();
   const { menu: menuAdi } = useUygulamaMetinleri();
   const agIzinli = useYerelAg();
@@ -244,6 +245,7 @@ export function MobilUygulama({ kabuk }: { kabuk: MobilKabuk }) {
         </div>
         <div className="mbl-yuzey">
           <main className="mbl-kaydir">
+            {sekme === "sohbetler" && <GuncellemeHaberi />}
             {!eslesik && sekme !== "ayarlar" && (
               <BagliDegil cikarildi={hat === "sent_away"} onBaglan={baglan} />
             )}
@@ -268,6 +270,7 @@ export function MobilUygulama({ kabuk }: { kabuk: MobilKabuk }) {
                 bilgisayar={bilgisayar}
                 eslesik={eslesik}
                 onBaglan={baglan}
+                surum={surum}
                 tema={tema}
                 onTema={(yeni) => {
                   saveThemeChoice(yeni);

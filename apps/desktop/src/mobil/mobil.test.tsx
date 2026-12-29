@@ -8,7 +8,8 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { GuncellemeSaglayici } from "../guncelleme/GuncellemeSaglayici";
 import type { AgentModel } from "../protokol/uretilen/AgentModel";
 import type { AgentQuota } from "../protokol/uretilen/AgentQuota";
 import type { Event } from "../protokol/uretilen/Event";
@@ -20,6 +21,7 @@ import type { PhoneRights } from "../protokol/uretilen/PhoneRights";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
 import type { TurnSpend } from "../protokol/uretilen/TurnSpend";
 import { ceviriler as uygulamaCevirileri } from "../uygulama/metinler";
+import { telefonGuncellemesi } from "./guncelleme";
 import type { Haber, Hat, MobilKabuk, Sorun } from "./kabuk";
 import { kayitlariBirlestir, projelereAyir, sonSira } from "./kayitlar";
 import {
@@ -332,6 +334,147 @@ describe("the phone's settings", () => {
         name: /Türkçe|English|Deutsch/,
       }),
     ).toHaveLength(3);
+  });
+});
+
+describe("the help", () => {
+  it("answers in place and leads to Phoenix's own pages only", async () => {
+    const open = vi.fn();
+    window.PhoenixDevice = { name: () => "", open };
+    ac();
+    await userEvent.click(await screen.findByRole("button", { name: m.ayarlar }));
+    await userEvent.click(screen.getByRole("button", { name: m.yardim }));
+    const sayfa = within(screen.getByRole("dialog"));
+    expect(sayfa.getAllByRole("group")).toHaveLength(m.sorular.length);
+    await userEvent.click(sayfa.getByRole("button", { name: m.github }));
+    await userEvent.click(sayfa.getByRole("button", { name: m.sorunBildir }));
+    expect(open.mock.calls.flat()).toEqual([
+      "https://github.com/AlicanKaya192/Phoenix",
+      "https://github.com/AlicanKaya192/Phoenix/issues",
+    ]);
+    delete window.PhoenixDevice;
+  });
+
+  it("answers the same questions in every language", () => {
+    for (const metin of Object.values(ceviriler)) {
+      expect(metin.sorular).toHaveLength(m.sorular.length);
+    }
+  });
+});
+
+describe("writing by voice", () => {
+  const de = (kind: string, text = "") =>
+    act(() => {
+      window.dispatchEvent(new CustomEvent("phoenix-dictation", { detail: { kind, text } }));
+    });
+  const kutu = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: m.yaz });
+  const sohbette = async () => {
+    kabuk.yetki = HEPSI;
+    kabuk.sohbetler = [sohbet("a")];
+    ac();
+    await userEvent.click(await screen.findByRole("button", { name: /^Sohbet a/ }));
+  };
+  afterEach(() => {
+    delete window.PhoenixDictation;
+  });
+
+  it("puts what was said behind what is written, and sends nothing by itself", async () => {
+    const telefon = { isThere: () => true, start: vi.fn(), stop: vi.fn() };
+    window.PhoenixDictation = telefon;
+    await sohbette();
+    await userEvent.type(kutu(), "Merhaba");
+    await userEvent.click(screen.getByRole("button", { name: m.sesle }));
+    expect(telefon.start).toHaveBeenCalledExactlyOnceWith("tr");
+    de("listening");
+    de("part", "testleri");
+    expect(screen.getByText("testleri")).toBeTruthy();
+    expect(kutu().value).toBe("Merhaba");
+    await userEvent.click(screen.getByRole("button", { name: m.dinlemeyiBitir }));
+    expect(telefon.stop).toHaveBeenCalledOnce();
+    de("text", "testleri çalıştır");
+    expect(kutu().value).toBe("Merhaba testleri çalıştır");
+    expect(kabuk.cagrilar.some(({ do: ne }) => ne === "write")).toBe(false);
+  });
+
+  it("says why it hears nothing", async () => {
+    window.PhoenixDictation = { isThere: () => true, start: () => {}, stop: () => {} };
+    await sohbette();
+    await userEvent.click(screen.getByRole("button", { name: m.sesle }));
+    de("trouble", "not_allowed");
+    expect(screen.getByText(m.mikrofonKapali)).toBeTruthy();
+  });
+
+  it("is not offered where the phone cannot do it", async () => {
+    window.PhoenixDictation = { isThere: () => false, start: () => {}, stop: () => {} };
+    await sohbette();
+    expect(screen.queryByRole("button", { name: m.sesle })).toBeNull();
+  });
+});
+
+describe("the phone's own updates", () => {
+  const haber = (detail: object) =>
+    act(async () => {
+      window.dispatchEvent(new CustomEvent("phoenix-updates", { detail }));
+    });
+  const telefon = {
+    version: () => "0.1.0",
+    look: vi.fn(),
+    fetch: vi.fn(),
+    stop: vi.fn(),
+    install: vi.fn(),
+  };
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.PhoenixUpdates = telefon;
+  });
+  afterEach(() => {
+    delete window.PhoenixUpdates;
+  });
+
+  it("find, fetch and hand over what the user asked for", async () => {
+    const { kabuk } = telefonGuncellemesi() ?? {};
+    const bakis = kabuk?.bak();
+    await haber({ kind: "found", version: "0.2.0", notes: "" });
+    expect(await bakis).toEqual({ version: "0.2.0", notes: null });
+
+    const gelen = vi.fn();
+    const inis = kabuk?.indir(gelen);
+    await haber({ kind: "come", bytes: 5, of: 10 });
+    await haber({ kind: "fetched" });
+    await inis;
+    expect(gelen).toHaveBeenCalledExactlyOnceWith({ bytes: 5, of: 10 });
+
+    const kurulum = kabuk?.kur().catch((neden: unknown) => neden);
+    window.dispatchEvent(new Event("phoenix-network"));
+    // Back in the app: the user has said no to Android.
+    expect(await kurulum).toBe("stopped");
+  });
+
+  it("tell why not", async () => {
+    const { kabuk } = telefonGuncellemesi() ?? {};
+    const inis = kabuk?.indir(() => {}).catch((neden: unknown) => neden);
+    await haber({ kind: "trouble", why: "not_ours" });
+    expect(await inis).toBe("not_ours");
+  });
+
+  it("stand in the settings with the version that runs", async () => {
+    const g = telefonGuncellemesi();
+    if (!g) {
+      throw new Error("the phone can be updated");
+    }
+    render(
+      <GuncellemeSaglayici {...g}>
+        <MobilUygulama kabuk={new SahteKabuk()} surum={g.surum} />
+      </GuncellemeSaglayici>,
+    );
+    await userEvent.click(await screen.findByRole("button", { name: m.ayarlar }));
+    expect(screen.getByText("Sürüm 0.1.0")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Güncellemeleri denetle" }));
+    await haber({ kind: "found", version: "0.2.0", notes: "" });
+    expect(screen.getByText("Phoenix 0.2.0 hazır")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Güncelle" }));
+    expect(telefon.fetch).toHaveBeenCalledOnce();
+    expect(telefon.install).not.toHaveBeenCalled();
   });
 });
 

@@ -13,7 +13,7 @@ export interface GelenPaket {
 
 /** What a rejected call of the shell's says. */
 export type GuncellemeSorunu =
-  "unreachable" | "not_ours" | "stopped" | "core_busy" | "not_installed";
+  "unreachable" | "not_ours" | "stopped" | "core_busy" | "not_installed" | "no_permission";
 
 /** What updating Phoenix needs from the shell. Every call rejects with a `GuncellemeSorunu`. */
 export interface GuncellemeKabugu {

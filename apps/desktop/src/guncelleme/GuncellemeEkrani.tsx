@@ -22,8 +22,14 @@ export function ekranOnde({ hal }: Guncelleme): boolean {
   );
 }
 
+interface GuncellemeEkraniProps {
+  calisan: number;
+  /** What happens while it is installed, where that is not the computer's way. */
+  kurulurkenNot?: string | undefined;
+}
+
 /** What an update has to show over any screen: the download, the question and the installation. */
-export function GuncellemeEkrani({ calisan }: { calisan: number }) {
+export function GuncellemeEkrani({ calisan, kurulurkenNot }: GuncellemeEkraniProps) {
   const g = useContext(GuncellemeBaglami);
   if (!g?.surum) {
     return null;
@@ -40,7 +46,7 @@ export function GuncellemeEkrani({ calisan }: { calisan: number }) {
     );
   }
   if (hal.tur === "kuruluyor") {
-    return <Kuruluyor surum={surum} />;
+    return <Kuruluyor surum={surum} not={kurulurkenNot} />;
   }
   if (hal.tur === "iniyor" && !hal.arkada) {
     return (
@@ -112,7 +118,7 @@ export function Iniyor({ surum, paket, gecenMs, onVazgec, onArkada }: IniyorProp
 }
 
 /** The last the user sees of the version that runs; there is nothing to press. */
-export function Kuruluyor({ surum }: { surum: BulunanSurum }) {
+export function Kuruluyor({ surum, not }: { surum: BulunanSurum; not?: string | undefined }) {
   const m = useGuncellemeMetinleri();
   return (
     <div className="gnc-ekran" role="status" data-hal="kuruluyor">
@@ -120,7 +126,7 @@ export function Kuruluyor({ surum }: { surum: BulunanSurum }) {
         <Logo size={84} />
       </div>
       <h1>{m.kuruluyor(surum.version)}</h1>
-      <p>{m.kuruluyorAlt}</p>
+      <p>{not ?? m.kuruluyorAlt}</p>
     </div>
   );
 }

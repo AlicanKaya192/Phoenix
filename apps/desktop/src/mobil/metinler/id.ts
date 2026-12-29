@@ -128,4 +128,51 @@ export const id: MobilMetinleri = {
   yenile: "Segarkan",
   sikiNe:
     "Pekerjaan yang dimulai dari ponsel berjalan dalam mode ketat: agen bertanya sebelum setiap perintah.",
+  sesle: "Tulis dengan suara",
+  dinliyor: "Mendengarkan…",
+  dinlemeyiBitir: "Berhenti mendengarkan",
+  mikrofonKapali: "Mikrofon tidak diizinkan. Izinkan untuk Phoenix di pengaturan ponsel.",
+  duyulmadi: "Ucapan Anda tidak bisa diubah menjadi teks. Coba lagi.",
+  surum: "Versi",
+  yardim: "Bantuan",
+  github: "Phoenix di GitHub",
+  sorunBildir: "Laporkan masalah",
+  telefonSorar: "Ponsel meminta persetujuan Anda sebelum memasang.",
+  sorular: [
+    {
+      soru: "Bagaimana cara terhubung ke komputer?",
+      cevap:
+        "Di komputer, buka Pengaturan › Ponsel dan pemasangan, lalu tampilkan kodenya. Pindai kode QR dengan ponsel atau ketik 8 angka di sampingnya. Jika kedua layar menampilkan kode yang sama, konfirmasikan.",
+    },
+    {
+      soru: "Ponsel tidak menemukan komputer. Apa yang harus dilakukan?",
+      cevap:
+        "Pastikan keduanya di jaringan Wi-Fi yang sama dan Phoenix terbuka di komputer. Jika firewall Windows bertanya, izinkan Phoenix. Izin jaringan lokal harus aktif di pengaturan ponsel.",
+    },
+    {
+      soru: "Apakah bisa dipakai di luar rumah?",
+      cevap:
+        "Tidak. Ponsel terhubung langsung ke komputer di jaringan yang sama, tanpa server di antaranya. Ponsel terhubung lagi sendiri saat Anda kembali.",
+    },
+    {
+      soru: "Mengapa saya tidak bisa menulis atau menyetujui?",
+      cevap:
+        "Ponsel yang baru dipasangkan hanya bisa membaca. Di komputer, pada Pengaturan › Ponsel dan pemasangan, buka hak di samping ponsel Anda lalu aktifkan menulis dan menyetujui.",
+    },
+    {
+      soru: "Di mana saya menghubungkan akun Claude, ChatGPT, atau Gemini?",
+      cevap:
+        "Di komputer. Phoenix tidak menjual akun dan tidak memungut biaya; agen bekerja dengan akun Anda sendiri di komputer. Tidak ada data akun yang masuk ke ponsel.",
+    },
+    {
+      soru: "Apakah pekerjaan berhenti jika ponsel dimatikan?",
+      cevap:
+        "Tidak. Pekerjaan dilakukan di komputer. Ponsel hanya menampilkannya dan meneruskan ucapan Anda.",
+    },
+    {
+      soru: "Ke mana suara saya saat menulis dengan suara?",
+      cevap:
+        "Pengenalan suara bawaan ponsel mengubahnya menjadi teks. Jika bahasa Anda terpasang di ponsel, suara tetap di sana; jika tidak, suara dikirim ke layanan suara ponsel (biasanya Google). Phoenix tidak menyimpan suara Anda.",
+    },
+  ],
 };

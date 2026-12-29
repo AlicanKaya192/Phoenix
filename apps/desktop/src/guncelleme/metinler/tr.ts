@@ -34,6 +34,8 @@ export const tr = {
     stopped: "İndirme durdu.",
     core_busy: "Ajanlar zamanında durmadı. Kurulum başlamadı.",
     not_installed: "Kurulum başlatılamadı.",
+    no_permission:
+      "Telefon, Phoenix'in uygulama kurmasına izin vermiyor. Açılan sayfada izin ver, sonra yeniden dene.",
   },
 };
 

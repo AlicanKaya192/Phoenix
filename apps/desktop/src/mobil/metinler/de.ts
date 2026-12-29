@@ -129,4 +129,52 @@ export const de: MobilMetinleri = {
   sinirlar: "Kontolimits",
   yenile: "Aktualisieren",
   sikiNe: "Am Handy begonnene Arbeit läuft im strengen Modus: Der Agent fragt vor jedem Befehl.",
+  sesle: "Per Sprache schreiben",
+  dinliyor: "Ich höre zu …",
+  dinlemeyiBitir: "Zuhören beenden",
+  mikrofonKapali:
+    "Das Mikrofon ist nicht erlaubt. Erlaube es für Phoenix in den Einstellungen des Telefons.",
+  duyulmadi: "Das Gesagte konnte nicht in Text umgewandelt werden. Versuche es noch einmal.",
+  surum: "Version",
+  yardim: "Hilfe",
+  github: "Phoenix auf GitHub",
+  sorunBildir: "Problem melden",
+  telefonSorar: "Das Telefon fragt dich, bevor es installiert.",
+  sorular: [
+    {
+      soru: "Wie verbinde ich mich mit dem Computer?",
+      cevap:
+        "Öffne am Computer Einstellungen › Telefon und Kopplung und zeige den Code an. Scanne den QR-Code mit dem Telefon oder tippe die 8 Ziffern daneben ein. Zeigen beide Bildschirme denselben Code, bestätige ihn.",
+    },
+    {
+      soru: "Das Telefon findet den Computer nicht. Was kann ich tun?",
+      cevap:
+        "Prüfe, ob beide im selben WLAN sind und Phoenix am Computer offen ist. Fragt die Windows-Firewall, erlaube Phoenix. In den Einstellungen des Telefons muss der Zugriff auf das lokale Netzwerk erlaubt sein.",
+    },
+    {
+      soru: "Geht das auch unterwegs?",
+      cevap:
+        "Nein. Das Telefon verbindet sich im selben Netzwerk direkt mit dem Computer, ohne Server dazwischen. Zu Hause verbindet es sich von selbst wieder.",
+    },
+    {
+      soru: "Warum kann ich nichts schreiben oder freigeben?",
+      cevap:
+        "Ein neu gekoppeltes Telefon darf nur lesen. Öffne am Computer unter Einstellungen › Telefon und Kopplung die Rechte neben deinem Telefon und schalte Schreiben und Freigeben ein.",
+    },
+    {
+      soru: "Wo verbinde ich mein Konto bei Claude, ChatGPT oder Gemini?",
+      cevap:
+        "Am Computer. Phoenix verkauft keine Konten und kostet nichts; die Agenten arbeiten dort mit deinem eigenen Konto. Kontodaten kommen nicht auf das Telefon.",
+    },
+    {
+      soru: "Hört die Arbeit auf, wenn ich das Telefon ausschalte?",
+      cevap:
+        "Nein. Gearbeitet wird am Computer. Das Telefon zeigt es nur und gibt weiter, was du sagst.",
+    },
+    {
+      soru: "Wohin geht meine Stimme, wenn ich per Sprache schreibe?",
+      cevap:
+        "Die Spracherkennung des Telefons macht Text daraus. Ist deine Sprache auf dem Telefon installiert, bleibt der Ton dort; sonst geht er an den Sprachdienst des Telefons (meist Google). Phoenix speichert deine Stimme nicht.",
+    },
+  ],
 };

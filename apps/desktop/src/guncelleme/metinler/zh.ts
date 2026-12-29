@@ -35,5 +35,6 @@ export const zh: GuncellemeMetinleri = {
     stopped: "下载已停止。",
     core_busy: "智能体没有及时停止，安装未开始。",
     not_installed: "无法开始安装。",
+    no_permission: "手机不允许 Phoenix 安装应用。请在打开的页面中允许，然后重试。",
   },
 };

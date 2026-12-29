@@ -125,6 +125,52 @@ export const tr = {
   sinirlar: "Hesap sınırları",
   yenile: "Yenile",
   sikiNe: "Telefondan başlayan işler sıkı kipte çalışır; ajan her komutu sorar.",
+  sesle: "Sesle yaz",
+  dinliyor: "Dinliyorum…",
+  dinlemeyiBitir: "Dinlemeyi bitir",
+  mikrofonKapali: "Mikrofon izni kapalı. Telefonun ayarlarından Phoenix'e izin ver.",
+  duyulmadi: "Söylediğin yazıya çevrilemedi. Yeniden dene.",
+  surum: "Sürüm",
+  yardim: "Yardım",
+  github: "Phoenix'in GitHub sayfası",
+  sorunBildir: "Sorun bildir",
+  telefonSorar: "Telefon kurmadan önce senden onay ister.",
+  sorular: [
+    {
+      soru: "Bilgisayara nasıl bağlanırım?",
+      cevap:
+        'Bilgisayarda Ayarlar › Telefon ve eşleşme sayfasını aç, "Kodu göster"e bas. Telefonda karekodu okut ya da yanındaki 8 haneli sayıyı yaz. İki ekranda aynı kod görünürse onayla.',
+    },
+    {
+      soru: "Telefon bilgisayarı bulamıyor. Ne yapmalıyım?",
+      cevap:
+        "İkisinin aynı Wi-Fi ağında ve bilgisayardaki Phoenix'in açık olduğuna bak. Windows güvenlik duvarı sorarsa Phoenix'e izin ver. Telefonun ayarlarında yerel ağ izni açık olmalı.",
+    },
+    {
+      soru: "Evin dışındayken çalışır mı?",
+      cevap:
+        "Hayır. Telefon bilgisayara aynı ağda doğrudan bağlanır, arada bir sunucu yoktur. Eve dönünce kendiliğinden yeniden bağlanır.",
+    },
+    {
+      soru: "Neden mesaj yazamıyorum ya da onay veremiyorum?",
+      cevap:
+        'Yeni bağlanan telefon yalnızca okur. Bilgisayarda Ayarlar › Telefon ve eşleşme sayfasında telefonunun yanındaki "Yetkileri ayarla"dan yazmayı ve onay vermeyi açabilirsin.',
+    },
+    {
+      soru: "Claude, ChatGPT ya da Gemini hesabımı nereye bağlarım?",
+      cevap:
+        "Bilgisayara. Phoenix hesap satmaz ve ücret almaz; ajanlar bilgisayarındaki kendi hesabınla çalışır. Telefona hiçbir hesap bilgisi gelmez.",
+    },
+    {
+      soru: "Telefonu kapatırsam iş durur mu?",
+      cevap: "Hayır. İş bilgisayarda yapılır. Telefon yalnızca gösterir ve söylediğini iletir.",
+    },
+    {
+      soru: "Sesle yazınca sesim nereye gider?",
+      cevap:
+        "Söylediğini telefonun kendi ses tanıması yazıya çevirir. Telefonda dilin yüklüyse ses telefondan çıkmaz, değilse telefonunun ses hizmetine (çoğu telefonda Google) gider. Phoenix sesini saklamaz.",
+    },
+  ],
 };
 
 export type MobilMetinleri = typeof tr;

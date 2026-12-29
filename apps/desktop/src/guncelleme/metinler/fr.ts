@@ -37,5 +37,7 @@ export const fr: GuncellemeMetinleri = {
     stopped: "Le téléchargement s’est arrêté.",
     core_busy: "Les agents ne se sont pas arrêtés à temps. L’installation n’a pas commencé.",
     not_installed: "L’installation n’a pas pu démarrer.",
+    no_permission:
+      "Le téléphone n’autorise pas Phoenix à installer des applications. Autorisez-le sur la page ouverte, puis réessayez.",
   },
 };

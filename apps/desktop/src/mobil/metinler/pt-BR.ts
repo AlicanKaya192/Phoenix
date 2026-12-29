@@ -128,4 +128,52 @@ export const ptBR: MobilMetinleri = {
   yenile: "Atualizar",
   sikiNe:
     "O trabalho iniciado no celular roda no modo rígido: o agente pergunta antes de cada comando.",
+  sesle: "Escrever por voz",
+  dinliyor: "Ouvindo…",
+  dinlemeyiBitir: "Parar de ouvir",
+  mikrofonKapali:
+    "O microfone não está permitido. Permita para o Phoenix nas configurações do celular.",
+  duyulmadi: "Não foi possível transformar sua fala em texto. Tente de novo.",
+  surum: "Versão",
+  yardim: "Ajuda",
+  github: "Phoenix no GitHub",
+  sorunBildir: "Relatar um problema",
+  telefonSorar: "O celular pede sua confirmação antes de instalar.",
+  sorular: [
+    {
+      soru: "Como me conecto ao computador?",
+      cevap:
+        "No computador, abra Configurações › Celular e pareamento e mostre o código. Leia o código QR com o celular ou digite os 8 números ao lado. Se as duas telas mostrarem o mesmo código, confirme.",
+    },
+    {
+      soru: "O celular não encontra o computador. O que faço?",
+      cevap:
+        "Veja se os dois estão na mesma rede Wi-Fi e se o Phoenix está aberto no computador. Se o firewall do Windows perguntar, permita o Phoenix. A permissão de rede local precisa estar ligada nas configurações do celular.",
+    },
+    {
+      soru: "Funciona fora de casa?",
+      cevap:
+        "Não. O celular se conecta direto ao computador na mesma rede, sem servidor no meio. Ele se reconecta sozinho quando você volta.",
+    },
+    {
+      soru: "Por que não consigo escrever nem aprovar?",
+      cevap:
+        "Um celular recém-pareado só pode ler. No computador, em Configurações › Celular e pareamento, abra as permissões ao lado do seu celular e ligue a escrita e a aprovação.",
+    },
+    {
+      soru: "Onde conecto minha conta do Claude, ChatGPT ou Gemini?",
+      cevap:
+        "No computador. O Phoenix não vende contas e não cobra nada; os agentes trabalham com a sua própria conta no computador. Nenhum dado de conta chega ao celular.",
+    },
+    {
+      soru: "O trabalho para se eu desligar o celular?",
+      cevap:
+        "Não. O trabalho é feito no computador. O celular só mostra e passa adiante o que você diz.",
+    },
+    {
+      soru: "Para onde vai minha voz quando escrevo por voz?",
+      cevap:
+        "O reconhecimento de fala do próprio celular a transforma em texto. Se o seu idioma estiver instalado no celular, o som fica nele; se não, vai para o serviço de voz do celular (na maioria, o Google). O Phoenix não guarda sua voz.",
+    },
+  ],
 };

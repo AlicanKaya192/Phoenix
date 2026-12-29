@@ -42,7 +42,11 @@ interface EkranKilidi {
 declare global {
   interface Window {
     PhoenixLock?: EkranKilidi;
-    PhoenixDevice?: { name: () => string };
+    PhoenixDevice?: {
+      name: () => string;
+      /** Only pages of Phoenix's own. */
+      open: (address: string) => void;
+    };
   }
 }
 

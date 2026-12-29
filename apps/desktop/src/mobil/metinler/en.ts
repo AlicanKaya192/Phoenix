@@ -128,4 +128,51 @@ export const en: MobilMetinleri = {
   sinirlar: "Account limits",
   yenile: "Refresh",
   sikiNe: "Work begun at the phone runs in strict mode: the agent asks before every command.",
+  sesle: "Write by voice",
+  dinliyor: "Listening…",
+  dinlemeyiBitir: "Stop listening",
+  mikrofonKapali: "The microphone is not allowed. Allow it for Phoenix in the phone’s settings.",
+  duyulmadi: "What you said could not be turned into text. Try again.",
+  surum: "Version",
+  yardim: "Help",
+  github: "Phoenix on GitHub",
+  sorunBildir: "Report a problem",
+  telefonSorar: "The phone asks you before it installs.",
+  sorular: [
+    {
+      soru: "How do I connect to the computer?",
+      cevap:
+        "On the computer, open Settings › Phone and pairing and press “Show the code”. Scan the QR code with the phone, or type the 8 digits beside it. If both screens show the same code, confirm it.",
+    },
+    {
+      soru: "The phone cannot find the computer. What can I do?",
+      cevap:
+        "Check that both are on the same Wi-Fi network and that Phoenix is open on the computer. If the Windows firewall asks, allow Phoenix. The local network permission has to be on in the phone’s settings.",
+    },
+    {
+      soru: "Does it work away from home?",
+      cevap:
+        "No. The phone connects to the computer directly in the same network, with no server in between. It connects again by itself when you are back.",
+    },
+    {
+      soru: "Why can’t I write or approve anything?",
+      cevap:
+        "A newly paired phone can only read. On the computer, in Settings › Phone and pairing, open the rights beside your phone and turn on writing and approving.",
+    },
+    {
+      soru: "Where do I connect my Claude, ChatGPT or Gemini account?",
+      cevap:
+        "On the computer. Phoenix sells no accounts and charges nothing; the agents work with your own account on your computer. No account data comes to the phone.",
+    },
+    {
+      soru: "Does the work stop when I turn the phone off?",
+      cevap:
+        "No. The work is done on the computer. The phone only shows it and passes on what you say.",
+    },
+    {
+      soru: "Where does my voice go when I write by voice?",
+      cevap:
+        "The phone’s own speech recognition turns it into text. If your language is installed on the phone, the sound stays on it; otherwise it goes to the phone’s speech service (Google on most phones). Phoenix does not keep your voice.",
+    },
+  ],
 };

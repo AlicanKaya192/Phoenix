@@ -35,5 +35,7 @@ export const ko: GuncellemeMetinleri = {
     stopped: "다운로드가 멈췄습니다.",
     core_busy: "에이전트가 제때 멈추지 않았습니다. 설치를 시작하지 않았습니다.",
     not_installed: "설치를 시작하지 못했습니다.",
+    no_permission:
+      "휴대폰이 Phoenix의 앱 설치를 허용하지 않습니다. 열린 페이지에서 허용한 뒤 다시 시도하세요.",
   },
 };

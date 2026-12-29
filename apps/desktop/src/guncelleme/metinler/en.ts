@@ -35,5 +35,7 @@ export const en: GuncellemeMetinleri = {
     stopped: "The download stopped.",
     core_busy: "The agents did not stop in time. The installation did not start.",
     not_installed: "The installation could not be started.",
+    no_permission:
+      "The phone does not let Phoenix install apps. Allow it on the page that opened, then try again.",
   },
 };

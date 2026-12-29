@@ -221,6 +221,21 @@
   background: var(--surface);
 }
 
+/* What is being said stands over the line, which keeps what was written before. */
+.mbl-yazma:has(> .mbl-dikte) {
+  flex-wrap: wrap;
+}
+
+.mbl-dikte {
+  flex: 1 0 100%;
+  max-height: 22vh;
+  padding: 8px 12px 2px;
+  overflow: hidden auto;
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--muted);
+}
+
 .mbl-yazma textarea {
   flex: 1;
   min-width: 0;
@@ -597,6 +612,31 @@
 
 .mbl-gonder:disabled {
   opacity: 0.45;
+}
+
+.mbl-mikrofon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--muted);
+}
+
+.mbl-mikrofon[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+[data-hareket="tam"] .mbl-mikrofon[aria-pressed="true"] {
+  animation: mbl-dinliyor 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes mbl-dinliyor {
+  to {
+    box-shadow: 0 0 0 5px var(--accent-soft);
+  }
 }
 
 .mbl-gonder.mbl-dur {
@@ -1492,4 +1532,67 @@ input.mbl-kutu {
   to {
     transform: rotate(360deg);
   }
+}
+
+/* The questions of the help; one opens under its own line. */
+.mbl-sorular {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 8px;
+}
+
+.mbl-soru {
+  border-bottom: 1px solid var(--line);
+}
+
+.mbl-soru-bas {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 52px;
+  padding: 10px 12px;
+  font-size: 15.5px;
+  line-height: 21px;
+  font-weight: 600;
+  list-style: none;
+}
+
+.mbl-soru-bas::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 6px 4px auto;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.mbl-soru[open] .mbl-soru-bas::after {
+  margin-bottom: -4px;
+  transform: rotate(225deg);
+}
+
+.mbl-soru-cevap {
+  padding: 0 12px 16px;
+  font-size: 14.5px;
+  line-height: 21px;
+  color: var(--muted);
+}
+
+.mbl-yeni-surum {
+  display: flex;
+  flex: none;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 10px 10px 16px;
+  border-radius: 18px;
+  background: var(--accent-soft);
+  font-size: 14px;
+  line-height: 19px;
+}
+
+.mbl-yeni-surum .mbl-dugme {
+  width: auto;
+  min-height: 44px;
 }

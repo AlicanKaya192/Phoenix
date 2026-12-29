@@ -5,14 +5,18 @@ import { Simge } from "../ortak/Simge";
 import { THEMES, type ThemeChoice } from "../tema/tema";
 import { SecimSayfasi } from "./AltSayfa";
 import type { MobilKabuk } from "./kabuk";
+import { SurumSatiri } from "./MobilGuncelleme";
 import { useMobilMetinleri } from "./metinler";
 import type { Bilgisayar } from "./useBilgisayar";
+import { Yardim } from "./Yardim";
 
 interface MobilAyarlarProps {
   kabuk: MobilKabuk;
   bilgisayar: Bilgisayar;
   eslesik: boolean;
   onBaglan: () => void;
+  /** Of the app; absent where it cannot be updated from here. */
+  surum: string | undefined;
   tema: ThemeChoice;
   onTema: (tema: ThemeChoice) => void;
 }
@@ -27,13 +31,14 @@ export function MobilAyarlar({
   bilgisayar,
   eslesik,
   onBaglan,
+  surum,
   tema,
   onTema,
 }: MobilAyarlarProps) {
   const m = useMobilMetinleri();
   const [dil, dilDegistir] = useDilSecimi();
   const [soruyor, setSoruyor] = useState(false);
-  const [secilen, setSecilen] = useState<"tema" | "dil" | null>(null);
+  const [secilen, setSecilen] = useState<"tema" | "dil" | "yardim" | null>(null);
   const unut = async () => {
     await kabuk.unut();
     await bilgisayar.yenile();
@@ -78,7 +83,14 @@ export function MobilAyarlar({
           onAc={() => setSecilen("tema")}
         />
         <SecimSatiri ad={m.dil} deger={dilinAdi(dil)} onAc={() => setSecilen("dil")} />
+        <SecimSatiri ad={m.yardim} deger="" onAc={() => setSecilen("yardim")} />
       </section>
+      {surum && (
+        <section className="mbl-grup">
+          <SurumSatiri surum={surum} />
+        </section>
+      )}
+      {secilen === "yardim" && <Yardim onKapat={() => setSecilen(null)} />}
       {secilen === "tema" && (
         <SecimSayfasi<ThemeChoice>
           baslik={m.tema}

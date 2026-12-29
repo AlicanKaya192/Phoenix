@@ -35,5 +35,7 @@ export const id: GuncellemeMetinleri = {
     stopped: "Unduhan berhenti.",
     core_busy: "Agen tidak berhenti tepat waktu. Pemasangan tidak dimulai.",
     not_installed: "Pemasangan gagal dimulai.",
+    no_permission:
+      "Ponsel tidak mengizinkan Phoenix memasang aplikasi. Izinkan di halaman yang terbuka, lalu coba lagi.",
   },
 };

@@ -51,6 +51,7 @@ const SORUNLAR: readonly GuncellemeSorunu[] = [
   "stopped",
   "core_busy",
   "not_installed",
+  "no_permission",
 ];
 
 function sorunu(hata: unknown): GuncellemeSorunu {
@@ -139,6 +140,12 @@ export function useGuncelleme(
     };
   }, [kendiligindenBakar, bak]);
 
+  /** What the user stopped is offered again as it was. */
+  const olmadi = useCallback((hata: unknown) => {
+    const neden = sorunu(hata);
+    setHal(neden === "stopped" ? { tur: "hazir" } : { tur: "olmadi", neden });
+  }, []);
+
   const kur = useCallback(async () => {
     setHal({ tur: "kuruluyor" });
     kaydet({ kurulan: guncel.current.surum });
@@ -146,9 +153,9 @@ export function useGuncelleme(
       await kabuk.kur();
     } catch (hata) {
       kaydet({ kurulan: null });
-      setHal({ tur: "olmadi", neden: sorunu(hata) });
+      olmadi(hata);
     }
-  }, [kabuk, kaydet]);
+  }, [kabuk, kaydet, olmadi]);
 
   const indir = useCallback(async () => {
     setHal({ tur: "iniyor", paket: null, baslangicMs: Date.now(), arkada: false });
@@ -162,10 +169,9 @@ export function useGuncelleme(
         await kur();
       }
     } catch (hata) {
-      const neden = sorunu(hata);
-      setHal(neden === "stopped" ? { tur: "hazir" } : { tur: "olmadi", neden });
+      olmadi(hata);
     }
-  }, [kabuk, kur]);
+  }, [kabuk, kur, olmadi]);
 
   const bekliyor = hal.tur === "bekliyor" && calisan === 0;
   useEffect(() => {

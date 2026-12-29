@@ -36,5 +36,7 @@ export const ja: GuncellemeMetinleri = {
     stopped: "ダウンロードを止めました。",
     core_busy: "エージェントが時間内に止まりませんでした。インストールは始まっていません。",
     not_installed: "インストールを開始できませんでした。",
+    no_permission:
+      "スマートフォンが Phoenix によるアプリのインストールを許可していません。開いたページで許可してから、もう一度試してください。",
   },
 };

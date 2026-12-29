@@ -16,9 +16,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import org.json.JSONObject
 
 class MainActivity : TauriActivity() {
   private var page: WebView? = null
+  private val dictation = Dictation(this)
 
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
@@ -35,12 +37,32 @@ class MainActivity : TauriActivity() {
     page?.evaluateJavascript("window.dispatchEvent(new Event('phoenix-network'))", null)
   }
 
+  override fun onDestroy() {
+    dictation.close()
+    super.onDestroy()
+  }
+
+  /** Has the page hear of `what`. The text becomes a JSON string, so nothing of it is run. */
+  fun tellPage(event: String, what: JSONObject) {
+    val said = JSONObject.quote(what.toString()).replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+    runOnUiThread {
+      page?.evaluateJavascript(
+        "window.dispatchEvent(new CustomEvent('$event',{detail:JSON.parse($said)}))",
+        null,
+      )
+    }
+  }
+
   override fun onRequestPermissionsResult(
     requestCode: Int,
     permissions: Array<out String>,
     grantResults: IntArray,
   ) {
     super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    if (requestCode == Dictation.REQUEST) {
+      dictation.answered(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
+      return
+    }
     val isRefusedForGood = !reachesTheLocalNetwork() && !shouldShowRequestPermissionRationale(LOCAL_NETWORK)
     if (requestCode == LOCAL_NETWORK_REQUEST && isRefusedForGood) {
       // Android asks no more; only its settings can change that.
@@ -72,6 +94,8 @@ class MainActivity : TauriActivity() {
     webView.addJavascriptInterface(Lock(), "PhoenixLock")
     webView.addJavascriptInterface(Network(), "PhoenixNetwork")
     webView.addJavascriptInterface(Device(), "PhoenixDevice")
+    webView.addJavascriptInterface(dictation, "PhoenixDictation")
+    webView.addJavascriptInterface(Updates(this), "PhoenixUpdates")
     page = webView
   }
 
@@ -103,6 +127,14 @@ class MainActivity : TauriActivity() {
         else -> "$given (${Build.MODEL})"
       }
     }
+
+    /** Opens a page of Phoenix's own in the phone's browser, and no other. */
+    @JavascriptInterface
+    fun open(address: String) {
+      if (address == SOURCE || address.startsWith("$SOURCE/")) {
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address))) }
+      }
+    }
   }
 
   /** Lets the page have the system's bars follow its theme. It can do nothing else. */
@@ -126,5 +158,6 @@ class MainActivity : TauriActivity() {
     const val ASKS_FOR_LOCAL_NETWORK = 37
     const val LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
     const val LOCAL_NETWORK_REQUEST = 4780
+    const val SOURCE = "https://github.com/AlicanKaya192/Phoenix"
   }
 }

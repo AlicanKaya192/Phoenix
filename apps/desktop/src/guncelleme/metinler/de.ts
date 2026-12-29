@@ -37,5 +37,7 @@ export const de: GuncellemeMetinleri = {
     core_busy:
       "Die Agenten haben nicht rechtzeitig angehalten. Die Installation hat nicht begonnen.",
     not_installed: "Die Installation konnte nicht gestartet werden.",
+    no_permission:
+      "Das Telefon erlaubt Phoenix nicht, Apps zu installieren. Erlaube es auf der geöffneten Seite und versuche es noch einmal.",
   },
 };

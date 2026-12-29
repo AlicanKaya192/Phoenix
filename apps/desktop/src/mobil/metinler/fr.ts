@@ -133,4 +133,52 @@ export const fr: MobilMetinleri = {
   yenile: "Actualiser",
   sikiNe:
     "Le travail lancé depuis le téléphone s’exécute en mode strict : l’agent demande avant chaque commande.",
+  sesle: "Écrire à la voix",
+  dinliyor: "J’écoute…",
+  dinlemeyiBitir: "Arrêter l’écoute",
+  mikrofonKapali:
+    "Le micro n’est pas autorisé. Autorisez-le pour Phoenix dans les réglages du téléphone.",
+  duyulmadi: "Vos paroles n’ont pas pu être transcrites. Réessayez.",
+  surum: "Version",
+  yardim: "Aide",
+  github: "Phoenix sur GitHub",
+  sorunBildir: "Signaler un problème",
+  telefonSorar: "Le téléphone vous demande votre accord avant d’installer.",
+  sorular: [
+    {
+      soru: "Comment me connecter à l’ordinateur ?",
+      cevap:
+        "Sur l’ordinateur, ouvrez Réglages › Téléphone et association et affichez le code. Scannez le code QR avec le téléphone ou saisissez les 8 chiffres à côté. Si les deux écrans montrent le même code, confirmez.",
+    },
+    {
+      soru: "Le téléphone ne trouve pas l’ordinateur. Que faire ?",
+      cevap:
+        "Vérifiez que les deux sont sur le même réseau Wi-Fi et que Phoenix est ouvert sur l’ordinateur. Si le pare-feu Windows le demande, autorisez Phoenix. L’accès au réseau local doit être activé dans les réglages du téléphone.",
+    },
+    {
+      soru: "Est-ce que cela marche hors de chez moi ?",
+      cevap:
+        "Non. Le téléphone se connecte directement à l’ordinateur sur le même réseau, sans serveur entre les deux. Il se reconnecte tout seul à votre retour.",
+    },
+    {
+      soru: "Pourquoi ne puis-je ni écrire ni approuver ?",
+      cevap:
+        "Un téléphone qui vient d’être associé peut seulement lire. Sur l’ordinateur, dans Réglages › Téléphone et association, ouvrez les droits à côté de votre téléphone et activez l’écriture et l’approbation.",
+    },
+    {
+      soru: "Où connecter mon compte Claude, ChatGPT ou Gemini ?",
+      cevap:
+        "Sur l’ordinateur. Phoenix ne vend aucun compte et ne coûte rien ; les agents y travaillent avec votre propre compte. Aucune donnée de compte n’arrive sur le téléphone.",
+    },
+    {
+      soru: "Le travail s’arrête-t-il si j’éteins le téléphone ?",
+      cevap:
+        "Non. Le travail se fait sur l’ordinateur. Le téléphone le montre et transmet ce que vous dites.",
+    },
+    {
+      soru: "Où va ma voix quand j’écris à la voix ?",
+      cevap:
+        "La reconnaissance vocale du téléphone la transforme en texte. Si votre langue est installée sur le téléphone, le son y reste ; sinon il part vers le service vocal du téléphone (Google le plus souvent). Phoenix ne garde pas votre voix.",
+    },
+  ],
 };

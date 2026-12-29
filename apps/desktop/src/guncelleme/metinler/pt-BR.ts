@@ -36,5 +36,7 @@ export const ptBR: GuncellemeMetinleri = {
     stopped: "O download parou.",
     core_busy: "Os agentes não pararam a tempo. A instalação não começou.",
     not_installed: "Não foi possível iniciar a instalação.",
+    no_permission:
+      "O celular não permite que o Phoenix instale apps. Permita na página que abriu e tente de novo.",
   },
 };
