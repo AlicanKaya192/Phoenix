@@ -44,7 +44,7 @@ export const ptBR: AyarMetinleri = {
     yedek: "Um backup das configurações, regras e histórico de sessões do Phoenix.",
     kisayollar:
       "Para mudar, clique no lápis da linha e pressione as novas teclas. Um atalho já em uso não é salvo.",
-    hakkinda: "Versão, atualizações e licenças.",
+    hakkinda: "Versão, privacidade e licenças.",
   },
 
   uygulama: "Aplicativo",
@@ -188,12 +188,8 @@ export const ptBR: AyarMetinleri = {
   acilistaDenetle: "Verificar ao abrir",
   acilistaDenetleAciklama:
     "Só verifica se há uma versão nova. Nada é instalado sem assinatura verificada.",
-  phoenixHakkinda: "Sobre o Phoenix",
   baglantisizlik:
     "Funciona com Claude Code, Codex e Gemini; sem vínculo com a Anthropic, a OpenAI ou o Google.",
-  surumNotlari: "Notas da versão",
   kaynakKodu: "Código-fonte",
   acikKaynak: "Avisos de código aberto",
-  veriGondermez: "O Phoenix não envia nenhum dado para fora.",
-  tekAgIstegi: "A única requisição de rede é a verificação de atualização, que só lê.",
 };

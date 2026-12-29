@@ -44,7 +44,7 @@ export const id: AyarMetinleri = {
     yedek: "Cadangan untuk pengaturan, aturan, dan riwayat sesi Phoenix.",
     kisayollar:
       "Untuk mengubah, klik pensil di barisnya lalu tekan tombol baru. Pintasan yang sudah dipakai tidak disimpan.",
-    hakkinda: "Versi, pembaruan, dan informasi lisensi.",
+    hakkinda: "Versi, privasi, dan informasi lisensi.",
   },
 
   uygulama: "Aplikasi",
@@ -189,12 +189,8 @@ export const id: AyarMetinleri = {
   acilistaDenetle: "Periksa saat dibuka",
   acilistaDenetleAciklama:
     "Hanya memeriksa apakah ada versi baru. Tidak dipasang sebelum tanda tangannya diverifikasi.",
-  phoenixHakkinda: "Tentang Phoenix",
   baglantisizlik:
     "Berfungsi dengan Claude Code, Codex, dan Gemini; tidak berafiliasi dengan Anthropic, OpenAI, maupun Google.",
-  surumNotlari: "Catatan rilis",
   kaynakKodu: "Kode sumber",
   acikKaynak: "Pemberitahuan sumber terbuka",
-  veriGondermez: "Phoenix tidak mengirim data apa pun ke luar.",
-  tekAgIstegi: "Satu-satunya permintaan jaringan adalah pemeriksaan pembaruan; hanya membaca.",
 };

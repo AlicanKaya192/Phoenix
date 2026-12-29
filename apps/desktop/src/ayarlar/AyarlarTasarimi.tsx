@@ -599,7 +599,15 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
         />
       );
     case "hakkinda":
-      return <HakkindaSayfasi surum={ornek.SURUM} tumu />;
+      return (
+        <HakkindaSayfasi
+          surum={ornek.SURUM}
+          ajanlar={ornek.HESAP_RAPORLARI}
+          onSayfaAc={() => {}}
+          onRehber={() => {}}
+          tumu
+        />
+      );
   }
 }
 

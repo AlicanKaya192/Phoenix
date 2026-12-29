@@ -44,7 +44,7 @@ export const ko: AyarMetinleri = {
     yedek: "Phoenix의 설정, 규칙, 세션 기록을 백업합니다.",
     kisayollar:
       "바꾸려면 줄의 연필을 누르고 새 키를 누르세요. 이미 쓰는 단축키는 저장되지 않습니다.",
-    hakkinda: "버전, 업데이트, 라이선스 정보.",
+    hakkinda: "버전, 개인정보, 라이선스 정보.",
   },
 
   uygulama: "앱",
@@ -186,12 +186,8 @@ export const ko: AyarMetinleri = {
   acilistaDenetle: "시작할 때 확인",
   acilistaDenetleAciklama:
     "새 버전이 있는지만 확인합니다. 서명이 확인되기 전에는 설치하지 않습니다.",
-  phoenixHakkinda: "Phoenix 정보",
   baglantisizlik:
     "Claude Code, Codex, Gemini와 함께 작동하며 Anthropic, OpenAI, Google과는 관련이 없습니다.",
-  surumNotlari: "릴리스 노트",
   kaynakKodu: "소스 코드",
   acikKaynak: "오픈 소스 고지",
-  veriGondermez: "Phoenix는 어떤 데이터도 외부로 보내지 않습니다.",
-  tekAgIstegi: "유일한 네트워크 요청은 업데이트 확인이며 읽기만 합니다.",
 };

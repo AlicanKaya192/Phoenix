@@ -2237,6 +2237,10 @@ function CanliEkranlar({
             setAcikAyar(null);
             setVaultAcik(true);
           }}
+          onRehber={() => {
+            setAcikAyar(null);
+            setRehberBolumu(0);
+          }}
           onMesajaGit={(oturum, seq) => {
             setAcikAyar(null);
             setOdaAcik(false);

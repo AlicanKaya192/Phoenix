@@ -1,0 +1,114 @@
+/* The page about Phoenix itself. */
+
+.hak-bas {
+  flex-wrap: wrap;
+}
+
+.hak-bas > .pcol {
+  flex: 1 1 260px;
+}
+
+.hak-bas .hak-dugmeler {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hak-not {
+  margin: 8px 4px 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.hak-lisans {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.hak-ara {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--muted);
+}
+
+.hak-ara:focus-within {
+  border-color: var(--accent);
+}
+
+.hak-ara input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+}
+
+.hak-ara input::placeholder {
+  color: var(--muted);
+}
+
+.hak-liste {
+  box-sizing: border-box;
+  height: 380px;
+  margin: 0;
+  padding: 4px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  font-size: 13px;
+  list-style: none;
+  overflow: hidden auto;
+  overflow-wrap: anywhere;
+}
+
+.hak-liste > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 90px minmax(0, 1fr);
+  gap: 12px;
+  padding: 7px 0;
+  /* Only the rows in sight are laid out. */
+  content-visibility: auto;
+  contain-intrinsic-height: auto 32px;
+}
+
+.hak-liste > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.hak-liste > li > span,
+.hak-bas > .pcol > span {
+  color: var(--muted);
+}
+
+/* As tall as the other half with its search. */
+.hak-liste.mdmetin {
+  height: 430px;
+  line-height: 20px;
+}
+
+.hak-liste.mdmetin :is(h1, h2) {
+  margin: 18px 0 6px;
+  font-size: 15px;
+  line-height: 21px;
+}
+
+.hak-liste.mdmetin a {
+  color: var(--accent);
+}
+
+.hak-liste.mdmetin blockquote {
+  margin: 8px 0;
+  padding-left: 12px;
+  border-left: 2px solid var(--line);
+  color: var(--muted);
+}

@@ -46,7 +46,7 @@ export const de: AyarMetinleri = {
     yedek: "Sicherung von Einstellungen, Regeln und Sitzungsverlauf.",
     kisayollar:
       "Zum Ändern auf den Stift in der Zeile klicken und die neuen Tasten drücken. Ein schon vergebenes Kürzel wird nicht gespeichert.",
-    hakkinda: "Version, Updates und Lizenzinformationen.",
+    hakkinda: "Version, Datenschutz und Lizenzen.",
   },
 
   uygulama: "App",
@@ -192,12 +192,8 @@ export const de: AyarMetinleri = {
   acilistaDenetle: "Beim Start prüfen",
   acilistaDenetleAciklama:
     "Prüft nur, ob es eine neue Version gibt. Ohne geprüfte Signatur wird nichts installiert.",
-  phoenixHakkinda: "Über Phoenix",
   baglantisizlik:
     "Funktioniert mit Claude Code, Codex und Gemini; steht in keiner Verbindung zu Anthropic, OpenAI oder Google.",
-  surumNotlari: "Versionshinweise",
   kaynakKodu: "Quellcode",
   acikKaynak: "Open-Source-Hinweise",
-  veriGondermez: "Phoenix sendet keine Daten nach außen.",
-  tekAgIstegi: "Die einzige Netzwerkanfrage ist die Update-Prüfung; sie liest nur.",
 };

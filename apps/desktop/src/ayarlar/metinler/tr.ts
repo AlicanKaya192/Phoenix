@@ -43,7 +43,7 @@ export const tr = {
     yedek: "Phoenix ayarlarının, kurallarının ve oturum geçmişinin yedeği.",
     kisayollar:
       "Değiştirmek için satırdaki kaleme tıkla ve yeni tuşlara bas. Çakışan kısayol kaydedilmez.",
-    hakkinda: "Sürüm, güncelleme ve lisans bilgisi.",
+    hakkinda: "Sürüm, gizlilik ve lisans bilgisi.",
   },
 
   uygulama: "Uygulama",
@@ -185,14 +185,10 @@ export const tr = {
   guncellemeleriDenetle: "Güncellemeleri denetle",
   acilistaDenetle: "Açılışta denetle",
   acilistaDenetleAciklama: "Yalnızca yeni sürüm var mı diye bakar. İmzası doğrulanmadan kurulmaz.",
-  phoenixHakkinda: "Phoenix hakkında",
   baglantisizlik:
     "Claude Code, Codex ve Gemini ile çalışır; Anthropic, OpenAI ve Google ile bağlantısı yoktur.",
-  surumNotlari: "Sürüm notları",
   kaynakKodu: "Kaynak kodu",
   acikKaynak: "Açık kaynak bildirimleri",
-  veriGondermez: "Phoenix hiçbir veriyi dışarı göndermez.",
-  tekAgIstegi: "Tek ağ isteği güncelleme denetimidir; yalnızca okur.",
 };
 
 export type AyarMetinleri = typeof tr;

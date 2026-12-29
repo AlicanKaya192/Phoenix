@@ -16,6 +16,7 @@ import { useEklentiMetinleri } from "../eklenti/metinler";
 import { useKasaMetinleri } from "../girisKasasi/metinler";
 import { useGozlemciMetinleri } from "../gozlemci/metinler";
 import { useHafizaMetinleri } from "../hafiza/metinler";
+import { useHakkindaMetinleri } from "../hakkinda/metinler";
 import { useKapsayiciMetinleri } from "../kapsayici/metinler";
 import { useKayitMetinleri } from "../kayit/metinler";
 import { useKomutMetinleri } from "../komutlar/metinler";
@@ -93,6 +94,7 @@ export function useAyarDizini(sayfalar: readonly CanliSayfa[]): AyarYeri[] {
   const tetik = useTetikMetinleri();
   const yedek = useYedekMetinleri();
   const komut = useKomutMetinleri();
+  const hakkinda = useHakkindaMetinleri();
 
   const gruplar: Record<CanliSayfa, readonly (readonly [baslik: string, ...Satir[]])[]> = {
     genel: [
@@ -249,7 +251,14 @@ export function useAyarDizini(sayfalar: readonly CanliSayfa[]): AyarYeri[] {
       [yedek.icerik],
     ],
     kisayollar: [...Object.values(komut.gruplar).map((ad) => [ad] as const), [komut.onayKomutlari]],
-    hakkinda: [[m.phoenixHakkinda], [m.gizlilik]],
+    hakkinda: [
+      [
+        hakkinda.giden,
+        ...Object.values(hakkinda.gidenler).map(({ ad, aciklama }) => [ad, aciklama] as const),
+      ],
+      [hakkinda.parcalar],
+      [hakkinda.lisanslar, m.kaynakKodu, m.acikKaynak],
+    ],
   };
 
   return sayfalar.flatMap((sayfa) => {

@@ -46,7 +46,7 @@ export const ja: AyarMetinleri = {
     yedek: "Phoenix の設定、ルール、セッション履歴のバックアップ。",
     kisayollar:
       "変更するには、行の鉛筆を押してから新しいキーを押します。使用中のショートカットは保存されません。",
-    hakkinda: "バージョン、アップデート、ライセンス情報。",
+    hakkinda: "バージョン、プライバシー、ライセンス情報。",
   },
 
   uygulama: "アプリ",
@@ -189,12 +189,8 @@ export const ja: AyarMetinleri = {
   acilistaDenetle: "起動時に確認",
   acilistaDenetleAciklama:
     "新しいバージョンがあるかどうかだけを確認します。署名が検証されるまでインストールしません。",
-  phoenixHakkinda: "Phoenix について",
   baglantisizlik:
     "Claude Code、Codex、Gemini と連携します。Anthropic、OpenAI、Google とは提携していません。",
-  surumNotlari: "リリースノート",
   kaynakKodu: "ソースコード",
   acikKaynak: "オープンソースの表示",
-  veriGondermez: "Phoenix はデータを一切外部に送りません。",
-  tekAgIstegi: "唯一のネットワーク要求はアップデートの確認で、読み取りだけです。",
 };

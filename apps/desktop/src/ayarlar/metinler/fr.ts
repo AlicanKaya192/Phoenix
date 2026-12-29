@@ -47,7 +47,7 @@ export const fr: AyarMetinleri = {
     yedek: "Une sauvegarde des réglages, des règles et de l’historique des sessions.",
     kisayollar:
       "Pour modifier, cliquer sur le crayon de la ligne puis appuyer sur les nouvelles touches. Un raccourci déjà pris n’est pas enregistré.",
-    hakkinda: "Version, mises à jour et licences.",
+    hakkinda: "Version, confidentialité et licences.",
   },
 
   uygulama: "Application",
@@ -192,12 +192,8 @@ export const fr: AyarMetinleri = {
   acilistaDenetle: "Vérifier au démarrage",
   acilistaDenetleAciklama:
     "Vérifie seulement s’il existe une nouvelle version. Rien n’est installé sans signature vérifiée.",
-  phoenixHakkinda: "À propos de Phoenix",
   baglantisizlik:
     "Fonctionne avec Claude Code, Codex et Gemini ; sans lien avec Anthropic, OpenAI ni Google.",
-  surumNotlari: "Notes de version",
   kaynakKodu: "Code source",
   acikKaynak: "Mentions open source",
-  veriGondermez: "Phoenix n’envoie aucune donnée à l’extérieur.",
-  tekAgIstegi: "Sa seule requête réseau est la vérification des mises à jour, en lecture seule.",
 };

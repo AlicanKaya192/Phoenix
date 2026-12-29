@@ -124,6 +124,8 @@ interface AyarlarProps {
   onKapat: () => void;
   /** Leaves the settings for the vault's screen. */
   onVaultAc?: () => void;
+  /** Leaves the settings for the introduction. */
+  onRehber?: () => void;
   /** Leaves the settings for a message of a session. */
   onMesajaGit?: (oturum: string, seq: number) => void;
   /** Where a page with text that is not saved leaves its way out, for the window's commands. */
@@ -155,6 +157,7 @@ export function Ayarlar({
   ilkSayfa = CANLI_SAYFALAR[0],
   onKapat,
   onVaultAc,
+  onRehber,
   onMesajaGit,
   cikis,
   simdi,
@@ -582,7 +585,15 @@ export function Ayarlar({
       case "kisayollar":
         return <KisayollarSayfasi />;
       case "hakkinda":
-        return <HakkindaSayfasi surum={version} tumu={false} />;
+        return (
+          <HakkindaSayfasi
+            surum={version}
+            ajanlar={hesapliAjanlar}
+            onSayfaAc={onSayfaAc}
+            onRehber={onRehber}
+            tumu={false}
+          />
+        );
     }
   };
 

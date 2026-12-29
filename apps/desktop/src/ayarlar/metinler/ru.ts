@@ -44,7 +44,7 @@ export const ru: AyarMetinleri = {
     yedek: "Копия настроек, правил и истории сеансов Phoenix.",
     kisayollar:
       "Чтобы изменить, нажми на карандаш в строке и затем новые клавиши. Занятое сочетание не сохраняется.",
-    hakkinda: "Версия, обновления и лицензии.",
+    hakkinda: "Версия, конфиденциальность и лицензии.",
   },
 
   uygulama: "Приложение",
@@ -188,11 +188,7 @@ export const ru: AyarMetinleri = {
   acilistaDenetle: "Проверять при запуске",
   acilistaDenetleAciklama:
     "Только проверяет, есть ли новая версия. Без проверенной подписи ничего не устанавливается.",
-  phoenixHakkinda: "О Phoenix",
   baglantisizlik: "Работает с Claude Code, Codex и Gemini; не связан с Anthropic, OpenAI и Google.",
-  surumNotlari: "Примечания к выпуску",
   kaynakKodu: "Исходный код",
   acikKaynak: "Уведомления об открытом ПО",
-  veriGondermez: "Phoenix ничего не отправляет наружу.",
-  tekAgIstegi: "Единственный сетевой запрос — проверка обновлений, только чтение.",
 };

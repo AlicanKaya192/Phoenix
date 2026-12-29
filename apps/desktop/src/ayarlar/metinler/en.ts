@@ -45,7 +45,7 @@ export const en: AyarMetinleri = {
     yedek: "A backup of Phoenix's settings, rules and session history.",
     kisayollar:
       "To change one, click the pencil in its row and press the new keys. A shortcut already in use is not saved.",
-    hakkinda: "Version, updates and licence information.",
+    hakkinda: "Version, privacy and licence information.",
   },
 
   uygulama: "App",
@@ -189,12 +189,8 @@ export const en: AyarMetinleri = {
   acilistaDenetle: "Check at startup",
   acilistaDenetleAciklama:
     "Only looks for a new version. Nothing is installed until its signature is verified.",
-  phoenixHakkinda: "About Phoenix",
   baglantisizlik:
     "Works with Claude Code, Codex and Gemini; not affiliated with Anthropic, OpenAI or Google.",
-  surumNotlari: "Release notes",
   kaynakKodu: "Source code",
   acikKaynak: "Open source notices",
-  veriGondermez: "Phoenix sends no data out.",
-  tekAgIstegi: "Its only network request is the update check, which only reads.",
 };

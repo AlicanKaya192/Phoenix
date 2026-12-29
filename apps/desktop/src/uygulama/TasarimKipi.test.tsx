@@ -846,21 +846,19 @@ describe("TasarimKipi", () => {
 
     ayarKabugu("Hakkında");
     gorunur(
-      "Sürüm, güncelleme ve lisans bilgisi.",
+      "Sürüm, gizlilik ve lisans bilgisi.",
       "Phoenix 0.4.0",
       "Güncelleme",
       "Son denetim: bugün 14:20",
       "Güncellemeleri denetle",
       "Açılışta denetle",
       "Yalnızca yeni sürüm var mı diye bakar. İmzası doğrulanmadan kurulmaz.",
-      "Phoenix hakkında",
+      "İnternete ne gider",
+      "Ses ve hava durumu",
+      "Lisanslar",
       "Claude Code, Codex ve Gemini ile çalışır; Anthropic, OpenAI ve Google ile bağlantısı yoktur.",
-      "Sürüm notları",
       "Kaynak kodu",
       "Açık kaynak bildirimleri",
-      "Gizlilik",
-      "Phoenix hiçbir veriyi dışarı göndermez.",
-      "Tek ağ isteği güncelleme denetimidir; yalnızca okur.",
     );
   });
 });

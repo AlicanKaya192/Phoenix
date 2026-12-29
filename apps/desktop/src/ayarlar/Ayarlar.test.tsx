@@ -297,8 +297,6 @@ describe("Ayarlar: what is shown in the live app", () => {
       "Sırları maskele",
       "Uzaktan erişim",
       "Güncellemeleri denetle",
-      "Kaynak kodu",
-      "Phoenix hiçbir veriyi dışarı göndermez.",
       "Dil",
       "Pencere kapanınca ajanlar çalışmaya devam etsin",
       "Güncellemeler",

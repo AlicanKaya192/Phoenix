@@ -43,7 +43,7 @@ export const zh: AyarMetinleri = {
     tetikleyiciler: "除定时之外让 Phoenix 开始工作的方式。默认全部关闭。",
     yedek: "Phoenix 的设置、规则和会话记录的备份。",
     kisayollar: "要更改，请点击该行的铅笔并按下新的按键。已被占用的快捷键不会保存。",
-    hakkinda: "版本、更新和许可信息。",
+    hakkinda: "版本、隐私和许可信息。",
   },
 
   uygulama: "应用",
@@ -181,12 +181,8 @@ export const zh: AyarMetinleri = {
   guncellemeleriDenetle: "检查更新",
   acilistaDenetle: "启动时检查",
   acilistaDenetleAciklama: "只检查是否有新版本。签名未经验证就不会安装。",
-  phoenixHakkinda: "关于 Phoenix",
   baglantisizlik:
     "可与 Claude Code、Codex 和 Gemini 配合使用；与 Anthropic、OpenAI 和 Google 没有关联。",
-  surumNotlari: "版本说明",
   kaynakKodu: "源代码",
   acikKaynak: "开源声明",
-  veriGondermez: "Phoenix 不会向外发送任何数据。",
-  tekAgIstegi: "唯一的网络请求是检查更新，并且只读取。",
 };
