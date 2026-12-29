@@ -1,29 +1,23 @@
 import { useEffect, useMemo, useState } from "react";
-import { AjanLogosu } from "../ortak/AjanLogosu";
-import { AJAN_ADLARI } from "../ortak/ajanlar";
-import { kisaSayi } from "../ortak/sayi";
-import type { PhoneAnswer } from "../protokol/uretilen/PhoneAnswer";
-import { kullanimOzeti } from "./kullanim";
+import { DonemOzeti } from "./DonemOzeti";
+import { GunDetayi } from "./GunDetayi";
+import { ajaniBulan, arasi, gunBasi, gunlukToken, type Kayitlar } from "./kullanim";
 import { useMobilMetinleri } from "./metinler";
+import { Takvim } from "./Takvim";
 import type { Bilgisayar } from "./useBilgisayar";
 
-type Sure = "bugun" | "hafta";
-type Kayit = Extract<PhoneAnswer, { kind: "statistics" }>;
-
-const GUN_MS = 24 * 3600 * 1000;
-
-function basi(sure: Sure, simdi: number): number {
-  const gun = new Date(simdi);
-  gun.setHours(0, 0, 0, 0);
-  return sure === "bugun" ? gun.getTime() : gun.getTime() - 6 * GUN_MS;
+interface IstatistiklerProps {
+  bilgisayar: Bilgisayar;
+  onAc: (kimlik: string) => void;
 }
 
-/** What the agents used, as the computer has it on record (v3.py `phone_stats`). */
-export function Istatistikler({ bilgisayar }: { bilgisayar: Bilgisayar }) {
+/** What the agents used: day by day, the day that is touched, and a period as a whole. */
+export function Istatistikler({ bilgisayar, onAc }: IstatistiklerProps) {
   const m = useMobilMetinleri();
   const { cagir, hat, sohbetler } = bilgisayar;
-  const [sure, setSure] = useState<Sure>("bugun");
-  const [okunan, setOkunan] = useState<{ kayit: Kayit; aralik: [number, number] } | null>(null);
+  const [bugun] = useState(() => gunBasi(Date.now()));
+  const [kayitlar, setKayitlar] = useState<Kayitlar | null>(null);
+  const [secilen, setSecilen] = useState(bugun);
   const [hata, setHata] = useState(false);
   const bagli = hat === "connected";
 
@@ -32,13 +26,11 @@ export function Istatistikler({ bilgisayar }: { bilgisayar: Bilgisayar }) {
       return;
     }
     let gecerli = true;
-    const simdi = Date.now();
-    const from_ms = basi(sure, simdi);
     setHata(false);
-    cagir({ do: "statistics", from_ms }).then(
-      (kayit) => {
-        if (gecerli && kayit.kind === "statistics") {
-          setOkunan({ kayit, aralik: [from_ms, simdi] });
+    cagir({ do: "statistics", from_ms: 0 }).then(
+      (cevap) => {
+        if (gecerli && cevap.kind === "statistics") {
+          setKayitlar({ turlar: cevap.turns, kararlar: cevap.decisions });
         }
       },
       () => gecerli && setHata(true),
@@ -46,76 +38,42 @@ export function Istatistikler({ bilgisayar }: { bilgisayar: Bilgisayar }) {
     return () => {
       gecerli = false;
     };
-  }, [cagir, bagli, sure]);
+  }, [cagir, bagli]);
 
-  const ozet = useMemo(
-    () =>
-      okunan &&
-      kullanimOzeti(okunan.kayit.turns, okunan.kayit.decisions, sohbetler ?? [], okunan.aralik),
-    [okunan, sohbetler],
+  const gunler = useMemo(() => gunlukToken(kayitlar?.turlar ?? []), [kayitlar]);
+  const ajaniBul = useMemo(() => ajaniBulan(sohbetler ?? []), [sohbetler]);
+  const gunun = useMemo(
+    () => kayitlar && arasi(kayitlar, secilen, gunBasi(secilen, 1)),
+    [kayitlar, secilen],
   );
-  const enYuksek = Math.max(1, ...(ozet?.sutunlar ?? []));
+  if (!kayitlar || !gunun) {
+    return hata ? (
+      <p className="mbl-hata" role="alert">
+        {m.okunamadi}
+      </p>
+    ) : (
+      <p className="mbl-ortada" role="status">
+        {bagli ? m.okunuyor : m.araniyor}
+      </p>
+    );
+  }
+  const ilk = Math.min(bugun, ...gunler.keys());
   return (
     <>
-      <fieldset className="mbl-secim" aria-label={m.istatistik}>
-        {(["bugun", "hafta"] as const).map((aday) => (
-          <button
-            key={aday}
-            type="button"
-            aria-pressed={aday === sure}
-            onClick={() => setSure(aday)}
-          >
-            {m[aday]}
-          </button>
-        ))}
-      </fieldset>
-      {hata && (
-        <p className="mbl-hata" role="alert">
-          {m.okunamadi}
-        </p>
-      )}
-      {ozet && (
-        <>
-          <section className="mbl-kart">
-            <span className="faint">{m.buguntoken}</span>
-            <b className="mbl-buyuk">{kisaSayi(ozet.token)}</b>
-            <div className="mbl-sutunlar" aria-hidden="true">
-              {ozet.sutunlar.map((deger, sira) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: a bar is its place
-                <i key={sira} style={{ height: `${Math.max(4, (deger / enYuksek) * 100)}%` }} />
-              ))}
-            </div>
-          </section>
-          <dl className="mbl-uc">
-            {(
-              [
-                [ozet.sohbet, m.oturum],
-                [ozet.onay, m.onay],
-                [ozet.ret, m.ret],
-              ] as const
-            ).map(([sayi, ad]) => (
-              <div key={ad}>
-                <dt>{ad}</dt>
-                <dd>{sayi}</dd>
-              </div>
-            ))}
-          </dl>
-          {ozet.ajanlar.length > 0 && (
-            <section className="mbl-grup">
-              <h2>{m.ajanlaraGore}</h2>
-              <ul className="mbl-liste mbl-ajanlar">
-                {ozet.ajanlar.map(({ ajan, token }) => (
-                  <li key={ajan}>
-                    <AjanLogosu tur={ajan} boyut={26} halka="var(--surface)" />
-                    <span className="mbl-genis">{AJAN_ADLARI[ajan].ad}</span>
-                    <span className="mono">{kisaSayi(token)}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </>
-      )}
+      <section className="mbl-kart mbl-gunler">
+        <Takvim gunler={gunler} ilk={ilk} bugun={bugun} secilen={secilen} onSec={setSecilen} />
+        <GunDetayi
+          gun={secilen}
+          ilk={ilk}
+          bugun={bugun}
+          kayitlar={gunun}
+          ajaniBul={ajaniBul}
+          sohbetler={sohbetler ?? []}
+          onGun={setSecilen}
+          onAc={onAc}
+        />
+      </section>
+      <DonemOzeti kayitlar={kayitlar} bugun={bugun} ajaniBul={ajaniBul} />
     </>
   );
 }

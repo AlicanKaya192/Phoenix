@@ -4,6 +4,7 @@ import { Simge, type SimgeAdi } from "../ortak/Simge";
 import { applyTheme, resolveTheme, savedThemeChoice, saveThemeChoice } from "../tema/tema";
 import { bekleyenKartlar, sohbetHali } from "./bekleyenler";
 import { cubuklariUydur } from "./cubuklar";
+import { geriGit, useGeri } from "./geri";
 import { Istatistikler } from "./Istatistikler";
 import type { Hat, MobilKabuk } from "./kabuk";
 import { MobilAyarlar } from "./MobilAyarlar";
@@ -50,7 +51,7 @@ export function MobilUygulama({ kabuk }: { kabuk: MobilKabuk }) {
   const m = useMobilMetinleri();
   const agIzinli = useYerelAg();
   const bilgisayar = useBilgisayar(kabuk);
-  const { hat, sohbetler, kayitlar, yetki, yenile } = bilgisayar;
+  const { hat, sohbetler, kayitlar, yenile } = bilgisayar;
   const [sekme, setSekme] = useState<Sekme>("sohbetler");
   const [ustteki, setUstteki] = useState<Ustteki>(null);
   /** The pairing's last page stays until the user has read it. */
@@ -83,18 +84,7 @@ export function MobilUygulama({ kabuk }: { kabuk: MobilKabuk }) {
     }
   }, [agIzinli, kabuk]);
 
-  // The phone's own way back closes what is open, not the app.
-  const acik = ustteki !== null;
-  useEffect(() => {
-    if (!acik) {
-      return;
-    }
-    history.pushState(null, "");
-    const geri = () => setUstteki(null);
-    window.addEventListener("popstate", geri);
-    return () => window.removeEventListener("popstate", geri);
-  }, [acik]);
-  const kapat = () => history.back();
+  useGeri(ustteki !== null, () => setUstteki(null));
 
   const kartlar = useMemo(() => bekleyenKartlar(sohbetler ?? [], kayitlar), [sohbetler, kayitlar]);
   const calisanlar = useMemo(
@@ -153,7 +143,7 @@ export function MobilUygulama({ kabuk }: { kabuk: MobilKabuk }) {
           kabuk={kabuk}
           bilgisayar={bilgisayar}
           sohbet={sohbet}
-          onGeri={kapat}
+          onGeri={geriGit}
         />
       </div>
     );
@@ -163,7 +153,7 @@ export function MobilUygulama({ kabuk }: { kabuk: MobilKabuk }) {
       <div className="mbl">
         <YeniSohbet
           bilgisayar={bilgisayar}
-          onGeri={kapat}
+          onGeri={geriGit}
           onAcildi={(kimlik) => setUstteki({ tur: "sohbet", kimlik })}
         />
       </div>
@@ -173,7 +163,7 @@ export function MobilUygulama({ kabuk }: { kabuk: MobilKabuk }) {
   return (
     <div className="mbl">
       <header className="mbl-ust">
-        <Logo size={26} />
+        <Logo size={30} />
         <div className="pcol mbl-genis">
           <h1>{m[sekme]}</h1>
           <span>
@@ -181,19 +171,8 @@ export function MobilUygulama({ kabuk }: { kabuk: MobilKabuk }) {
             {m[HAT_METNI[hat]]}
           </span>
         </div>
-        {sekme === "sohbetler" && yetki.writes && (
-          <button
-            type="button"
-            className="ibtn"
-            aria-label={m.yeniSohbet}
-            disabled={hat !== "connected"}
-            onClick={() => setUstteki({ tur: "yeni" })}
-          >
-            <Simge ad="edit" boyut={20} />
-          </button>
-        )}
       </header>
-      <main className="mbl-kaydir">
+      <main className={sekme === "sohbetler" ? "mbl-kaydir mbl-dugmeli" : "mbl-kaydir"}>
         {sekme === "sohbetler" && sohbetler && (
           <SohbetListesi
             sohbetler={sohbetler}
@@ -205,7 +184,7 @@ export function MobilUygulama({ kabuk }: { kabuk: MobilKabuk }) {
         {sekme === "onaylar" && (
           <Onaylar kabuk={kabuk} bilgisayar={bilgisayar} kartlar={kartlar} onAc={sohbetAc} />
         )}
-        {sekme === "istatistik" && <Istatistikler bilgisayar={bilgisayar} />}
+        {sekme === "istatistik" && <Istatistikler bilgisayar={bilgisayar} onAc={sohbetAc} />}
         {sekme === "ayarlar" && (
           <MobilAyarlar
             kabuk={kabuk}
@@ -218,6 +197,19 @@ export function MobilUygulama({ kabuk }: { kabuk: MobilKabuk }) {
           />
         )}
       </main>
+      {sekme === "sohbetler" && (
+        <div className="mbl-yuzen">
+          <button
+            type="button"
+            className="mbl-yeni"
+            disabled={hat !== "connected"}
+            onClick={() => setUstteki({ tur: "yeni" })}
+          >
+            <Simge ad="plus" boyut={20} />
+            {m.yeniSohbet}
+          </button>
+        </div>
+      )}
       <nav className="mbl-sekmeler">
         {SEKMELER.map(([ad, simge]) => (
           <button

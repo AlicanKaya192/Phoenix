@@ -1,11 +1,12 @@
-import { type FormEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { AjanLogosu } from "../ortak/AjanLogosu";
 import { klasorAdi, projeKlasoru } from "../ortak/projeKlasoru";
 import { Simge } from "../ortak/Simge";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
 import { Akis } from "../sohbet/Akis";
-import { useSohbetMetinleri } from "../sohbet/metinler";
 import { sohbetHali, telefonIcin } from "./bekleyenler";
 import type { MobilKabuk } from "./kabuk";
+import { MobilYazma } from "./MobilYazma";
 import { useMobilMetinleri } from "./metinler";
 import type { Bilgisayar } from "./useBilgisayar";
 import { useCevaplar } from "./useCevaplar";
@@ -78,18 +79,12 @@ export function MobilSohbet({ kabuk, bilgisayar, sohbet, onGeri }: MobilSohbetPr
         </button>
         <div className="pcol mbl-genis">
           <h1 className="mbl-kisa">{sohbet.title}</h1>
-          <span>{sohbet.scratch ? m.projesiz : klasorAdi(projeKlasoru(sohbet.cwd))}</span>
+          <span className={durum.turSuruyor ? "mbl-calisiyor" : undefined}>
+            {sohbet.scratch ? m.projesiz : klasorAdi(projeKlasoru(sohbet.cwd))}
+            {durum.turSuruyor && ` · ${m.calisiyor}`}
+          </span>
         </div>
-        {durum.turSuruyor && yetki.writes && (
-          <button
-            type="button"
-            className="ibtn"
-            aria-label={m.durdur}
-            onClick={() => void yap({ do: "stop", session_id: kimlik })}
-          >
-            <Simge ad="stop" boyut={18} />
-          </button>
-        )}
+        <AjanLogosu tur={sohbet.agent ?? "claude"} boyut={30} halka="var(--bg)" />
       </header>
       <main
         className="mbl-kaydir mbl-akis"
@@ -98,10 +93,6 @@ export function MobilSohbet({ kabuk, bilgisayar, sohbet, onGeri }: MobilSohbetPr
           dipte.current = k.scrollHeight - k.scrollTop - k.clientHeight < DIPTE;
         }}
       >
-        <span className="mbl-rozet">
-          <Simge ad="shield" boyut={13} />
-          {m.siki}
-        </span>
         <Akis ogeler={ogeler} {...cevaplar} />
         {durum.kuyruk.map(({ kimlik: sira, metin }) => (
           <div key={sira} className="umsg mbl-sirada">
@@ -122,7 +113,15 @@ export function MobilSohbet({ kabuk, bilgisayar, sohbet, onGeri }: MobilSohbetPr
             dipte.current = true;
             return yap({ do: "write", session_id: kimlik, text });
           }}
-        />
+          onDurdur={
+            durum.turSuruyor ? () => void yap({ do: "stop", session_id: kimlik }) : undefined
+          }
+        >
+          <span className="mbl-rozet">
+            <Simge ad="shield" boyut={14} />
+            <span className="mbl-kisalt">{m.siki}</span>
+          </span>
+        </MobilYazma>
       ) : (
         <p className="mbl-yazamaz">{m.yazamaz}</p>
       )}
@@ -134,47 +133,4 @@ function sonaGit(kutu: HTMLElement | null, dipte: boolean): void {
   if (kutu && dipte) {
     kutu.scrollTop = kutu.scrollHeight;
   }
-}
-
-interface MobilYazmaProps {
-  etiket: string;
-  /** Whether it was taken; what was not stays in the box. */
-  onGonder: (metin: string) => Promise<boolean>;
-}
-
-export function MobilYazma({ etiket, onGonder }: MobilYazmaProps) {
-  const { gonder: gonderEtiketi } = useSohbetMetinleri();
-  const [metin, setMetin] = useState("");
-  const [gidiyor, setGidiyor] = useState(false);
-  const gonder = async (olay: FormEvent) => {
-    olay.preventDefault();
-    if (metin.trim() === "" || gidiyor) {
-      return;
-    }
-    setGidiyor(true);
-    if (await onGonder(metin.trim())) {
-      setMetin("");
-    }
-    setGidiyor(false);
-  };
-  return (
-    <form className="mbl-yazma" onSubmit={(olay) => void gonder(olay)}>
-      <textarea
-        aria-label={etiket}
-        placeholder={etiket}
-        rows={1}
-        value={metin}
-        onChange={(olay) => setMetin(olay.target.value)}
-      />
-      <button
-        type="submit"
-        className="mbl-gonder"
-        aria-label={gonderEtiketi}
-        aria-busy={gidiyor}
-        disabled={metin.trim() === "" || gidiyor}
-      >
-        <Simge ad="up" boyut={18} />
-      </button>
-    </form>
-  );
 }
