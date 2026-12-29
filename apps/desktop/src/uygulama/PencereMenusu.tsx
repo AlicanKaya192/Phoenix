@@ -3,6 +3,7 @@ import { useKisayolYazisi } from "../komutlar/kisayollar";
 import { oklarlaGez, useAcilirMenu } from "../ortak/acilirMenu";
 import { AJAN_ADLARI } from "../ortak/ajanlar";
 import { Simge, type SimgeAdi } from "../ortak/Simge";
+import { useRehberMetinleri } from "../rehber/metinler";
 import { useUygulamaMetinleri } from "./metinler";
 
 const OGE = "[role=menuitem]";
@@ -11,6 +12,8 @@ export interface MenuIslevleri {
   onClaudeOturumlari: () => void;
   onAyarlar: () => void;
   onKisayollar: () => void;
+  /** Opens the introduction again. */
+  onRehber: () => void;
   onHakkinda: () => void;
 }
 
@@ -26,11 +29,13 @@ export function PencereMenusu({
   onClaudeOturumlari,
   onAyarlar,
   onKisayollar,
+  onRehber,
   onHakkinda,
   tumu,
   ilkAcik,
 }: PencereMenusuProps) {
   const m = useUygulamaMetinleri();
+  const { baslik: rehber } = useRehberMetinleri();
   const kisayolAyarlar = useKisayolYazisi("ayarlar");
   const { acik, dugme, menu, degistir, kapat } = useAcilirMenu(ilkAcik);
 
@@ -86,6 +91,7 @@ export function PencereMenusu({
           {oge("gear", m.ayarlar, onAyarlar, kisayolAyarlar)}
           {oge("kbd", m.klavyeKisayollari, onKisayollar)}
           <hr />
+          {oge("soru", rehber, onRehber)}
           {tumu && oge("indir", m.guncellemeDenetle)}
           {oge("info", m.phoenixHakkinda, onHakkinda)}
         </div>

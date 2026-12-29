@@ -191,6 +191,7 @@ export const TASARIM_EKRANLARI = [
   "ayarlar-roller",
   "ayarlar-kurallar",
   "ayarlar-kurallar-dosyadan",
+  "rehber",
 ] as const;
 export type TasarimEkrani = (typeof TASARIM_EKRANLARI)[number];
 

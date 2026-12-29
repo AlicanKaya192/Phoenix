@@ -121,6 +121,8 @@ import type { RoutineRequest } from "../protokol/uretilen/RoutineRequest";
 import type { RoutingAnswer } from "../protokol/uretilen/RoutingAnswer";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
 import type { TakenPicture } from "../protokol/uretilen/TakenPicture";
+import { rehberGorulduSay } from "../rehber/goruldu";
+import { Rehber } from "../rehber/Rehber";
 import { resimAcikMi } from "../resim/goruntuTercihi";
 import { useResimMetinleri } from "../resim/metinler";
 import { ResimDugmesi } from "../resim/ResimDugmesi";
@@ -310,6 +312,8 @@ interface CanliUygulamaProps {
   kabuk: Kabuk;
   /** The application the Discord profile shows; `null` when there is none. */
   discordKimligi?: string | null;
+  /** Nobody has seen the introduction here yet: it is there from the start. */
+  rehberleAcilir?: boolean;
   simdi?: () => Date;
 }
 
@@ -354,6 +358,7 @@ function CanliEkranlar({
   cekirdek,
   kabuk,
   discordKimligi = DISCORD_KIMLIGI,
+  rehberleAcilir = false,
   simdi = () => new Date(),
 }: CanliUygulamaProps) {
   const m = useSohbetMetinleri();
@@ -445,6 +450,8 @@ function CanliEkranlar({
       kararVerir || !yeni ? ac(yeni) : penceredeYapilir("yetki");
   const [acikAyar, ayariGoster] = useState<CanliSayfa | null>(null);
   const setAcikAyar = pencereninse(ayariGoster);
+  /** The part of the introduction that is open. It stays so while the settings it led to are. */
+  const [rehberBolumu, setRehberBolumu] = useState<number | null>(rehberleAcilir ? 0 : null);
   // Counts the openings: a command goes to its page from any page the user went on to.
   const [ayarAcilisi, setAyarAcilisi] = useState(0);
   const adaVar = useContext(AdaBaglami) !== null;
@@ -2805,6 +2812,7 @@ function CanliEkranlar({
                   onClaudeOturumlari: claudeOturumlariniAc,
                   onAyarlar: () => setAcikAyar("genel"),
                   onKisayollar: () => setAcikAyar("kisayollar"),
+                  onRehber: () => setRehberBolumu(0),
                   onHakkinda: () => setAcikAyar("hakkinda"),
                 }}
                 kip={taraflar.kip}
@@ -3199,6 +3207,18 @@ function CanliEkranlar({
                   ajanlar={[oturumAjani(suruklenenOzet)]}
                   x={suruklenen.x}
                   y={suruklenen.y}
+                />
+              )}
+              {rehberBolumu !== null && (
+                <Rehber
+                  sira={rehberBolumu}
+                  onSira={setRehberBolumu}
+                  ajanlar={ajanRaporlari}
+                  onAyar={setAcikAyar}
+                  onKapat={() => {
+                    rehberGorulduSay();
+                    setRehberBolumu(null);
+                  }}
                 />
               )}
               {silinecekOzet && (

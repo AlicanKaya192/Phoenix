@@ -68,6 +68,7 @@ import { ProjesizTasarimi } from "../projesiz/ProjesizTasarimi";
 import type { AgentModel } from "../protokol/uretilen/AgentModel";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import type { LocalModels } from "../protokol/uretilen/LocalModels";
+import { RehberTasarimi } from "../rehber/RehberTasarimi";
 import { RutinTasarimi } from "../rutin/RutinTasarimi";
 import { CevapTasarimi, SesliTasarimi } from "../sesli/SesliTasarimi";
 import { SormazSeridi } from "../sesli/SormazSeridi";
@@ -736,6 +737,8 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <AyarlarTasarimi ekran="roller" />;
     case "ayarlar-kurallar":
       return <AyarlarTasarimi ekran="kurallar" />;
+    case "rehber":
+      return <RehberTasarimi />;
     case "ayarlar-kurallar-dosyadan":
       return <AyarlarTasarimi ekran="kurallar-dosyadan" />;
     case "ayarlar-hafiza":

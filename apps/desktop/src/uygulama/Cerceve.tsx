@@ -23,6 +23,7 @@ const ETKISIZ: MenuIslevleri = {
   onClaudeOturumlari: () => {},
   onAyarlar: () => {},
   onKisayollar: () => {},
+  onRehber: () => {},
   onHakkinda: () => {},
 };
 

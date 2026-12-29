@@ -46,6 +46,7 @@
     .tas-pencere,
     .tas-acma,
     .yed-pencere,
+    .reh-pencere,
     .perm,
     .nok,
     .aga-panel,
@@ -81,6 +82,7 @@
     .tas-acma,
     .mcp-pencere,
     .rsm-pencere,
+    .reh-pencere,
     .yed-pencere
   ) {
   animation-name: yay-pencere;

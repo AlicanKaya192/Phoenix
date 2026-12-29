@@ -17,6 +17,7 @@ import { KayitSaglayici } from "./kayit/KayitSaglayici";
 import { kayitliTercih, tercihiKaydet } from "./kayit/kayitTercihi";
 import { tarayiciMenusunuKapat } from "./ortak/sagTik";
 import { Istemci } from "./protokol/istemci";
+import { rehberGoruldu } from "./rehber/goruldu";
 import { SesSaglayici } from "./sesler/SesSaglayici";
 import { kayitliSesler, sesleriKaydet } from "./sesler/sesAyari";
 import { webSesCalar } from "./sesler/sesCalar";
@@ -171,7 +172,11 @@ async function canliUygulamayiAc(): Promise<void> {
                     kaydet={sesleriKaydet}
                   >
                     <KayitSaglayici ilkTercih={kayitliTercih()} kaydet={tercihiKaydet}>
-                      <CanliUygulama cekirdek={cekirdek} kabuk={kabuk} />
+                      <CanliUygulama
+                        cekirdek={cekirdek}
+                        kabuk={kabuk}
+                        rehberleAcilir={!rehberGoruldu()}
+                      />
                     </KayitSaglayici>
                   </SesSaglayici>
                 </SesliSaglayici>

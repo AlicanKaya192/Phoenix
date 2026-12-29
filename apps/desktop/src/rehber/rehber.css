@@ -1,0 +1,323 @@
+/* The introduction: its parts on the left, one of them on the right. */
+
+.reh-pencere {
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr);
+  width: min(900px, 100% - 40px);
+  height: min(528px, 100vh - var(--serit-yukseklik) - 24px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 8px 28px var(--golge);
+  overflow: hidden;
+}
+
+.reh-bolumler {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 20px 12px;
+  border-right: 1px solid var(--line);
+  background: var(--side);
+  overflow: hidden auto;
+}
+
+.reh-bolumler h2 {
+  margin: 0 10px 14px;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 650;
+}
+
+.reh-bolumler button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.reh-bolumler button:hover {
+  background: var(--uzerinde);
+  color: var(--fg);
+}
+
+.reh-bolumler button[aria-current] {
+  background: var(--accent-soft);
+  color: var(--fg);
+}
+
+.reh-bolumler button[aria-current] > svg {
+  color: var(--accent);
+}
+
+.reh-icerik {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 20px;
+}
+
+.reh-icerik > .ibtn {
+  position: absolute;
+  top: 26px;
+  right: 26px;
+  z-index: 1;
+}
+
+.reh-sahne {
+  display: grid;
+  flex: none;
+  place-items: center;
+  height: 282px;
+  padding: 20px 48px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+/* The island hangs from the upper edge of a screen. */
+.reh-sahne.reh-ust {
+  align-content: start;
+  gap: 26px;
+  padding-block: 0;
+}
+
+.reh-sahne > .ada-alan {
+  width: 100%;
+}
+
+.reh-sahne > .perm {
+  width: 100%;
+  margin: 0;
+}
+
+.reh-anlati {
+  flex: 1;
+  min-height: 0;
+  padding: 20px 4px 12px;
+  overflow: hidden auto;
+}
+
+.reh-anlati h3 {
+  margin: 0;
+  font-size: 19px;
+  line-height: 26px;
+  font-weight: 650;
+  text-wrap: balance;
+}
+
+.reh-anlati p {
+  max-width: 66ch;
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 21px;
+}
+
+.reh-alt {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+}
+
+.reh-sayi {
+  color: var(--faint);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.reh-sahne :is(ul, dl, dd) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reh-ajanlar {
+  width: min(420px, 100%);
+}
+
+.reh-ajanlar li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.reh-ajanlar .pcol > span {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.reh-taraflar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+  width: 100%;
+}
+
+.reh-taraf-bas {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.reh-taraf-bas > .seg {
+  flex: none;
+  margin: 0;
+}
+
+.reh-taraflar p {
+  margin: 8px 0 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--raised);
+  font-size: 13.5px;
+  line-height: 19px;
+}
+
+.reh-sozler {
+  display: grid;
+  gap: 12px;
+  width: min(430px, 100%);
+}
+
+.reh-sozler dt {
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 600;
+}
+
+.reh-sozler dd {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.reh-vault {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 13.5px;
+  overflow: hidden;
+}
+
+.reh-vault > ul {
+  padding: 12px 8px;
+  border-right: 1px solid var(--line);
+  background: var(--side);
+}
+
+.reh-vault li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+.reh-vault > div {
+  padding: 16px 20px;
+}
+
+.reh-vault > div > b {
+  font-size: 16px;
+}
+
+.reh-vault p {
+  margin: 8px 0 0;
+  line-height: 20px;
+}
+
+.reh-vault .reh-bag {
+  color: var(--accent);
+}
+
+.reh-telefon {
+  align-self: end;
+  width: 232px;
+  height: 234px;
+  margin-bottom: -20px;
+  padding: 22px 16px;
+  border: 5px solid var(--raised);
+  border-bottom: 0;
+  border-radius: 30px 30px 0 0;
+  background: var(--bg);
+  box-shadow: 0 0 0 1px var(--cizgi-guclu);
+}
+
+.reh-telefon > b:first-child {
+  font-size: 17px;
+}
+
+.reh-telefon li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  font-size: 13.5px;
+}
+
+.reh-telefon li > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reh-tuslar {
+  width: min(420px, 100%);
+}
+
+.reh-tuslar > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 0;
+  font-size: 14px;
+}
+
+.reh-ajanlar li + li {
+  border-top: 1px solid var(--line);
+}
+
+.reh-vault li.secili {
+  background: var(--raised);
+  color: var(--fg);
+}
+
+.reh-tuslar > div + div {
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 760px) {
+  .reh-pencere {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .reh-bolumler {
+    display: none;
+  }
+
+  .reh-sahne {
+    padding-inline: 16px;
+  }
+}

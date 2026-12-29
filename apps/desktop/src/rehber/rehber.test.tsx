@@ -1,0 +1,97 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { useState } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { HESAP_RAPORLARI } from "../ayarlar/ornekVeri";
+import { DILLER, DilBaglami } from "../dil/dil";
+import { rehberGoruldu, rehberGorulduSay } from "./goruldu";
+import { ceviriler } from "./metinler";
+import { Rehber } from "./Rehber";
+
+const m = ceviriler.tr;
+
+const onAyar = vi.fn();
+const onKapat = vi.fn();
+beforeEach(() => vi.clearAllMocks());
+
+function Deneme() {
+  const [sira, setSira] = useState(0);
+  return (
+    <Rehber
+      sira={sira}
+      onSira={setSira}
+      ajanlar={HESAP_RAPORLARI}
+      onAyar={onAyar}
+      onKapat={onKapat}
+    />
+  );
+}
+
+const bas = (ad: string) => fireEvent.click(screen.getByRole("button", { name: ad }));
+
+describe("the introduction", () => {
+  it("goes from part to part and closes at the end", () => {
+    render(<Deneme />);
+    const bolumler = within(screen.getByRole("navigation")).getAllByRole("button");
+    expect(document.activeElement?.textContent).toBe(m.ileri);
+    expect(screen.queryByRole("button", { name: m.geri })).toBeNull();
+    for (const bolum of bolumler.slice(0, -1)) {
+      expect(bolum.getAttribute("aria-current")).toBe("step");
+      bas(m.ileri);
+    }
+    expect(screen.queryByRole("button", { name: m.ileri })).toBeNull();
+    expect(onKapat).not.toHaveBeenCalled();
+    bas(m.basla);
+    expect(onKapat).toHaveBeenCalledOnce();
+  });
+
+  it("goes back, and to any part at once", () => {
+    render(<Deneme />);
+    bas(m.sesli.ad);
+    expect(screen.getByRole("heading", { name: m.sesli.baslik })).toBeTruthy();
+    bas(m.geri);
+    expect(screen.getByRole("heading", { name: m.ada.baslik })).toBeTruthy();
+  });
+
+  it("leads to where the thing it tells about is switched on", () => {
+    render(<Deneme />);
+    bas(m.telefon.ad);
+    bas(m.telefon.dugme);
+    expect(onAyar).toHaveBeenCalledExactlyOnceWith("telefon");
+    expect(onKapat).not.toHaveBeenCalled();
+  });
+
+  it("closes with Escape", () => {
+    render(<Deneme />);
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(onKapat).toHaveBeenCalledOnce();
+  });
+
+  it.each(DILLER)("draws every part in %s", (dil) => {
+    for (let sira = 0; sira < 8; sira += 1) {
+      const { unmount } = render(
+        <DilBaglami.Provider value={dil}>
+          <Rehber
+            sira={sira}
+            onSira={() => {}}
+            ajanlar={null}
+            onAyar={() => {}}
+            onKapat={() => {}}
+          />
+        </DilBaglami.Provider>,
+      );
+      expect(screen.getByRole("dialog", { name: ceviriler[dil].baslik })).toBeTruthy();
+      unmount();
+    }
+  });
+
+  it("comes by itself only until it was closed once", () => {
+    const kayit = new Map<string, string>();
+    const depo = {
+      getItem: (ad: string) => kayit.get(ad) ?? null,
+      setItem: (ad: string, deger: string) => void kayit.set(ad, deger),
+    };
+    expect(rehberGoruldu(depo)).toBe(false);
+    rehberGorulduSay(depo);
+    expect(rehberGoruldu(depo)).toBe(true);
+  });
+});
