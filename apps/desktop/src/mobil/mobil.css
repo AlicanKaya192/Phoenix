@@ -813,17 +813,8 @@
   border-top: 1px solid var(--line);
   border-radius: 26px 26px 0 0;
   background: var(--surface);
-}
-
-[data-hareket="tam"] .mbl-alt-sayfa {
-  animation: mbl-gelir 200ms ease-out;
-}
-
-@keyframes mbl-gelir {
-  from {
-    transform: translateY(40%);
-    opacity: 0;
-  }
+  /* The spring lifts it a little too far; nothing shows below it then. */
+  box-shadow: 0 40px 0 var(--surface);
 }
 
 .mbl-alt-bas {

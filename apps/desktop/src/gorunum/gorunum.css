@@ -50,7 +50,8 @@
     .nok,
     .aga-panel,
     .belge-panel,
-    .harita-panel
+    .harita-panel,
+    .mbl-alt-sayfa
   ) {
   animation: 0.42s var(--yay) backwards;
 }
@@ -91,6 +92,10 @@
   animation-name: yay-panel;
 }
 
+[data-gecis="akici"] .mbl-alt-sayfa {
+  animation-name: yay-alttan;
+}
+
 /* `scale` and `translate` leave an element's own `transform` alone. */
 @keyframes yay-menu {
   from {
@@ -118,6 +123,13 @@
   from {
     opacity: 0;
     translate: 18px 0;
+  }
+}
+
+@keyframes yay-alttan {
+  from {
+    opacity: 0;
+    translate: 0 40%;
   }
 }
 
