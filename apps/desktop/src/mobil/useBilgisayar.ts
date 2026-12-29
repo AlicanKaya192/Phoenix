@@ -5,7 +5,7 @@ import type { PhoneAnswer } from "../protokol/uretilen/PhoneAnswer";
 import type { PhoneCall } from "../protokol/uretilen/PhoneCall";
 import type { PhoneRights } from "../protokol/uretilen/PhoneRights";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
-import type { Hat, MobilKabuk } from "./kabuk";
+import { type Hat, type MobilKabuk, telefonunAdi } from "./kabuk";
 import { kayitlariBirlestir, sonSira } from "./kayitlar";
 
 const YETKISIZ: PhoneRights = { writes: false, answers: false };
@@ -78,7 +78,7 @@ export function useBilgisayar(kabuk: MobilKabuk): Bilgisayar {
   }, [listeyiGetir]);
 
   const tanis = useCallback(async () => {
-    const cevap = await cagir({ do: "hello", version: SURUM });
+    const cevap = await cagir({ do: "hello", version: SURUM, name: telefonunAdi() });
     if (cevap.kind === "welcome") {
       setYetki(cevap.rights);
       setAd(cevap.computer);

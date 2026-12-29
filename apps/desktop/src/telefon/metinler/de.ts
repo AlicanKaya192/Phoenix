@@ -31,6 +31,16 @@ export const de: TelefonMetinleri = {
   yazarAciklama: "Schreibt in sichtbaren Chats, beginnt neue und stoppt den Agenten.",
   onaylar: "Darf freigeben",
   onaylarAciklama: "Sagt vom Telefon aus Ja oder Nein zu Befehlen, nach denen der Agent fragt.",
+  yetkiler: "Rechte einstellen",
+  yetkiNe: "Diese Rechte gelten nur für dieses Telefon. Lesen ist immer erlaubt.",
+  bitti: "Fertig",
+  /** By whether it writes and whether it answers. */
+  yetkiOzeti: {
+    "false-false": "Liest nur",
+    "true-false": "Schreibt",
+    "false-true": "Genehmigt",
+    "true-true": "Schreibt und genehmigt",
+  },
   kaldir: "Entfernen",
   not: "Alles, was vom Telefon kommt, läuft mit strengen Berechtigungen: Dauerhafte Freigaben gelten nicht, jeder Befehl wird einzeln gefragt.",
   duvar:

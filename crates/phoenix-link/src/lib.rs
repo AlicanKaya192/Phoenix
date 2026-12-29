@@ -25,7 +25,7 @@ pub use invitation::{BadInvitation, INVITATION_MARK, Invitation, Secret};
 pub use line::{Line, LineError, PAIR, TALK, send_away, was_sent_away};
 pub use pairing::{
     Hello, Paired, Pairing, PairingError, Verdict, begin_pairing, begin_pairing_with_digits,
-    first_words,
+    first_words, plain_name,
 };
 
 pub use iroh::endpoint::{Connection, RecvStream, SendStream};

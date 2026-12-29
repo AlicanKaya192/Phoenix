@@ -168,6 +168,17 @@ impl Phones {
         })
     }
 
+    /// The phone says itself what it is called. An empty name tells nothing.
+    pub fn rename(&self, id: &str, name: &str) -> Result<(), PhoneFault> {
+        self.change(|kept| {
+            for phone in &mut kept.phones {
+                if phone.id == id && !name.is_empty() {
+                    name.clone_into(&mut phone.name);
+                }
+            }
+        })
+    }
+
     /// What the phone may do now; `None` for one that was never paired, was
     /// removed, or may not be heard.
     pub fn rights_of(&self, id: &str) -> Option<PhoneRights> {
@@ -352,6 +363,22 @@ mod tests {
         );
         done(phones.remove("a"));
         assert_eq!(phones.rights_of("a"), None);
+    }
+
+    #[test]
+    fn phone_that_has_another_name_now_keeps_its_rights() {
+        let phones = opened(&folder("telefon-ad"), &Arc::default());
+        done(phones.add("a", "Android"));
+        let writes = PhoneRights {
+            writes: true,
+            answers: false,
+        };
+        done(phones.set_rights("a", writes));
+        for (told, kept) in [("Galaxy S24", "Galaxy S24"), ("", "Galaxy S24")] {
+            done(phones.rename("a", told));
+            let known = phones.list(|_| true).remove(0);
+            assert_eq!((known.name.as_str(), known.rights), (kept, writes));
+        }
     }
 
     #[test]

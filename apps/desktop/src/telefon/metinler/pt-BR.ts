@@ -31,6 +31,16 @@ export const ptBR: TelefonMetinleri = {
   yazarAciklama: "Escreve nas conversas que vê, abre novas e para o agente.",
   onaylar: "Pode aprovar",
   onaylarAciklama: "Responde sim ou não pelo celular aos comandos que o agente pergunta.",
+  yetkiler: "Definir permissões",
+  yetkiNe: "Valem só para este celular. A leitura das conversas é sempre permitida.",
+  bitti: "Concluir",
+  /** By whether it writes and whether it answers. */
+  yetkiOzeti: {
+    "false-false": "Só lê",
+    "true-false": "Escreve",
+    "false-true": "Aprova",
+    "true-true": "Escreve e aprova",
+  },
   kaldir: "Remover",
   not: "Tudo o que vem do celular roda com permissões rígidas: suas permissões duradouras não valem, cada comando é perguntado.",
   duvar:

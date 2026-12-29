@@ -9,7 +9,7 @@ use phoenix_core::{AgentLauncher, Core, PhoneFault, Phones, ThisComputer, now_ms
 use phoenix_link::{
     Connection, DeviceId, DeviceKey, Digits, Doorplate, Hello, Invitation, LINE_PORTS, Line, PAIR,
     Paired, PairingError, RecvStream, Secret, SendStream, TALK, Verdict, comparison_code,
-    door_beside, first_words, read_frame, send_away, write_frame,
+    door_beside, first_words, plain_name, read_frame, send_away, write_frame,
 };
 use phoenix_protocol::{
     PhoneAnswer, PhoneCall, PhoneDenial, PhoneEnvelope, PhoneInvitation, PhoneMessage,
@@ -584,12 +584,21 @@ async fn answer_calls<L: AgentLauncher>(
     while let Ok(PhoneEnvelope { id: number, call }) = read_frame(&mut receive, LONGEST_CALL).await
     {
         let greets = matches!(call, PhoneCall::Hello { .. });
+        let called = match &call {
+            PhoneCall::Hello { name, .. } => name.as_deref().map(plain_name),
+            _ => None,
+        };
         let outcome = if has_greeted || greets {
             room.core.answer_phone(id, computer, call).await
         } else {
             Err(PhoneDenial::NotAllowed)
         };
-        has_greeted |= matches!(outcome, Ok(PhoneAnswer::Welcome { .. }));
+        let is_welcome = matches!(outcome, Ok(PhoneAnswer::Welcome { .. }));
+        has_greeted |= is_welcome;
+        if let Some(name) = called.filter(|_| is_welcome) {
+            // What is not kept is told again with the next call.
+            let _ = room.phones().rename(id, &name);
+        }
         let message = match outcome {
             Ok(answer) => PhoneMessage::Answer { id: number, answer },
             Err(why) => PhoneMessage::Refused { id: number, why },

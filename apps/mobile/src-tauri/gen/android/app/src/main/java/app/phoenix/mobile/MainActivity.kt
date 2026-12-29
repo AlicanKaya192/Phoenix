@@ -70,6 +70,7 @@ class MainActivity : TauriActivity() {
     webView.addJavascriptInterface(Bars(), "PhoenixBars")
     webView.addJavascriptInterface(Lock(), "PhoenixLock")
     webView.addJavascriptInterface(Network(), "PhoenixNetwork")
+    webView.addJavascriptInterface(Device(), "PhoenixDevice")
     page = webView
   }
 
@@ -88,6 +89,19 @@ class MainActivity : TauriActivity() {
   private inner class Lock {
     @JavascriptInterface
     fun isSet(): Boolean = getSystemService(KeyguardManager::class.java).isDeviceSecure
+  }
+
+  /** What the user knows this phone by on the computer: its name, and the model when that differs. */
+  private inner class Device {
+    @JavascriptInterface
+    fun name(): String {
+      val given = Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME).orEmpty()
+      return when {
+        given.isBlank() -> "${Build.MANUFACTURER} ${Build.MODEL}"
+        given.contains(Build.MODEL, ignoreCase = true) -> given
+        else -> "$given (${Build.MODEL})"
+      }
+    }
   }
 
   /** Lets the page have the system's bars follow its theme. It can do nothing else. */

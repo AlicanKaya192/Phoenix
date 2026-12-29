@@ -31,6 +31,16 @@ export const en: TelefonMetinleri = {
   yazarAciklama: "Writes in the chats it sees, starts new ones and stops the agent.",
   onaylar: "May approve",
   onaylarAciklama: "Says yes or no from the phone to commands the agent asks about.",
+  yetkiler: "Set permissions",
+  yetkiNe: "These hold for this phone only. Reading the chats is always on.",
+  bitti: "Done",
+  /** By whether it writes and whether it answers. */
+  yetkiOzeti: {
+    "false-false": "Only reads",
+    "true-false": "Writes",
+    "false-true": "Approves",
+    "true-true": "Writes and approves",
+  },
   kaldir: "Remove",
   not: "Everything that comes from a phone runs with strict permissions: your lasting permissions do not apply, each command is asked about.",
   duvar:

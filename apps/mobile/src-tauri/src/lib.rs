@@ -9,7 +9,7 @@ use tauri::{Emitter, Manager, State};
 
 /// What happens on the line, for the page.
 const TOLD: &str = "phone-told";
-/// What the computer's user sees until they compare the codes.
+/// What the computer's user sees of a phone that does not know its model.
 const NAME: &str = if cfg!(target_os = "ios") {
     "iPhone"
 } else {
@@ -64,8 +64,13 @@ fn phone_state(phone: Held<'_>) -> PhoneNow {
 }
 
 #[tauri::command]
-async fn begin_pairing(phone: Held<'_>, code: String) -> Result<String, Trouble> {
-    Ok(phone.begin_pairing(&code, NAME).await?)
+async fn begin_pairing(
+    phone: Held<'_>,
+    code: String,
+    name: Option<String>,
+) -> Result<String, Trouble> {
+    let name = name.as_deref().unwrap_or(NAME);
+    Ok(phone.begin_pairing(&code, name).await?)
 }
 
 #[tauri::command]

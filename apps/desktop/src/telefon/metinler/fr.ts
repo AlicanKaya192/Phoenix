@@ -31,6 +31,16 @@ export const fr: TelefonMetinleri = {
   yazarAciklama: "Écrit dans les discussions visibles, en ouvre de nouvelles et arrête l’agent.",
   onaylar: "Peut approuver",
   onaylarAciklama: "Répond oui ou non depuis le téléphone aux commandes que l’agent soumet.",
+  yetkiler: "Régler les droits",
+  yetkiNe: "Ces droits ne valent que pour ce téléphone. La lecture est toujours permise.",
+  bitti: "Terminé",
+  /** By whether it writes and whether it answers. */
+  yetkiOzeti: {
+    "false-false": "Lecture seule",
+    "true-false": "Écrit",
+    "false-true": "Approuve",
+    "true-true": "Écrit et approuve",
+  },
   kaldir: "Retirer",
   not: "Tout ce qui vient d’un téléphone s’exécute avec des autorisations strictes : vos autorisations durables ne s’appliquent pas, chaque commande est demandée.",
   duvar:

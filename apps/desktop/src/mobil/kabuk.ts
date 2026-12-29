@@ -42,6 +42,7 @@ interface EkranKilidi {
 declare global {
   interface Window {
     PhoenixLock?: EkranKilidi;
+    PhoenixDevice?: { name: () => string };
   }
 }
 
@@ -59,9 +60,14 @@ async function sahibiMi(reason: string): Promise<boolean> {
   }
 }
 
+/** The phone's own name with its model, so that the user can tell their phones apart. */
+export function telefonunAdi(): string | undefined {
+  return window.PhoenixDevice?.name();
+}
+
 export const mobilKabuk: MobilKabuk = {
   durum: () => invoke("phone_state"),
-  eslesmeyeBasla: (code) => invoke("begin_pairing", { code }),
+  eslesmeyeBasla: (code) => invoke("begin_pairing", { code, name: telefonunAdi() }),
   eslesmeyiBitir: (same) => invoke("finish_pairing", { same }),
   cagir: (call) => invoke("phone_call", { call }),
   sahibiMi,

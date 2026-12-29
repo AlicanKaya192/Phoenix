@@ -58,7 +58,7 @@ impl<L: AgentLauncher> Core<L> {
     ) -> Result<PhoneAnswer, PhoneDenial> {
         let rights = self.phones.rights_of(id).ok_or(PhoneDenial::NotAllowed)?;
         match call {
-            PhoneCall::Hello { version } => welcome(version, computer, rights),
+            PhoneCall::Hello { version, .. } => welcome(version, computer, rights),
             PhoneCall::Chats => Ok(PhoneAnswer::Chats {
                 sessions: self.chats_for_phones()?,
             }),

@@ -104,7 +104,7 @@ pub async fn first_words(
         let hello = Hello {
             secret,
             has_proved_digits,
-            name: one_line(&words.name),
+            name: plain_name(&words.name),
         };
         Ok((hello, send, receive))
     };
@@ -135,7 +135,7 @@ async fn hear_proof(
 }
 
 /// The name is a stranger's: it may not break a line or hide what follows.
-fn one_line(name: &str) -> String {
+pub fn plain_name(name: &str) -> String {
     name.chars()
         .filter(|letter| letter.is_alphanumeric() || " .-_()'".contains(*letter))
         .take(LONGEST_NAME)
@@ -235,8 +235,11 @@ mod tests {
 
     #[test]
     fn name_of_a_stranger_stays_on_one_short_line() {
-        assert_eq!(one_line("Alican'ın telefonu (2)"), "Alican'ın telefonu (2)");
-        assert_eq!(one_line(" a\n\u{202e}b<i> "), "abi");
-        assert_eq!(one_line(&"x".repeat(500)).len(), LONGEST_NAME);
+        assert_eq!(
+            plain_name("Alican'ın telefonu (2)"),
+            "Alican'ın telefonu (2)"
+        );
+        assert_eq!(plain_name(" a\n\u{202e}b<i> "), "abi");
+        assert_eq!(plain_name(&"x".repeat(500)).len(), LONGEST_NAME);
     }
 }

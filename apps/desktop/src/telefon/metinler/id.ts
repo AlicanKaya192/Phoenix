@@ -30,6 +30,16 @@ export const id: TelefonMetinleri = {
   yazarAciklama: "Menulis di obrolan yang terlihat, memulai yang baru, dan menghentikan agen.",
   onaylar: "Boleh memberi izin",
   onaylarAciklama: "Menjawab ya atau tidak dari ponsel untuk perintah yang ditanyakan agen.",
+  yetkiler: "Atur izin",
+  yetkiNe: "Izin ini hanya berlaku untuk ponsel ini. Membaca obrolan selalu aktif.",
+  bitti: "Selesai",
+  /** By whether it writes and whether it answers. */
+  yetkiOzeti: {
+    "false-false": "Hanya membaca",
+    "true-false": "Menulis",
+    "false-true": "Menyetujui",
+    "true-true": "Menulis dan menyetujui",
+  },
   kaldir: "Hapus",
   not: "Semua yang datang dari ponsel berjalan dengan izin ketat: izin tetap Anda tidak berlaku, setiap perintah ditanyakan.",
   duvar:

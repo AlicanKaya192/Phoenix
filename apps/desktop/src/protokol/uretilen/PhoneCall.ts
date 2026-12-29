@@ -4,7 +4,11 @@ import type { AgentKind } from "./AgentKind";
 /**
  * What a paired phone asks for.
  */
-export type PhoneCall = { "do": "hello", version: number, } | { "do": "chats" } | { "do": "record", session_id: string, after_seq: number, } | { "do": "write", session_id: string, text: string, } | { "do": "begin", agent: AgentKind, text: string, beside: string | null, } | { "do": "stop", session_id: string, } | { "do": "answer_permission", session_id: string, request_id: string, fingerprint: string, 
+export type PhoneCall = { "do": "hello", version: number, 
+/**
+ * What the phone is called now; the computer's user knows it by that.
+ */
+name?: string, } | { "do": "chats" } | { "do": "record", session_id: string, after_seq: number, } | { "do": "write", session_id: string, text: string, } | { "do": "begin", agent: AgentKind, text: string, beside: string | null, } | { "do": "stop", session_id: string, } | { "do": "answer_permission", session_id: string, request_id: string, fingerprint: string, 
 /**
  * For this one time; more is allowed at the computer only.
  */

@@ -29,6 +29,16 @@ export const tr = {
   yazarAciklama: "Gördüğü sohbetlere yazar, yeni sohbet açar, ajanı durdurur.",
   onaylar: "Onay verebilsin",
   onaylarAciklama: "Ajanın izin istediği komutlara telefondan evet ya da hayır der.",
+  yetkiler: "Yetkileri ayarla",
+  yetkiNe: "Bu yetkiler yalnızca bu telefon için geçerlidir. Sohbetleri okumak hep açıktır.",
+  bitti: "Bitti",
+  /** By whether it writes and whether it answers. */
+  yetkiOzeti: {
+    "false-false": "Yalnızca okur",
+    "true-false": "Yazar",
+    "false-true": "Onay verir",
+    "true-true": "Yazar ve onay verir",
+  },
   kaldir: "Kaldır",
   not: "Telefondan gelen her iş sıkı izinle çalışır: verdiğin kalıcı izinler geçmez, her komut ayrıca sorulur.",
   duvar:

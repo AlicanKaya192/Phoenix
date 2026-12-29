@@ -12,7 +12,7 @@ export const ORNEK_TELEFON: PhoneState = {
   phones: [
     {
       id: "a",
-      name: "Android telefon",
+      name: "Galaxy S24",
       rights: { writes: true, answers: true },
       connected: true,
       last_seen_at_ms: ORNEK_AN,
@@ -59,7 +59,7 @@ export const ORNEK_DAVET: PhoneInvitation = {
 
 export const ORNEK_DOGRULAMA: PhoneInvitation = {
   stage: "asked",
-  name: "Android telefon",
+  name: "Galaxy S24",
   code: "482913",
   until_ms: ORNEK_AN + 4 * 60 * 1000,
   confirmed_there: false,

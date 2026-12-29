@@ -323,6 +323,7 @@ impl Phone {
         let mut talk = self.call(invitation).await;
         let hello = PhoneCall::Hello {
             version: PHONE_PROTOCOL_VERSION,
+            name: None,
         };
         let answer = talk.ask(hello).await.expect("it is welcome");
         assert!(matches!(answer, PhoneAnswer::Welcome { .. }));
@@ -542,6 +543,24 @@ async fn phone_that_was_never_paired_or_was_removed_hears_nothing() {
     let _ = write_frame(&mut again.send, &hello).await;
     assert!(again.read().await.is_none());
     assert!(was_sent_away(&again.connection));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn phone_says_what_it_is_called_and_gains_nothing_by_it() {
+    let computer = Computer::on("adli").await;
+    let (phone, invitation) = Phone::paired(&computer, PhoneRights::default()).await;
+    let mut talk = phone.greeted(&invitation).await;
+    let hello = PhoneCall::Hello {
+        version: PHONE_PROTOCOL_VERSION,
+        name: Some("Galaxy\n\u{202e}S24 (SM-S921B)".to_owned()),
+    };
+    talk.ask(hello).await.expect("it is welcome");
+    let state = computer.after(PhoneRequest::Look).await;
+    let [known] = state.phones.as_slice() else {
+        panic!("one phone is paired: {:?}", state.phones);
+    };
+    assert_eq!(known.name, "GalaxyS24 (SM-S921B)", "on one plain line");
+    assert_eq!(known.rights, PhoneRights::default());
 }
 
 #[tokio::test(flavor = "multi_thread")]

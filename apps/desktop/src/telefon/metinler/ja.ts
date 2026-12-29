@@ -32,6 +32,16 @@ export const ja: TelefonMetinleri = {
   onaylar: "承認を許可",
   onaylarAciklama:
     "エージェントが確認を求めるコマンドに、スマートフォンから「はい」か「いいえ」で答えます。",
+  yetkiler: "権限を設定",
+  yetkiNe: "この権限はこのスマートフォンだけに適用されます。チャットの閲覧は常に可能です。",
+  bitti: "完了",
+  /** By whether it writes and whether it answers. */
+  yetkiOzeti: {
+    "false-false": "閲覧のみ",
+    "true-false": "書き込み可",
+    "false-true": "承認可",
+    "true-true": "書き込みと承認が可能",
+  },
   kaldir: "削除",
   not: "スマートフォンからの作業はすべて厳しい権限で動きます。継続的な許可は適用されず、コマンドごとに確認します。",
   duvar:

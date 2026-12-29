@@ -30,6 +30,16 @@ export const zh: TelefonMetinleri = {
   yazarAciklama: "在可见的对话中留言、新建对话并停止智能体。",
   onaylar: "允许批准",
   onaylarAciklama: "在手机上对智能体询问的命令回答是或否。",
+  yetkiler: "设置权限",
+  yetkiNe: "这些权限仅适用于这部手机。始终可以阅读对话。",
+  bitti: "完成",
+  /** By whether it writes and whether it answers. */
+  yetkiOzeti: {
+    "false-false": "仅可阅读",
+    "true-false": "可写入",
+    "false-true": "可批准",
+    "true-true": "可写入和批准",
+  },
   kaldir: "移除",
   not: "来自手机的所有操作都以严格权限运行：长期权限不适用，每条命令都会询问。",
   duvar:

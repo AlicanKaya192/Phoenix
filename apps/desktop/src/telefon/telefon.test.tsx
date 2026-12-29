@@ -89,10 +89,22 @@ describe("phones in the settings", () => {
 
   it("gives one phone one right and leaves the other as it is", async () => {
     const { cekirdek, kullanici } = ac(ORNEK_TELEFON);
-    await kullanici.click(await screen.findByRole("switch", { name: `Tablet: ${m.yazar}` }));
+    await kullanici.click(await screen.findByRole("button", { name: `${m.yetkiler}: Tablet` }));
+    const pencere = within(screen.getByRole("dialog", { name: "Tablet" }));
+    await kullanici.click(pencere.getByRole("switch", { name: m.yazar }));
     expect(cekirdek.istekler).toEqual([
       { do: "set_rights", id: "b", rights: { writes: true, answers: false } },
     ]);
+  });
+
+  it("tells the phones apart by their names and by what each may do", async () => {
+    ac(ORNEK_TELEFON);
+    const satir = (ad: string) => screen.getByText(ad).closest(".srow2")?.textContent;
+    await screen.findByText("Tablet");
+    expect(satir("Galaxy S24")).toContain(m.yetkiOzeti["true-true"]);
+    expect(satir("Tablet")).toContain(m.yetkiOzeti["false-false"]);
+    // The rights are not on the page itself, where they could be taken for another phone's.
+    expect(screen.queryByRole("switch", { name: m.yazar })).toBeNull();
   });
 
   it("says why nothing has changed", async () => {

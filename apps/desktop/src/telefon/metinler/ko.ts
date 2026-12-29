@@ -30,6 +30,16 @@ export const ko: TelefonMetinleri = {
   yazarAciklama: "보이는 대화에 쓰고, 새 대화를 시작하고, 에이전트를 멈춥니다.",
   onaylar: "승인 허용",
   onaylarAciklama: "에이전트가 묻는 명령에 휴대폰에서 예 또는 아니요로 답합니다.",
+  yetkiler: "권한 설정",
+  yetkiNe: "이 권한은 이 휴대폰에만 적용됩니다. 대화 읽기는 항상 허용됩니다.",
+  bitti: "완료",
+  /** By whether it writes and whether it answers. */
+  yetkiOzeti: {
+    "false-false": "읽기만 가능",
+    "true-false": "쓰기 가능",
+    "false-true": "승인 가능",
+    "true-true": "쓰기와 승인 가능",
+  },
   kaldir: "제거",
   not: "휴대폰에서 온 작업은 모두 엄격한 권한으로 실행됩니다. 지속 권한은 적용되지 않고 명령마다 묻습니다.",
   duvar:

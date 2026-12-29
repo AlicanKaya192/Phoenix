@@ -14,6 +14,7 @@ import type { PhoneState } from "../protokol/uretilen/PhoneState";
 import { AcmaUyarisi } from "../yerelApi/AcmaUyarisi";
 import { Eslesme } from "./Eslesme";
 import { useTelefonMetinleri } from "./metinler";
+import { YetkiPenceresi } from "./YetkiPenceresi";
 import "../kopru/kopru.css";
 
 export const TELEFON_YOK: PhoneState = {
@@ -43,6 +44,8 @@ export function Telefon({ cekirdek, ilkDurum, ilkUyari = false, simdi }: Telefon
   const [soruyor, setSoruyor] = useState(ilkUyari);
   /** The code the user has said yes to; another phone's would be another one. */
   const [onaylanan, setOnaylanan] = useState<string | null>(null);
+  /** The phone whose rights are open. */
+  const [ayarlanan, setAyarlanan] = useState<string | null>(null);
   const [bekliyor, setBekliyor] = useState(false);
   const [hata, setHata] = useState<{ baslik: string; neden: string } | null>(null);
   const acik = durum.on && kilit === null;
@@ -102,6 +105,7 @@ export function Telefon({ cekirdek, ilkDurum, ilkUyari = false, simdi }: Telefon
   };
 
   const { invitation: davet, phones: telefonlar } = durum;
+  const secilen = telefonlar.find(({ id }) => id === ayarlanan);
   const ayni = async () => {
     if (davet?.stage === "asked" && (await yap({ do: "codes_match" }))) {
       setOnaylanan(davet.code);
@@ -147,6 +151,15 @@ export function Telefon({ cekirdek, ilkDurum, ilkUyari = false, simdi }: Telefon
       </Grup>
       {acik && (
         <Grup baslik={m.telefonlar}>
+          {telefonlar.map((telefon) => (
+            <TelefonSatiri
+              key={telefon.id}
+              telefon={telefon}
+              bekliyor={bekliyor}
+              onYetkiler={() => setAyarlanan(telefon.id)}
+              onKaldir={() => void yap({ do: "remove", id: telefon.id })}
+            />
+          ))}
           {davet ? (
             <Eslesme
               davet={davet}
@@ -168,15 +181,16 @@ export function Telefon({ cekirdek, ilkDurum, ilkUyari = false, simdi }: Telefon
               </button>
             </Satir>
           )}
-          {telefonlar.map((telefon) => (
-            <TelefonSatirlari
-              key={telefon.id}
-              telefon={telefon}
-              bekliyor={bekliyor}
-              onYap={(request) => void yap(request)}
-            />
-          ))}
         </Grup>
+      )}
+      {acik && secilen && (
+        <YetkiPenceresi
+          telefon={secilen}
+          ad={secilen.name || m.telefon}
+          bekliyor={bekliyor}
+          onYetki={(rights) => void yap({ do: "set_rights", id: secilen.id, rights })}
+          onKapat={() => setAyarlanan(null)}
+        />
       )}
       {soruyor && (
         <AcmaUyarisi
@@ -193,46 +207,46 @@ export function Telefon({ cekirdek, ilkDurum, ilkUyari = false, simdi }: Telefon
   );
 }
 
-interface TelefonSatirlariProps {
+interface TelefonSatiriProps {
   telefon: PairedPhone;
   bekliyor: boolean;
-  onYap: (request: PhoneRequest) => void;
+  onYetkiler: () => void;
+  onKaldir: () => void;
 }
 
-/** One phone, and what it may do beside reading. */
-function TelefonSatirlari({ telefon, bekliyor, onYap }: TelefonSatirlariProps) {
+/** One phone in one row: which it is, whether it is there, and what it may do. */
+function TelefonSatiri({ telefon, bekliyor, onYetkiler, onKaldir }: TelefonSatiriProps) {
   const m = useTelefonMetinleri();
   const dil = useContext(DilBaglami);
-  const { id, name, rights, connected, last_seen_at_ms } = telefon;
-  const sonGorulme = new Intl.DateTimeFormat(dil, { dateStyle: "medium", timeStyle: "short" });
-  const yetki = (ad: string, aciklama: string, hak: keyof typeof rights) => (
-    <Satir ad={ad} aciklama={aciklama} isaret={rights[hak] && <GevsetildiIsareti />}>
-      <Anahtar
-        etiket={`${name}: ${ad}`}
-        acik={rights[hak]}
-        bekliyor={bekliyor}
-        onDegistir={(on) => onYap({ do: "set_rights", id, rights: { ...rights, [hak]: on } })}
-      />
-    </Satir>
-  );
+  const { rights, connected, last_seen_at_ms } = telefon;
+  const ad = telefon.name || m.telefon;
+  const zaman = new Intl.DateTimeFormat(dil, { dateStyle: "medium", timeStyle: "short" });
+  const nerede = connected ? m.bagli : m.sonGorulme(zaman.format(last_seen_at_ms));
+  const yetkisi = m.yetkiOzeti[`${rights.writes}-${rights.answers}`];
   return (
-    <>
-      <Satir
-        ad={name || m.telefon}
-        aciklama={connected ? m.bagli : m.sonGorulme(sonGorulme.format(last_seen_at_ms))}
+    <Satir
+      ad={ad}
+      aciklama={`${nerede} · ${yetkisi}`}
+      isaret={(rights.writes || rights.answers) && <GevsetildiIsareti />}
+    >
+      <button
+        type="button"
+        className="btn2"
+        aria-label={`${m.kaldir}: ${ad}`}
+        disabled={bekliyor}
+        onClick={onKaldir}
       >
-        <button
-          type="button"
-          className="btn2"
-          aria-label={`${m.kaldir}: ${name}`}
-          disabled={bekliyor}
-          onClick={() => onYap({ do: "remove", id })}
-        >
-          {m.kaldir}
-        </button>
-      </Satir>
-      {yetki(m.yazar, m.yazarAciklama, "writes")}
-      {yetki(m.onaylar, m.onaylarAciklama, "answers")}
-    </>
+        {m.kaldir}
+      </button>
+      <button
+        type="button"
+        className="btn2"
+        aria-label={`${m.yetkiler}: ${ad}`}
+        onClick={onYetkiler}
+      >
+        <Simge ad="sliders" boyut={14} />
+        {m.yetkiler}
+      </button>
+    </Satir>
   );
 }

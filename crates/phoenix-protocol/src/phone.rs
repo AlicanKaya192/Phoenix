@@ -143,6 +143,10 @@ pub enum PhoneCall {
     /// Has to come first.
     Hello {
         version: u32,
+        /// What the phone is called now; the computer's user knows it by that.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        name: Option<String>,
     },
     Chats,
     /// What was said in a chat after the event the phone has last.

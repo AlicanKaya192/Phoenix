@@ -385,6 +385,7 @@ impl Phone {
             id: 0,
             call: PhoneCall::Hello {
                 version: PHONE_PROTOCOL_VERSION,
+                name: None,
             },
         };
         if write_frame(&mut send, &hello).await.is_err() {
