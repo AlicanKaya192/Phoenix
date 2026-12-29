@@ -329,13 +329,16 @@ impl Phone {
     /// `searches` beside the places it was seen in, too: the router may have
     /// given it another address.
     async fn talk_with(&self, computer: &Computer, searches: bool) -> Ended {
-        let mut addresses = computer.addresses.clone();
-        if searches && let Some(known) = computer.addresses.first() {
-            addresses.extend(self.line.neighbours(known.port()));
-        }
-        let calling = self.line.call(computer.id, &addresses, TALK);
-        let Ok(connection) = calling.await else {
-            return Ended::NoAnswer;
+        let calling = self.line.call(computer.id, &computer.addresses, TALK);
+        let searching = async {
+            let known = computer.addresses.first().filter(|_| searches)?;
+            self.line.search(computer.id, known.port(), TALK).await
+        };
+        // The line it was found on lives as long as the talk does.
+        let (_found_on, connection) = tokio::select! {
+            Ok(connection) = calling => (None, connection),
+            Some((line, connection)) = searching => (Some(line), connection),
+            else => return Ended::NoAnswer,
         };
         let ended = self.talk_on(&connection).await;
         if was_sent_away(&connection) {

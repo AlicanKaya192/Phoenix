@@ -7,6 +7,7 @@ use std::collections::BTreeSet;
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4};
 use std::time::Duration;
 use thiserror::Error;
+use tokio::task::JoinSet;
 use tokio::time::{Instant, sleep, timeout};
 
 /// Spoken by a phone that has read an invitation.
@@ -19,6 +20,8 @@ const UNKNOWN: u32 = 1;
 /// The networks of a computer are known this soon after it listens.
 const NETWORKS_KNOWN_WITHIN: Duration = Duration::from_secs(3);
 
+/// So few that those without anybody do not hold up the others.
+const PLACES_OF_A_LINE: usize = 64;
 /// A phone is in one, or in two while it changes.
 const MOST_NETWORKS_SEARCHED: usize = 2;
 
@@ -159,6 +162,34 @@ impl Line {
             .await
             .map_err(|_| LineError::NoAnswer("it took too long".to_owned()))?
             .map_err(|why| LineError::NoAnswer(why.to_string()))
+    }
+
+    /// Looks for `computer` at every address beside this device's own ones.
+    /// The line it is found on is not this one: where nobody is, the system
+    /// holds back for seconds what was sent there, and with it all else of the
+    /// same line. So a few places at a time are called on lines of their own,
+    /// and this one goes on calling where the computer was.
+    pub async fn search(
+        &self,
+        computer: DeviceId,
+        port: u16,
+        about: &'static [u8],
+    ) -> Option<(Self, Connection)> {
+        let mut calling = JoinSet::new();
+        for places in self.neighbours(port).chunks(PLACES_OF_A_LINE) {
+            let (key, places) = (self.endpoint.secret_key().clone(), places.to_vec());
+            calling.spawn(async move {
+                let line = Self::for_calls(key).await.ok()?;
+                let connection = line.call(computer, &places, about).await.ok()?;
+                Some((line, connection))
+            });
+        }
+        while let Some(called) = calling.join_next().await {
+            if let Ok(Some(found)) = called {
+                return Some(found);
+            }
+        }
+        None
     }
 
     /// Tells it that the phone is in another network, or awake again.

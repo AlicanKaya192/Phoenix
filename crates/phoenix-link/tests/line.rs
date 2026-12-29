@@ -90,3 +90,21 @@ async fn message_that_says_it_is_too_long_is_not_waited_for() {
     };
     tokio::join!(calling, answering);
 }
+
+#[tokio::test]
+async fn computer_that_was_away_is_reached_where_it_was() {
+    let key = DeviceKey::generate();
+    let first = Line::listen(key.clone(), HERE).await.expect("it listens");
+    let place = [first.bound().expect("a port")];
+    first.close().await;
+    let phone = Line::for_calls(DeviceKey::generate()).await.expect("opens");
+    let gone = phone.call(key.public(), &place, TALK).await;
+    assert!(gone.is_err(), "nobody is there");
+
+    let back = Line::listen(key.clone(), place[0])
+        .await
+        .expect("it is back");
+    let hearing = async { back.next_call().await.expect("a call").await };
+    let (called, heard) = tokio::join!(phone.call(key.public(), &place, TALK), hearing);
+    assert!(called.is_ok() && heard.is_some());
+}
