@@ -271,6 +271,7 @@ describe("Ayarlar: what is shown in the live app", () => {
       "Hesaplar ve modeller",
       "MCP sunucuları",
       "Eklentiler",
+      "Telefon ve eşleşme",
       "Vault",
       "Hafıza",
       "Görünüm",

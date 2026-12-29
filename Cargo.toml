@@ -11,9 +11,11 @@ members = [
     "crates/phoenix-core",
     "crates/phoenix-ear",
     "crates/phoenix-git",
+    "crates/phoenix-link",
     "crates/phoenix-local",
     "crates/phoenix-onnx",
     "crates/phoenix-permission",
+    "crates/phoenix-phone",
     "crates/phoenix-platform",
     "crates/phoenix-store",
     "crates/phoenix-telemetry",
@@ -31,7 +33,7 @@ members = [
 ]
 # The Tauri shell and spikes keep their own lock files so the workspace build
 # stays free of WebView system libraries.
-exclude = ["apps/desktop/src-tauri", "spikes/s0-3-kabuk", "spikes/s0-6-ada"]
+exclude = ["apps/desktop/src-tauri", "apps/mobile/src-tauri", "spikes/s0-3-kabuk", "spikes/s0-6-ada"]
 
 [workspace.package]
 edition = "2024"

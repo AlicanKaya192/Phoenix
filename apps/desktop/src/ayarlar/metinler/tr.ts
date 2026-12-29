@@ -25,6 +25,7 @@ export const tr = {
     hakkinda: "Hakkında",
   },
   aciklamalar: {
+    telefon: "Phoenix'in telefon uygulaması ve bağlanabilen telefonlar.",
     ada: "Phoenix'in ekranın üstündeki küçük penceresi.",
     genel: "Uygulamanın temel davranışı.",
     ajanlar: "Ekibini kur: her ajana ad, rol, yetki ve kendine özel kurallar ver.",

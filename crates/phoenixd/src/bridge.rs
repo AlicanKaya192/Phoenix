@@ -43,7 +43,12 @@ struct Turns(HashMap<String, Asked>);
 impl Turns {
     fn note(&mut self, event: &Event) -> Option<(String, Told)> {
         let session = &event.session_id;
-        if let EventKind::WrittenByBridge { writer_id, .. } = &event.kind {
+        if let EventKind::WrittenByBridge {
+            writer_id,
+            by_phone: false,
+            ..
+        } = &event.kind
+        {
             let asked = Asked {
                 person: writer_id.clone(),
                 begins: true,

@@ -16,6 +16,10 @@ allow = [
     "MPL-2.0",
     "Unicode-3.0",
     "Zlib",
+    # Brought in by the line to the phones.
+    "BSD-2-Clause",
+    "CDLA-Permissive-2.0",
+    "Unlicense",
 ]
 
 # SQLCipher's source package bundles SQLite (public-domain "blessing") and

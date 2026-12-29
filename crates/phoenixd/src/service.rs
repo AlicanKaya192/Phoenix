@@ -4,6 +4,7 @@ use crate::api::ApiDoor;
 use crate::audit::{AuditSources, audit};
 use crate::computer::Computer;
 use crate::gate::Role;
+use crate::phones::{PhoneDoor, PhonePlace};
 use crate::server::Service;
 use crate::web_page::{WebDoor, tab};
 use crate::webhook::WebhookDoor;
@@ -42,6 +43,7 @@ pub struct CoreService<L: AgentLauncher> {
     api: Option<ApiDoor<L>>,
     webhook: Option<WebhookDoor<L>>,
     web_page: Option<WebDoor<L>>,
+    phones: Option<PhoneDoor<L>>,
     /// For the tabs, which ask this service by a door it holds itself.
     itself: OnceLock<Weak<Self>>,
 }
@@ -65,6 +67,7 @@ impl<L: AgentLauncher> CoreService<L> {
             api: None,
             webhook: None,
             web_page: None,
+            phones: None,
             itself: OnceLock::new(),
         }
     }
@@ -112,6 +115,24 @@ impl<L: AgentLauncher> CoreService<L> {
         Self {
             web_page: Some(door),
             ..self
+        }
+    }
+
+    /// Lets the user's phones call at `place`, and opens the line now if it
+    /// was left open. `name` is what a paired phone calls this computer.
+    pub async fn with_phones(self, place: PhonePlace, name: String) -> Self {
+        let door = PhoneDoor::new(Arc::clone(&self.core), place, name);
+        door.settle().await;
+        Self {
+            phones: Some(door),
+            ..self
+        }
+    }
+
+    /// For the end of the process.
+    pub async fn hang_up_on_phones(&self) {
+        if let Some(door) = &self.phones {
+            door.close().await;
         }
     }
 
@@ -758,6 +779,10 @@ impl<L: AgentLauncher> CoreService<L> {
                     door.settle(itself).await;
                 }
                 self.core.bridge().look_again();
+                self.core.phones().look_again();
+                if let Some(door) = &self.phones {
+                    door.settle().await;
+                }
                 Ok(ResponseBody::Policy { policy })
             }
             Request::GetAgentLimits => Ok(ResponseBody::AgentLimits {
@@ -1103,6 +1128,13 @@ impl<L: AgentLauncher> CoreService<L> {
             Request::Board { request } => self.on_board(request).await,
             Request::Routines { request } => self.on_routines(request).await,
             Request::Triggers { request } => self.on_triggers(request).await,
+            Request::Phones { request } => {
+                let door = self.phones.as_ref().ok_or_else(forbidden)?;
+                door.on_request(request)
+                    .await
+                    .map(|reply| ResponseBody::Phones { reply })
+                    .map_err(|failure| core_error(failure.into()))
+            }
             Request::WebPage { request } => self.on_web_page(request).await,
             Request::Bridge { request } => {
                 let core = Arc::clone(&self.core);

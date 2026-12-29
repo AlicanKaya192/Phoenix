@@ -27,6 +27,7 @@ export const ko: AyarMetinleri = {
     hakkinda: "정보",
   },
   aciklamalar: {
+    telefon: "Phoenix 휴대폰 앱과 연결할 수 있는 휴대폰.",
     ada: "화면 위쪽에 있는 Phoenix의 작은 창.",
     genel: "앱의 기본 동작.",
     ajanlar: "팀을 꾸리세요. 에이전트마다 이름, 역할, 권한, 전용 규칙을 정할 수 있습니다.",

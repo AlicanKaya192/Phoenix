@@ -27,6 +27,7 @@ export const ja: AyarMetinleri = {
     hakkinda: "情報",
   },
   aciklamalar: {
+    telefon: "Phoenixのスマートフォンアプリと、接続できるスマートフォン。",
     ada: "画面の上端に出る Phoenix の小さなウィンドウ。",
     genel: "アプリの基本的な動作。",
     ajanlar:

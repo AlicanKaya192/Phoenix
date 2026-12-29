@@ -27,6 +27,7 @@ mod mcp;
 mod memory;
 mod merge;
 mod notice;
+mod phone;
 mod picture;
 mod plan;
 mod plugin;
@@ -207,6 +208,11 @@ pub use vault::{
 pub use bridge::{
     BridgeInvitation, BridgePerson, BridgeRefusal, BridgeReply, BridgeRequest, BridgeState,
     BridgeTrouble, LONGEST_BRIDGE_NAME, MOST_BRIDGE_PEOPLE,
+};
+pub use phone::{
+    MOST_PHONES, OLDEST_PHONE_PROTOCOL_VERSION, PHONE_PROTOCOL_VERSION, PairedPhone, PhoneAnswer,
+    PhoneCall, PhoneDenial, PhoneEnvelope, PhoneInvitation, PhoneMessage, PhoneRefusal, PhoneReply,
+    PhoneRequest, PhoneRights, PhoneState,
 };
 pub use web_page::{WebPageRefusal, WebPageReply, WebPageRequest, WebPageState};
 pub use workspace::{

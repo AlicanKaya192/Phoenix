@@ -27,6 +27,7 @@ export const ptBR: AyarMetinleri = {
     hakkinda: "Sobre",
   },
   aciklamalar: {
+    telefon: "O aplicativo Phoenix para celular e os celulares que podem se conectar.",
     ada: "A janelinha do Phoenix no topo da tela.",
     genel: "O comportamento básico do aplicativo.",
     ajanlar: "Monte sua equipe: dê a cada agente um nome, um papel, permissões e regras próprias.",

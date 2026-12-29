@@ -27,6 +27,7 @@ export const id: AyarMetinleri = {
     hakkinda: "Tentang",
   },
   aciklamalar: {
+    telefon: "Aplikasi Phoenix di ponsel dan ponsel yang boleh terhubung.",
     ada: "Jendela kecil Phoenix di bagian atas layar.",
     genel: "Perilaku dasar aplikasi.",
     ajanlar: "Susun tim Anda: beri tiap agen nama, peran, izin, dan aturannya sendiri.",

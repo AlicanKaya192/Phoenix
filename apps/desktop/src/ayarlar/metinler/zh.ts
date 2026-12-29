@@ -27,6 +27,7 @@ export const zh: AyarMetinleri = {
     hakkinda: "关于",
   },
   aciklamalar: {
+    telefon: "Phoenix 手机应用以及可以连接的手机。",
     ada: "Phoenix 位于屏幕顶部的小窗口。",
     genel: "应用的基本行为。",
     ajanlar: "组建你的团队：为每个智能体设定名称、角色、权限和专属规则。",

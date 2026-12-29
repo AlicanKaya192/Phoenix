@@ -31,6 +31,7 @@ import type { SecurityAudit } from "../protokol/uretilen/SecurityAudit";
 import type { WorkspaceSettings } from "../protokol/uretilen/WorkspaceSettings";
 import { ResimAyari } from "../resim/ResimAyari";
 import { SesAyarlari } from "../sesler/SesAyarlari";
+import { Telefon } from "../telefon/Telefon";
 import type { ThemeChoice } from "../tema/tema";
 import { Tetikleyiciler } from "../tetik/Tetikleyiciler";
 import type { Kabuk } from "../uygulama/kabuk";
@@ -77,6 +78,7 @@ export const CANLI_SAYFALAR = [
   "hesaplar",
   "mcp",
   "eklentiler",
+  "telefon",
   "ada",
   "vault",
   "hafiza",
@@ -167,7 +169,10 @@ export function Ayarlar({
   const kendiCikisi = useRef<Cikis | null>(null);
   const cikisYeri = cikis ?? kendiCikisi;
   const adaVar = useContext(AdaBaglami) !== null;
-  const sayfalar = CANLI_SAYFALAR.filter((aday) => aday !== "ada" || adaVar);
+  // Who else gets in is told in the window alone.
+  const sayfalar = CANLI_SAYFALAR.filter(
+    (aday) => (aday !== "ada" || adaVar) && (aday !== "telefon" || !sekmede),
+  );
   const dizin = useAyarDizini(sayfalar);
   const govdeRef = useRef<HTMLDivElement>(null);
   const yerineGit = useAyaraGit(govdeRef);
@@ -570,6 +575,8 @@ export function Ayarlar({
             simdi={simdi}
           />
         );
+      case "telefon":
+        return <Telefon cekirdek={cekirdek} />;
       case "yedek":
         return <CanliYedek cekirdek={cekirdek} kabuk={kabuk} simdi={simdi} />;
       case "kisayollar":

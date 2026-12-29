@@ -1,7 +1,9 @@
 //! "Check now": what can be found out about this installation's security at
 //! this moment. It only reads, and nothing of it is kept or sent.
 
-use phoenix_core::{AgentLauncher, Backups, Bridge, Core, CoreError, LocalApi, WebPage, now_ms};
+use phoenix_core::{
+    AgentLauncher, Backups, Bridge, Core, CoreError, LocalApi, Phones, WebPage, now_ms,
+};
 use phoenix_platform::may_be_changed;
 use phoenix_protocol::{
     AgentKind, ApiKey, AskedModel, AuditCheck, AuditFinding, AuditState, BackupCare,
@@ -76,6 +78,7 @@ pub(crate) fn audit<L: AgentLauncher>(
     ));
     findings.push(local_api(core.local_api()));
     findings.push(web_page(core.web_page()));
+    findings.push(phones(core.phones()));
     findings.push(bridge(core.bridge()));
     findings.push(agent_browser(&core.browsers().listing()));
     findings.push(finish_notice(core.finish_notices().is_on()));
@@ -310,6 +313,24 @@ fn web_page(page: &WebPage) -> AuditFinding {
         check: AuditCheck::WebPage {
             on,
             decides: page.decides(),
+        },
+        state: if on {
+            AuditState::Loosened
+        } else {
+            AuditState::Passed
+        },
+    }
+}
+
+/// Whoever holds a paired phone reads the chats the user has picked for it.
+fn phones(phones: &Phones) -> AuditFinding {
+    let on = phones.is_on();
+    let paired = phones.list(|_| false);
+    AuditFinding {
+        check: AuditCheck::Phones {
+            on,
+            phones: u32::try_from(paired.len()).unwrap_or(u32::MAX),
+            answers: paired.iter().any(|phone| phone.rights.answers),
         },
         state: if on {
             AuditState::Loosened

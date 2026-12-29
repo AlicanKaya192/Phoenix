@@ -9,7 +9,7 @@ export function planBasligi(m: PlanMetinleri, { onay, kaynak, onceki }: Plan): s
   if (onay) {
     return m.onaylandi;
   }
-  if (kaynak === "desktop") {
+  if (kaynak === "desktop" || kaynak === "phone") {
     return m.reddedildi;
   }
   return kaynak === "plan" ? m.geriCekildi : m.onaylanmadi;

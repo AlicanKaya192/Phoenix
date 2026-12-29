@@ -1,0 +1,670 @@
+/* Phoenix on a phone (ekranlar.py `phonef`): one column, and what is touched is large enough. */
+
+.mbl {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--bg);
+  background-image: var(--glow);
+  font-size: 15px;
+  line-height: 21px;
+}
+
+.mbl h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 26px;
+  letter-spacing: -0.02em;
+}
+
+.mbl h2 {
+  margin: 0;
+  padding: 6px 4px 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--faint);
+}
+
+.mbl p {
+  margin: 0;
+}
+
+.mbl .pcol {
+  min-width: 0;
+}
+
+.mbl .pcol > span {
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.mbl .ibtn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: -7px;
+}
+
+.mbl-haneler {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) 4px repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mbl-hane {
+  display: grid;
+  place-items: center;
+  height: 54px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  font-family: var(--kod-yazi);
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+/* Two groups of four, as the computer shows them. */
+.mbl-hane:nth-of-type(5) {
+  grid-column: 6;
+}
+
+.mbl-haneler > input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  border: 0;
+  opacity: 0;
+}
+
+.mbl-haneler > input:focus ~ [data-sirada] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.mbl-haneler > input:disabled ~ .mbl-hane {
+  color: var(--muted);
+}
+
+.mbl-geri > svg {
+  transform: scaleX(-1);
+}
+
+.mbl-genis {
+  flex: 1;
+}
+
+.mbl .mbl-kisa {
+  overflow: hidden;
+  font-size: 16px;
+  line-height: 22px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mbl-ust {
+  display: flex;
+  flex: none;
+  gap: 14px;
+  align-items: center;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.mbl-isik {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--warn);
+}
+
+.mbl-yesil {
+  background: var(--ok);
+}
+
+.mbl-kaydir {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  padding: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.mbl-kaydir > p {
+  color: var(--muted);
+}
+
+/* A page with little on it has that in its middle; it still scrolls when it is too much. */
+.mbl-ortala {
+  justify-content: safe center;
+}
+
+.mbl-ortala > p {
+  text-align: center;
+}
+
+/* The chat, with the desktop's own cards made fit for a finger. */
+.mbl-akis > * {
+  flex: none;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.mbl .umsg {
+  max-width: 85%;
+  overflow-wrap: anywhere;
+}
+
+.mbl .opt {
+  height: auto;
+  min-height: 46px;
+  padding: 8px 12px;
+}
+
+.mbl .cmd {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.mbl .phead {
+  flex-wrap: wrap;
+}
+
+.mbl-sirada {
+  opacity: 0.6;
+}
+
+.mbl-rozet {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  align-self: center;
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: var(--raised);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+}
+
+.mbl-yazma {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  align-items: flex-end;
+  margin: 8px 14px 12px;
+  padding: 6px 6px 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface);
+}
+
+.mbl-yazma textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 40vh;
+  padding: 9px 0;
+  outline: none;
+  resize: none;
+  field-sizing: content;
+}
+
+.mbl-yazma textarea::placeholder {
+  color: var(--faint);
+}
+
+.mbl-yazma:focus-within {
+  border-color: var(--accent);
+}
+
+.mbl-gonder {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  background: var(--send);
+  color: var(--accent-fg);
+}
+
+.mbl-gonder:disabled {
+  opacity: 0.45;
+}
+
+/* An agent takes seconds to begin. */
+[data-hareket="tam"] .mbl-gonder[aria-busy="true"] {
+  animation: mbl-gidiyor 1s ease-in-out infinite alternate;
+}
+
+@keyframes mbl-gidiyor {
+  to {
+    opacity: 1;
+  }
+}
+
+.mbl-yazamaz,
+.mbl-serit {
+  flex: none;
+  padding: 10px 20px;
+  background: var(--raised);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.mbl-liste {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  list-style: none;
+}
+
+.mbl-liste > * {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+
+.mbl-liste > :first-child {
+  border-top: 0;
+}
+
+.mbl-liste .pcol {
+  flex: 1;
+}
+
+.mbl-bos > b,
+.mbl-bitti h1 {
+  color: var(--fg);
+}
+
+.mbl-liste .pcol > b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mbl-liste > * > svg {
+  flex: none;
+  color: var(--faint);
+}
+
+.mbl-ajanlar > * {
+  min-height: 50px;
+}
+
+.mbl-grup {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mbl-nokta {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+
+.mbl-uyari {
+  background: var(--accent);
+}
+
+.mbl-kart {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface);
+}
+
+.mbl-kart > p {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--muted);
+}
+
+.mbl-orta {
+  align-items: center;
+  padding: 24px 16px;
+  text-align: center;
+}
+
+.mbl-sayi {
+  font-size: 36px;
+  font-weight: 600;
+  line-height: 44px;
+  letter-spacing: 0.04em;
+}
+
+.mbl-dugme {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  font-weight: 600;
+  text-align: center;
+}
+
+.mbl-dugme.mbl-ana {
+  border-color: transparent;
+  background: var(--send);
+  color: var(--accent-fg);
+}
+
+.mbl-dugme:disabled {
+  opacity: 0.5;
+}
+
+.mbl-iki {
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.mbl-hata,
+.mbl-not {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  align-items: center;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.mbl-kaydir > .mbl-hata,
+.mbl-kaydir > .mbl-not {
+  color: var(--fg);
+}
+
+.mbl-hata > svg {
+  flex: none;
+  color: var(--warn);
+}
+
+.mbl-altta,
+.mbl-ustte {
+  margin: 8px 14px 0;
+}
+
+.mbl-ortada {
+  justify-content: center;
+  background: none;
+  font-size: 12.5px;
+  text-align: center;
+  opacity: 0.7;
+}
+
+.mbl-bos,
+.mbl-bitti {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.mbl-ortala > .mbl-bitti {
+  flex: none;
+}
+
+.mbl-tamam {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ok) 16%, transparent);
+  color: var(--ok);
+}
+
+.mbl-kamera {
+  position: relative;
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 260px;
+  max-height: 420px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--side);
+}
+
+.mbl-kamera video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mbl-kamera p {
+  position: absolute;
+  bottom: 14px;
+  max-width: 86%;
+  padding: 5px 12px;
+  border-radius: 12px;
+  background: var(--raised);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.mbl-kose {
+  position: relative;
+  width: min(60%, 230px);
+  aspect-ratio: 1;
+  border: 3px solid var(--accent);
+  border-radius: 24px;
+}
+
+.mbl-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mbl-kutu {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+  resize: none;
+}
+
+.mbl-alan {
+  display: flex;
+  flex: none;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.mbl-alan select {
+  min-width: 0;
+  max-width: 65%;
+  min-height: 40px;
+  border: 0;
+  background: var(--surface);
+  font: inherit;
+  color: var(--fg);
+}
+
+.mbl-secim {
+  display: grid;
+  flex: none;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 4px;
+  margin: 0;
+  padding: 4px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--raised);
+}
+
+.mbl-secim button {
+  min-height: 40px;
+  border-radius: 11px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.mbl-secim button[aria-pressed="true"] {
+  background: var(--surface);
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.mbl-buyuk {
+  font-size: 40px;
+  line-height: 46px;
+  letter-spacing: -0.03em;
+}
+
+.mbl-sutunlar {
+  display: flex;
+  gap: 6px;
+  align-items: flex-end;
+  height: 72px;
+}
+
+.mbl-sutunlar i {
+  flex: 1;
+  border-radius: 5px 5px 2px 2px;
+  background: var(--send);
+}
+
+.mbl-uc {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+}
+
+.mbl-uc > div {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  padding: 12px 6px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+}
+
+.mbl-uc dt {
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.mbl-uc dd {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 28px;
+}
+
+.mbl-onay {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mbl-nerede {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 32px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.mbl-sekmeler {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(4, 1fr);
+  border-top: 1px solid var(--line);
+  background: var(--side);
+}
+
+.mbl-sekmeler button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  min-height: 60px;
+  border-radius: 0;
+  font-size: 11.5px;
+  line-height: 15px;
+  color: var(--faint);
+}
+
+.mbl-sekmeler button[aria-current="page"] {
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.mbl-sekmeler i {
+  position: absolute;
+  top: 6px;
+  left: 56%;
+  min-width: 17px;
+  height: 17px;
+  border-radius: 9px;
+  background: var(--accent);
+  font-size: 10.5px;
+  font-style: normal;
+  line-height: 17px;
+  text-align: center;
+  color: var(--accent-fg);
+}

@@ -116,5 +116,6 @@ jobs:
       # The desktop shell and the window spikes sit outside the workspace and
       # have their own lock files.
       - run: cargo deny --manifest-path apps/desktop/src-tauri/Cargo.toml check
+      - run: cargo deny --manifest-path apps/mobile/src-tauri/Cargo.toml check
       - run: cargo deny --manifest-path spikes/s0-3-kabuk/Cargo.toml check
       - run: cargo deny --manifest-path spikes/s0-6-ada/Cargo.toml check

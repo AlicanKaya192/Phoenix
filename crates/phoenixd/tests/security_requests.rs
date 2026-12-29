@@ -243,6 +243,11 @@ async fn audit_of_a_new_installation_finds_nothing_wrong() {
                 on: false,
                 decides: false,
             },
+            AuditCheck::Phones {
+                on: false,
+                phones: 0,
+                answers: false,
+            },
             AuditCheck::Bridge {
                 on: false,
                 keeps_permissions: false,

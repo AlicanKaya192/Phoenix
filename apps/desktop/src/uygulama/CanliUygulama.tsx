@@ -149,6 +149,7 @@ import { useSonrakiMesajlar } from "../sonra/useSonrakiMesajlar";
 import { ZamanDugmesi } from "../sonra/ZamanDugmesi";
 import { secilenAdi } from "../sorulanModel/sorulanModel";
 import { CanliTasima } from "../tasima/CanliTasima";
+import { useTelefondaGoster } from "../telefon/useTelefondaGoster";
 import {
   applyTheme,
   resolveTheme,
@@ -436,7 +437,7 @@ function CanliEkranlar({
   const [dokumler, setDokumler] = useState(new Map<string, Event[]>());
   const [iceAktarmaAcik, setIceAktarmaAcik] = useState(false);
   const [aramaAcik, setAramaAcik] = useState(false);
-  const { kararVerir, penceredeYapilir } = useSekme();
+  const { sekmede, kararVerir, penceredeYapilir } = useSekme();
   /** Has the window do what a tab may not; closing a screen is always done here. */
   const pencereninse =
     <T,>(ac: (yeni: T) => void) =>
@@ -650,6 +651,7 @@ function CanliEkranlar({
   );
 
   // Asked for at the same moments as the setting below.
+  const telefon = useTelefondaGoster(cekirdek, duzenOkundu && !ayarlarAcik && !sekmede);
   const kurallarAcik = useKurallarAcik(cekirdek, duzenOkundu && !ayarlarAcik);
   const tanimlar = useTanimlar(cekirdek, duzenOkundu && !ayarlarAcik);
 
@@ -1535,6 +1537,10 @@ function CanliEkranlar({
       onSabitle: (pinned) => void isaretle(kimlik, { pinned }),
       okunmamis,
       onOkunmamis: (unread) => void isaretle(kimlik, { unread }),
+      ...(telefon.secilir && {
+        telefonda: telefon.gosterilen(kimlik),
+        onTelefonda: (on) => void telefon.goster(kimlik, on),
+      }),
       onAdlandir: (title) => void isaretle(kimlik, { title }),
       simge: oturumOzeti(kimlik)?.symbol ?? null,
       onSimge: (symbol) => void isaretle(kimlik, { symbol }),

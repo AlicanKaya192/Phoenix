@@ -28,6 +28,7 @@ import { useSesMetinleri } from "../sesler/metinler";
 import { SES_OLAYLARI } from "../sesler/sesAyari";
 import { useSesliMetinleri } from "../sesli/metinler";
 import { useTasimaMetinleri } from "../tasima/metinler";
+import { useTelefonMetinleri } from "../telefon/metinler";
 import { useTetikMetinleri } from "../tetik/metinler";
 import { useVaultMetinleri } from "../vault/metinler";
 import { useWebSayfasiMetinleri } from "../webSayfasi/metinler";
@@ -88,6 +89,7 @@ export function useAyarDizini(sayfalar: readonly CanliSayfa[]): AyarYeri[] {
   const webSayfasi = useWebSayfasiMetinleri();
   const bitis = useBitisMetinleri();
   const gozlemci = useGozlemciMetinleri();
+  const telefon = useTelefonMetinleri();
   const tetik = useTetikMetinleri();
   const yedek = useYedekMetinleri();
   const komut = useKomutMetinleri();
@@ -229,6 +231,7 @@ export function useAyarDizini(sayfalar: readonly CanliSayfa[]): AyarYeri[] {
       [g.guvenlikDenetimi],
       [g.tanilamaPaketi],
     ],
+    telefon: [[telefon.baslik, [telefon.ayar, telefon.aciklama]]],
     tetikleyiciler: [
       [tetik.kapi.baslik],
       [tetik.github.baslik, [tetik.github.baslik, tetik.github.aciklama]],

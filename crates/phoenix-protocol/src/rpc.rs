@@ -23,6 +23,7 @@ use crate::mcp::{McpLaunch, McpReply, McpRequest, SecretText};
 use crate::memory::{MemoryReply, MemoryRequest, MemoryTool};
 use crate::merge::{MergeReply, MergeRequest};
 use crate::notice::{FinishNoticeReply, FinishNoticeRequest};
+use crate::phone::{PhoneReply, PhoneRequest};
 use crate::picture::{PictureWindow, TakenPicture};
 use crate::plan::PlanTool;
 use crate::plugin::{PluginReply, PluginRequest};
@@ -586,6 +587,10 @@ pub enum Request {
     Bridge {
         request: BridgeRequest,
     },
+    /// The phones the user has paired. Only the window may ask.
+    Phones {
+        request: PhoneRequest,
+    },
     /// Phoenix in a tab of the user's browser. Only the window may ask.
     WebPage {
         request: WebPageRequest,
@@ -1106,6 +1111,9 @@ pub enum ResponseBody {
     },
     Plugins {
         reply: PluginReply,
+    },
+    Phones {
+        reply: PhoneReply,
     },
     WebPage {
         reply: WebPageReply,

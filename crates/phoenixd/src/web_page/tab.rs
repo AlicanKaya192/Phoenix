@@ -69,6 +69,7 @@ pub(crate) fn is_the_windows_alone(request: &Request) -> bool {
     matches!(
         request,
         Request::WebPage { .. }
+            | Request::Phones { .. }
             | Request::Bridge { .. }
             | Request::LocalApi { .. }
             // It takes keys, and opens a terminal of this computer.

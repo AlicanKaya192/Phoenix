@@ -4,7 +4,7 @@ import type { FileMode } from "./FileMode";
 import type { PolicyState } from "./PolicyState";
 import type { ShellMode } from "./ShellMode";
 
-export type AuditCheck = { "check": "loopback_only" } | { "check": "store_encrypted" } | { "check": "data_folder_closed" } | { "check": "shell_commands", mode: ShellMode, } | { "check": "file_changes", mode: FileMode, } | { "check": "codex", access: CodexAccess, } | { "check": "saved_rules", on: boolean, count: number, } | { "check": "local_api", on: boolean, read: boolean, } | { "check": "web_page", on: boolean, decides: boolean, } | { "check": "bridge", on: boolean, 
+export type AuditCheck = { "check": "loopback_only" } | { "check": "store_encrypted" } | { "check": "data_folder_closed" } | { "check": "shell_commands", mode: ShellMode, } | { "check": "file_changes", mode: FileMode, } | { "check": "codex", access: CodexAccess, } | { "check": "saved_rules", on: boolean, count: number, } | { "check": "local_api", on: boolean, read: boolean, } | { "check": "web_page", on: boolean, decides: boolean, } | { "check": "phones", on: boolean, phones: number, answers: boolean, } | { "check": "bridge", on: boolean, 
 /**
  * Whether a command of the user's from there may run unasked.
  */

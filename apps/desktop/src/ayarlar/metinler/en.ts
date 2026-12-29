@@ -27,6 +27,7 @@ export const en: AyarMetinleri = {
     hakkinda: "About",
   },
   aciklamalar: {
+    telefon: "The Phoenix phone app and the phones that may connect.",
     ada: "Phoenix's small window at the top of the screen.",
     genel: "How the app behaves.",
     ajanlar: "Set up your team: give each agent a name, a role, permissions and rules of its own.",

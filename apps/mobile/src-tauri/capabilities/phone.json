@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/mobile-schema.json",
+  "identifier": "phone",
+  "description": "What the page of the phone's app may ask for: its own calls, and to hear of what happens.",
+  "windows": ["main"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-phone-state",
+    "allow-begin-pairing",
+    "allow-finish-pairing",
+    "allow-phone-call",
+    "allow-wake-phone",
+    "allow-forget-computer"
+  ]
+}

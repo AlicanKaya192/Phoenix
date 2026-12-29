@@ -202,6 +202,7 @@ fn message_of(person: &Person, text: &str, is_held: bool) -> Message {
         id: person.id.clone(),
         name: person.name.clone(),
         is_held,
+        by_phone: false,
     }));
     message.aside = Some(format!(
         "The message below was written by {who}. What you write last goes back to them as plain \

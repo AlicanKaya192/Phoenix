@@ -59,6 +59,13 @@ pub enum AuditCheck {
         on: bool,
         decides: bool,
     },
+    /// Whether a phone may call, how many are paired, and whether one of them
+    /// may answer cards.
+    Phones {
+        on: bool,
+        phones: u32,
+        answers: bool,
+    },
     /// Whether somebody may write to the agents from a chat app, and how many.
     Bridge {
         on: bool,

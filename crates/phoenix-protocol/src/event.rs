@@ -85,6 +85,10 @@ pub enum EventKind {
         /// Whether the turn they begin does nothing on a yes given for longer
         /// than one call.
         is_held: bool,
+        /// It came from a phone the user has paired, and through no chat app.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        #[ts(as = "Option<bool>", optional)]
+        by_phone: bool,
     },
     /// The user speaks to the session, and may hear its answers read aloud.
     SpokenTo {
@@ -699,6 +703,8 @@ pub enum EndReason {
 #[ts(export)]
 pub enum DecisionSource {
     Desktop,
+    /// The user, at a phone they have paired.
+    Phone,
     Rule,
     Timeout,
     Error,

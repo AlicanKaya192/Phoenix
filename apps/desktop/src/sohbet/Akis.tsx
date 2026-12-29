@@ -169,7 +169,7 @@ function OgeGorunumu({
     case "kullanici":
       return (
         <>
-          {oge.yazan !== undefined && <TelegramdanYazan ad={oge.yazan} />}
+          {oge.yazan !== undefined && <TelegramdanYazan {...oge.yazan} />}
           <div className="umsg" data-seq={oge.kimlik}>
             <AlintiliMetin metin={oge.metin} />
             {oge.resimler && <GidenResimler resimler={oge.resimler} />}

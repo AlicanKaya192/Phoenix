@@ -2,6 +2,7 @@ import { type MouseEvent, useCallback, useEffect, useRef, useState } from "react
 import { type MenuOgesi, menuYeri, SagTikMenusu } from "../ortak/SagTikMenusu";
 import type { SimgeAdi } from "../ortak/Simge";
 import { simgeOku } from "../sohbetSimgesi/simgeler";
+import { useTelefonMetinleri } from "../telefon/metinler";
 import type { KlasorYeri } from "./kabuk";
 import { useUygulamaMetinleri } from "./metinler";
 
@@ -15,6 +16,9 @@ export interface SohbetIsleri {
   onSabitle?: (sabit: boolean) => void;
   okunmamis?: boolean;
   onOkunmamis?: (okunmamis: boolean) => void;
+  /** Whether the user's phones see it. */
+  telefonda?: boolean;
+  onTelefonda?: (telefonda: boolean) => void;
   /** An empty name gives back the chat's own. */
   onAdlandir?: (ad: string) => void;
   /** What stands before its name, as the core keeps it; an empty one takes it away. */
@@ -109,6 +113,8 @@ export function SohbetMenusu({
   onKapat,
 }: Omit<SohbetMenusuProps, "kimlik">) {
   const { sohbetMenusu: m } = useUygulamaMetinleri();
+  const telefon = useTelefonMetinleri();
+  const { telefonda, onTelefonda } = isler;
   const { onYanaAc, sabit, onSabitle, okunmamis, onOkunmamis, yerler = [], onKlasoruAc } = isler;
   const { onAdlandir, onSimge, onAltSohbet, onDallandir, onArsivle, onSil } = isler;
   const { gruplar: kendiGruplari = [], grup = null, onTasi } = isler;
@@ -146,6 +152,12 @@ export function SohbetMenusu({
         okunmamis ? m.okundu : m.okunmamis,
         "u",
         onOkunmamis && (() => onOkunmamis(!okunmamis)),
+      ),
+      ...oge(
+        "phone",
+        telefonda ? telefon.gizle : telefon.goster,
+        undefined,
+        onTelefonda && (() => onTelefonda(!telefonda)),
       ),
       ...oge("edit", m.adlandir, "r", onAdlandir && (() => onAdYaz("ad"))),
       ...oge("palette", m.simgeSec, "i", onSimge && onSimgeSec),

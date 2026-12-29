@@ -26,6 +26,7 @@ use crate::mcp::{MCP_SERVERS, without_approvals};
 use crate::memory::MEMORY_SETTINGS;
 use crate::merge::MERGE_QUEUES;
 use crate::notice::FINISH_NOTICE;
+use crate::phones::PHONES;
 use crate::plugin::PLUGINS;
 use crate::recipe::RECIPES;
 use crate::recorder::now_ms;
@@ -278,6 +279,13 @@ const SETTINGS: &[Setting] = &[
     },
     Setting {
         name: BRIDGE,
+        part: None,
+        comes: Comes::StaysHere,
+        unsaved: || Value::Null,
+    },
+    // Another computer is another one to a phone.
+    Setting {
+        name: PHONES,
         part: None,
         comes: Comes::StaysHere,
         unsaved: || Value::Null,

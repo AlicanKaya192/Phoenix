@@ -6,6 +6,7 @@ import type { LoginRequest } from "../protokol/uretilen/LoginRequest";
 import type { McpRequest } from "../protokol/uretilen/McpRequest";
 import type { MemoryRequest } from "../protokol/uretilen/MemoryRequest";
 import type { MergeRequest } from "../protokol/uretilen/MergeRequest";
+import type { PhoneRequest } from "../protokol/uretilen/PhoneRequest";
 import type { PluginRequest } from "../protokol/uretilen/PluginRequest";
 import type { RecipeRequest } from "../protokol/uretilen/RecipeRequest";
 import type { Request } from "../protokol/uretilen/Request";
@@ -171,6 +172,8 @@ export const ISTEK_SINIFI = {
   container: "onay",
   // Lets a tab of the browser in.
   web_page: "onay",
+  // Lets a phone in, and says what it may do.
+  phones: "onay",
   // Says who may write to the agents.
   bridge: "onay",
   // Says where something goes out to.
@@ -405,6 +408,22 @@ export const SONRA_ISTEK_SINIFI = {
   send_now: "yerinde",
 } as const satisfies Record<LaterRequest["kind"], IstekSinifi>;
 
+/** The same for what one `phones` request holds. */
+export const TELEFON_ISTEK_SINIFI = {
+  look: "okur",
+  // Nothing more is open after them.
+  cancel_invitation: "yerinde",
+  remove: "yerinde",
+  // It says which chats leave the computer.
+  show: "yerinde",
+  show_all: "onay",
+  // Lets phones in, and says what they may do.
+  switch: "onay",
+  invite: "onay",
+  codes_match: "onay",
+  set_rights: "onay",
+} as const satisfies Record<PhoneRequest["do"], IstekSinifi>;
+
 export function istekSinifi(istek: Request): IstekSinifi {
   switch (istek.method) {
     case "mcp":
@@ -431,6 +450,8 @@ export function istekSinifi(istek: Request): IstekSinifi {
       return EKLENTI_ISTEK_SINIFI[istek.params.request.kind];
     case "later_messages":
       return SONRA_ISTEK_SINIFI[istek.params.request.kind];
+    case "phones":
+      return TELEFON_ISTEK_SINIFI[istek.params.request.do];
     default:
       return ISTEK_SINIFI[istek.method];
   }

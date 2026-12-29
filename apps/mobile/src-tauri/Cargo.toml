@@ -1,0 +1,41 @@
+[package]
+name = "phoenix-mobile"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+
+# Its own workspace root, as the desktop shell is.
+[workspace]
+
+[lib]
+name = "phoenix_mobile_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+phoenix-phone = { path = "../../../crates/phoenix-phone" }
+phoenix-protocol = { path = "../../../crates/phoenix-protocol" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }
+
+[target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
+tauri-plugin-biometric = "2"
+
+# Small, as in the other workspaces.
+[profile.dev]
+debug = false
+incremental = false
+
+# A phone downloads it over the air.
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true
+
+[lints.rust]
+unsafe_code = "deny"

@@ -27,6 +27,7 @@ export const fr: AyarMetinleri = {
     hakkinda: "À propos",
   },
   aciklamalar: {
+    telefon: "L’application Phoenix pour téléphone et les téléphones autorisés à se connecter.",
     ada: "La petite fenêtre de Phoenix en haut de l’écran.",
     genel: "Le comportement de base de l’application.",
     ajanlar:

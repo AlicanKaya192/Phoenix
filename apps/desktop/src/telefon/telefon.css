@@ -1,0 +1,82 @@
+/* The phones the user has paired, and the code that lets one in. */
+
+.tlf-esle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px;
+  align-items: center;
+  padding: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.tlf-esle:first-child {
+  border-top: 0;
+}
+
+/* A camera wants dark on light, whatever the theme. */
+.tlf-kod {
+  flex: none;
+  width: 208px;
+  height: 208px;
+  border-radius: 14px;
+  background: var(--qr-zemin);
+  fill: var(--qr-kare);
+}
+
+.tlf-metin {
+  display: flex;
+  flex: 1 1 260px;
+  flex-direction: column;
+  gap: 12px;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.tlf-metin p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.tlf-metin .faint {
+  color: var(--faint);
+  font-size: 12.5px;
+}
+
+.tlf-dugmeler {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tlf-sayi {
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 42px;
+  letter-spacing: 0.04em;
+  color: var(--fg);
+}
+
+.tlf-haneler {
+  display: flex;
+  gap: 5px;
+}
+
+.tlf-haneler > span {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--raised);
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+/* Two groups of four are easier to carry over. */
+.tlf-haneler > span:nth-child(5) {
+  margin-left: 9px;
+}

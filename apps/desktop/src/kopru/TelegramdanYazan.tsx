@@ -1,12 +1,20 @@
 import { Simge } from "../ortak/Simge";
+import { useTelefonMetinleri } from "../telefon/metinler";
 import "./kopru.css";
 
-/** Above a message that came from Telegram: who wrote it. Both names are the same in every language. */
-export function TelegramdanYazan({ ad }: { ad: string }) {
+interface TelegramdanYazanProps {
+  ad: string;
+  /** From Phoenix on a paired phone, and not through Telegram. */
+  telefondan: boolean;
+}
+
+/** Above a message that came from elsewhere: which way, and who wrote it. */
+export function TelegramdanYazan({ ad, telefondan }: TelegramdanYazanProps) {
+  const { telefon } = useTelefonMetinleri();
   return (
     <span className="kpr-yazan">
       <Simge ad="phone" boyut={12} />
-      Telegram · {ad}
+      {telefondan ? telefon : "Telegram"} · {ad}
     </span>
   );
 }

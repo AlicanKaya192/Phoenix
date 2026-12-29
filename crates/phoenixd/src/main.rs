@@ -24,9 +24,9 @@ use phoenix_core::{
 use phoenix_platform::{SleepInhibitor, policy_file};
 use phoenix_store::{DatabaseKey, OsKeyVault, OsSecretVault, Store, load_or_create_key};
 use phoenixd::{
-    API_PORTS, AuditSources, CoreService, Server, ThisBrowser, WEB_PAGE_PORTS, WEBHOOK_PORTS,
-    Workspace, keep_checkpoints, merge_memories, tell_finishes, tend_bridge, tend_github,
-    tend_hooks, tend_later, tend_plugins, tend_routines, usage, watch_agents,
+    API_PORTS, AuditSources, CoreService, PhonePlace, Server, ThisBrowser, WEB_PAGE_PORTS,
+    WEBHOOK_PORTS, Workspace, keep_checkpoints, merge_memories, tell_finishes, tend_bridge,
+    tend_github, tend_hooks, tend_later, tend_plugins, tend_routines, usage, watch_agents,
 };
 use serde_json::json;
 use std::env;
@@ -55,6 +55,9 @@ const RECIPES_FOLDER: &str = "recipes";
 const WEB_PAGE_FOLDER: &str = "web";
 /// Holds Phoenix's copies of the plugins.
 const PLUGINS_FOLDER: &str = "plugins";
+/// Keeps the line for phones on the loopback interface while Phoenix is tried
+/// with an emulated one; see [`PhonePlace::read`].
+const PHONES_AT_VARIABLE: &str = "PHOENIX_PHONES_AT";
 const SKILLS_ON_THE_WAY_FOLDER: &str = "skills-on-the-way";
 const REMOVED_SKILLS_FOLDER: &str = "removed-skills";
 const VAULT_SERVICE: &str = "Phoenix";
@@ -220,6 +223,21 @@ fn home_dir() -> Result<PathBuf, String> {
         .ok_or_else(|| "the home folder is not known; pass --claude-dir".to_owned())
 }
 
+fn phone_place() -> PhonePlace {
+    env::var(PHONES_AT_VARIABLE)
+        .ok()
+        .and_then(|text| PhonePlace::read(&text))
+        .unwrap_or_default()
+}
+
+/// Told to the user's own phones, and to nobody else.
+fn computer_name() -> String {
+    ["COMPUTERNAME", "HOSTNAME"]
+        .into_iter()
+        .find_map(|name| env::var(name).ok())
+        .unwrap_or_else(|| "Phoenix".to_owned())
+}
+
 async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Error>> {
     let options = Options::from_args(arguments)?;
     // Let go only with the process, after the last agent has stopped.
@@ -356,12 +374,15 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
             .with_local_api(API_PORTS)
             .await
             .with_webhook(WEBHOOK_PORTS)
+            .await
+            .with_phones(phone_place(), computer_name())
             .await,
     );
     service.open_web_page().await;
-    let serving = tokio::spawn(server.run(service));
+    let serving = tokio::spawn(server.run(Arc::clone(&service)));
     tokio::task::spawn_blocking(wait_for_stdin_to_close).await?;
     serving.abort();
+    service.hang_up_on_phones().await;
     // First: a run that ends with Phoenix was not stopped by the user.
     routines.abort();
     later.abort();

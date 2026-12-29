@@ -34,6 +34,7 @@ mod merge;
 mod notice;
 mod obsidian;
 mod page;
+mod phones;
 mod picture;
 mod plan;
 mod plugin;
@@ -83,7 +84,7 @@ pub use computer::{
 pub use container::{Contained, ContainerFault, Containers};
 pub use core::{
     ApiMessages, BrokerAnswer, Core, CoreError, NewSession, PermissionSettings, Picked, SecretRun,
-    Start, Writing, guideline_candidates,
+    Start, ThisComputer, Writing, guideline_candidates,
 };
 pub use draft::{DraftError, DraftReply};
 pub use library::{Library, OwnSkills, SkillAnswer, SkillHub, SuggestionError};
@@ -101,6 +102,7 @@ pub use page::{AppAnswer, AppDraft};
 pub use phoenix_adapter_claude::Answer;
 pub use phoenix_adapter_gemini::GeminiCli;
 pub use phoenix_permission::may_change_files;
+pub use phones::{PhoneFault, Phones};
 pub use plan::PlanReply;
 pub use plugin::{PluginRun, Plugins};
 pub use progress::WHAT_THE_USER_SEES;

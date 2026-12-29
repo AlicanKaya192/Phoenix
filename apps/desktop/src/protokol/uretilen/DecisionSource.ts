@@ -3,4 +3,4 @@
 /**
  * Who or what settled a permission request.
  */
-export type DecisionSource = "desktop" | "rule" | "timeout" | "error" | "folder" | "plan";
+export type DecisionSource = "desktop" | "phone" | "rule" | "timeout" | "error" | "folder" | "plan";

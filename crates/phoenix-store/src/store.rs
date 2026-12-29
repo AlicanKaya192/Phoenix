@@ -199,7 +199,7 @@ impl Store {
             .filter_map(|event| match event.kind {
                 EventKind::PermissionResolved {
                     decision,
-                    source: DecisionSource::Desktop,
+                    source: DecisionSource::Desktop | DecisionSource::Phone,
                     ..
                 } => Some(UserDecision {
                     at_ms: event.at_ms,
@@ -973,7 +973,7 @@ mod tests {
                 resolved(Decision::AllowForSession, DecisionSource::Desktop),
             ),
             (21, resolved(Decision::Deny, DecisionSource::Rule)),
-            (22, resolved(Decision::Deny, DecisionSource::Desktop)),
+            (22, resolved(Decision::Deny, DecisionSource::Phone)),
         ] {
             store.append("s", at_ms, &kind).expect("event is written");
         }

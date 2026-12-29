@@ -31,6 +31,8 @@ import { SesOrnegi } from "../sesler/SesOrnegi";
 import { SesliBaglami } from "../sesli/SesliSaglayici";
 import { ORNEK_SESLI, ORNEK_YAZILI } from "../sesli/SesliTasarimi";
 import { ORNEK_CEKIRDEK } from "../sorulanModel/ornekModeller";
+import { ORNEK_AN, ORNEK_DAVET, ORNEK_DOGRULAMA, ORNEK_TELEFON } from "../telefon/ornekTelefon";
+import { Telefon } from "../telefon/Telefon";
 import { TetikTasarimi } from "../tetik/TetikTasarimi";
 import { CopKutusu } from "../vault/CopKutusu";
 import { ObsidianPenceresi } from "../vault/ObsidianPenceresi";
@@ -87,6 +89,9 @@ export type AyarEkrani =
   | "kapsayici-yok"
   | "yerel-api"
   | "yerel-api-uyari"
+  | "telefon"
+  | "telefon-kod"
+  | "telefon-dogrula"
   | "kopru"
   | "kopru-uyari"
   | "web-sayfasi"
@@ -179,6 +184,12 @@ function ekipMi(ekran: AyarEkrani): ekran is EkipEkrani {
   return EKIP_EKRANLARI.some((ekip) => ekip === ekran);
 }
 
+const DAVET = {
+  telefon: null,
+  "telefon-kod": ORNEK_DAVET,
+  "telefon-dogrula": ORNEK_DOGRULAMA,
+};
+
 /** The page whose menu entry stands for a view. */
 function menuSayfasi(ekran: AyarEkrani) {
   if (ekran === "kayitli-izinler" || denetimMi(ekran) || politikaMi(ekran)) {
@@ -210,6 +221,9 @@ function menuSayfasi(ekran: AyarEkrani) {
   }
   if (ekran === "dil" || ekran === "dil-almanca" || ekran === "tasima" || ekran === "arama") {
     return "genel";
+  }
+  if (ekran === "telefon-kod" || ekran === "telefon-dogrula") {
+    return "telefon";
   }
   if (camMi(ekran)) {
     return "gorunum";
@@ -479,6 +493,16 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
               : { on: false, address: null, keys: [] }
           }
           ilkUyari={ekran === "yerel-api-uyari"}
+        />
+      );
+    case "telefon":
+    case "telefon-kod":
+    case "telefon-dogrula":
+      return (
+        <Telefon
+          cekirdek={{ istek: async () => ({ type: "accepted" }) }}
+          ilkDurum={{ ...ORNEK_TELEFON, invitation: DAVET[ekran] }}
+          simdi={() => ORNEK_AN}
         />
       );
     case "kopru":

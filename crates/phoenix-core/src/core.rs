@@ -8,6 +8,8 @@ mod computers;
 mod documents;
 mod hooks;
 mod later;
+mod phones;
+pub use phones::ThisComputer;
 mod plugins;
 mod rooms;
 mod routed;
@@ -48,6 +50,7 @@ use crate::memory::{Memories, MemoryAnswer, MemoryUser, project_of};
 use crate::merge::MergeQueues;
 use crate::notice::{FinishNotices, NoticeNet};
 use crate::page::{self, AppAnswer, AppDraft, PagesShown};
+use crate::phones::Phones;
 use crate::picture::{Picture, Pictures};
 use crate::plan::{self, PlanReply, Plans};
 use crate::plugin::Plugins;
@@ -641,6 +644,7 @@ pub struct Core<L: AgentLauncher> {
     finish_notices: FinishNotices,
     watcher: Watcher,
     web_page: WebPage,
+    phones: Phones,
     bridge: Bridge,
     /// Held while the listed sessions are read and written back, so two
     /// additions at once cannot lose one.
@@ -779,6 +783,7 @@ impl<L: AgentLauncher> Core<L> {
             finish_notices: FinishNotices::new(Arc::clone(&recorder), Arc::clone(&policy)),
             watcher: Watcher::new(Arc::clone(&recorder), Arc::clone(&policy)),
             web_page: WebPage::new(Arc::clone(&recorder), Arc::clone(&policy)),
+            phones: Phones::new(Arc::clone(&recorder), Arc::clone(&policy)),
             bridge: Bridge::new(Arc::clone(&recorder), Arc::clone(&policy)),
             board: Board::new(Arc::clone(&recorder)),
             recorder: Arc::clone(&recorder),
@@ -930,6 +935,7 @@ impl<L: AgentLauncher> Core<L> {
             .plugins
             .set_vault(Arc::clone(&vault));
         self.bridge.set_vault(Arc::clone(&vault));
+        self.phones.set_vault(Arc::clone(&vault));
         let shared = self.shared_before_start();
         shared.triggers.set_vault(Arc::clone(&vault));
         Arc::get_mut(&mut shared.browsers)

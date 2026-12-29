@@ -561,6 +561,8 @@ mod tests {
         ("local_api", Held::WhereUsed),
         // By `WebPage::is_on` and, for each request, by `WebPage::decides`.
         ("web_page", Held::WhereUsed),
+        // By `Phones::rights_of`, for every call and event.
+        ("phones", Held::WhereUsed),
         // By `Bridge::is_on`, before anybody is heard or answered.
         ("bridge", Held::WhereUsed),
         // By `FinishNotices::is_on`, before each one.

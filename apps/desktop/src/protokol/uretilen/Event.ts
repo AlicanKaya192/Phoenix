@@ -66,7 +66,11 @@ name: string,
  * Whether the turn they begin does nothing on a yes given for longer
  * than one call.
  */
-is_held: boolean, } | { "type": "spoken_to", goes_ahead: boolean, 
+is_held: boolean, 
+/**
+ * It came from a phone the user has paired, and through no chat app.
+ */
+by_phone?: boolean, } | { "type": "spoken_to", goes_ahead: boolean, 
 /**
  * The user said that they want no question from there on.
  */

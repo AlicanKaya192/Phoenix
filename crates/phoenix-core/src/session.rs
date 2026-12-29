@@ -98,6 +98,8 @@ pub(crate) struct BridgeWriter {
     /// What the user calls them.
     pub name: String,
     pub is_held: bool,
+    /// They hold a phone the user has paired; no chat app has a part in it.
+    pub by_phone: bool,
 }
 
 impl Message {
@@ -1227,6 +1229,7 @@ async fn deliver<L: AgentLauncher>(
             writer_id: writer.id.clone(),
             name: writer.name.clone(),
             is_held: writer.is_held,
+            by_phone: writer.by_phone,
         };
         record(context, &written)?;
     }

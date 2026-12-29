@@ -19,6 +19,7 @@ import type { AuditState } from "../../protokol/uretilen/AuditState";
 import type { PolicyState } from "../../protokol/uretilen/PolicyState";
 import type { SecurityAudit } from "../../protokol/uretilen/SecurityAudit";
 import { useTasimaMetinleri } from "../../tasima/metinler";
+import { useTelefonMetinleri } from "../../telefon/metinler";
 import { useTarihMetni } from "../../uygulama/tarihMetni";
 import { useVaultMetinleri } from "../../vault/metinler";
 import { useWebSayfasiMetinleri } from "../../webSayfasi/metinler";
@@ -66,6 +67,7 @@ function useMadde(simdi: Date): (bulgu: AuditFinding) => Madde {
   const yerelApi = useYerelApiMetinleri();
   const webSayfasi = useWebSayfasiMetinleri();
   const kopru = useKopruMetinleri();
+  const telefon = useTelefonMetinleri();
   const eklenti = useEklentiMetinleri();
   const bitis = useBitisMetinleri();
   const tarayici = useTarayiciMetinleri();
@@ -164,6 +166,16 @@ function useMadde(simdi: Date): (bulgu: AuditFinding) => Madde {
           metin: `${webSayfasi.baslik}: ${bulgu.on ? m.acik : m.kapali}`,
           ayrinti: birlesik(ayarHali(state), bulgu.decides && webSayfasi.denetimKarar),
           yer: "webSayfasi",
+        };
+      case "phones":
+        return {
+          metin: `${telefon.baslik}: ${bulgu.on ? m.acik : m.kapali}`,
+          ayrinti: birlesik(
+            ayarHali(state),
+            bulgu.on && telefon.denetim(bulgu.phones),
+            bulgu.on && bulgu.answers && telefon.onaylar,
+            bulgu.on && ayar.sayfalar.telefon,
+          ),
         };
       case "bridge":
         return {
