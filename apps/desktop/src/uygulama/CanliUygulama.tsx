@@ -55,6 +55,7 @@ import { CanliDevir } from "../devir/CanliDevir";
 import { BekleyenDevirler } from "../devir/DevirSatirlari";
 import { DISCORD_KIMLIGI, useDiscordDurumu } from "../discord/useDiscordDurumu";
 import { DosyaAcBaglami } from "../dosyalar/DosyaBaglantisi";
+import { calisanSayisi } from "../durum/calisanlar";
 import { devirSonucu } from "../durum/devir";
 import { olayEkle } from "../durum/olayEkle";
 import { kendiGruplari, oturumGruplari, sohbetMi } from "../durum/oturumlar";
@@ -66,6 +67,9 @@ import { CanliFark } from "../fark/CanliFark";
 import { FarkPaneli } from "../fark/FarkPaneli";
 import { useDegisiklikler } from "../fark/useDegisiklikler";
 import type { FarkYorumu } from "../fark/yorum";
+import { GuncellemeBaglami } from "../guncelleme/baglam";
+import { ekranOnde } from "../guncelleme/GuncellemeEkrani";
+import { useCalisanBildir } from "../guncelleme/GuncellemeSaglayici";
 import { hafizaSorucu } from "../hafiza/istek";
 import { surenOran } from "../ilerleme/oran";
 import { useIsaretler } from "../isaret/useIsaretler";
@@ -533,6 +537,8 @@ function CanliEkranlar({
   };
   const gorunum = useGorunumDurumu(tema, temaSec);
   const discord = useDiscordDurumu(kabuk, discordKimligi, canliOlaylar);
+  useCalisanBildir(calisanSayisi(canliOlaylar));
+  const guncelleme = useContext(GuncellemeBaglami);
   const bolmeMetni = useYanYanaMetinleri();
   const agacMetni = useAgacMetinleri();
   const planMetni = usePlanMetinleri();
@@ -2023,7 +2029,8 @@ function CanliEkranlar({
     devirPenceresiYok &&
     !iceAktarmaAcik &&
     !aramaAcik &&
-    rehberBolumu === null;
+    rehberBolumu === null &&
+    !(guncelleme && ekranOnde(guncelleme));
 
   const hazirAjanlar = (hesapliAjanlar ?? []).filter(kullanilabilir).map(({ agent }) => agent);
   // The core refuses an agent it cannot keep in the folder of a session without a project.
@@ -2823,6 +2830,12 @@ function CanliEkranlar({
                   onAyarlar: () => setAcikAyar("genel"),
                   onKisayollar: () => setAcikAyar("kisayollar"),
                   onRehber: () => setRehberBolumu(0),
+                  onGuncelle: guncelleme
+                    ? () => {
+                        guncelleme.denetle();
+                        setAcikAyar("hakkinda");
+                      }
+                    : undefined,
                   onHakkinda: () => setAcikAyar("hakkinda"),
                 }}
                 kip={taraflar.kip}

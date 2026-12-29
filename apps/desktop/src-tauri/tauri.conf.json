@@ -38,5 +38,15 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ]
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://github.com/AlicanKaya192/Phoenix/releases/latest/download/latest.json"
+      ],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEY2RUM5N0NCNUNDOUU4NEUKUldSTzZNbGN5NWZzOWpIYm04T2dlV1RuNldWTmF6SWRkQW1MZ1gzckpsVUl6a05Kc1l4emVxczMK",
+      "requireSignedVersion": true,
+      "windows": { "installMode": "passive" }
+    }
   }
 }

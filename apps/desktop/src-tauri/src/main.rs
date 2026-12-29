@@ -30,6 +30,7 @@ mod speech;
 mod speech_files;
 mod terminal;
 mod tray;
+mod updates;
 mod web_page;
 
 use crate::background::BACKGROUND;
@@ -377,6 +378,7 @@ fn main() {
         ))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(discord::Presence::default())
         .manage(island::Island::default())
         .manage(island::Asking::default())
@@ -389,6 +391,7 @@ fn main() {
         .manage(terminal::Terminals::default())
         .manage(notices::Notices::default())
         .manage(extras::Extras::default())
+        .manage(updates::Updates::default())
         .setup(|app| {
             start_core(app.handle());
             tray::install(app.handle())?;
@@ -421,6 +424,10 @@ fn main() {
             add_session_files,
             pick_key_file,
             restart_app,
+            updates::look_for_update,
+            updates::fetch_update,
+            updates::stop_fetching_update,
+            updates::install_update,
             pick_background_image,
             background_image,
             pick_ringtone,

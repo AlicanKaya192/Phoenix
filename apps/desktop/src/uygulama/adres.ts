@@ -192,6 +192,12 @@ export const TASARIM_EKRANLARI = [
   "ayarlar-kurallar",
   "ayarlar-kurallar-dosyadan",
   "rehber",
+  "guncelleme-serit",
+  "guncelleme-bekliyor",
+  "guncelleme-olmadi",
+  "guncelleme-iniyor",
+  "guncelleme-ajanlar",
+  "guncelleme-kuruluyor",
 ] as const;
 export type TasarimEkrani = (typeof TASARIM_EKRANLARI)[number];
 

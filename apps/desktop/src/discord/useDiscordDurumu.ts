@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { calisanSayisi } from "../durum/calisanlar";
 import type { Event } from "../protokol/uretilen/Event";
 import type { Kabuk } from "../uygulama/kabuk";
 import { useDiscordMetinleri } from "./metinler";
@@ -33,23 +34,6 @@ function kaydet(acik: boolean): void {
   }
 }
 
-/** Whether the last thing heard of the session's turn is that it started. */
-function turSuruyorMu(olaylar: readonly Event[]): boolean {
-  for (let sira = olaylar.length - 1; sira >= 0; sira -= 1) {
-    switch (olaylar[sira]?.type) {
-      case "user_message":
-      case "handoff_delivered":
-      case "turn_continued":
-        return true;
-      case "turn_finished":
-      case "agent_lost":
-      case "session_ended":
-        return false;
-    }
-  }
-  return false;
-}
-
 export interface DiscordAyari {
   acik: boolean;
   onDegistir: (acik: boolean) => void;
@@ -67,7 +51,7 @@ export function useDiscordDurumu(
 ): DiscordAyari | null {
   const m = useDiscordMetinleri();
   const [acik, setAcik] = useState(kayitliMi);
-  const calisan = [...olaylar.values()].filter(turSuruyorMu).length;
+  const calisan = calisanSayisi(olaylar);
   const metin = calisan > 0 ? m.calisan(calisan) : m.bosta;
   const gosterilen = acik ? metin : null;
 

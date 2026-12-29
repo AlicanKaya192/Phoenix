@@ -12,6 +12,11 @@ export const ja: HakkindaMetinleri = {
       aciklama:
         "利用データもクラッシュレポートも送りません。あなたのデータを集める Phoenix のサーバーはありません。",
     },
+    surum: {
+      ad: "アップデートの確認",
+      aciklama:
+        "新しいバージョンがあるかを github.com に確認します。あなたに関する情報は送りません。このページでオフにできます。",
+    },
     ajan: {
       ad: "エージェントに書いたこと",
       aciklama:

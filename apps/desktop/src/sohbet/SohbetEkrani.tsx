@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { GuncellemeSeridi } from "../guncelleme/GuncellemeSeridi";
 import "./sohbet.css";
 import { useSohbetMetinleri } from "./metinler";
 
@@ -34,6 +35,7 @@ export function SohbetEkrani({
   return (
     <main className={acilis ? "main acilis" : "main"}>
       {ust}
+      <GuncellemeSeridi />
       {ustAlt}
       {izgara || (
         <div className="scroll-yer">

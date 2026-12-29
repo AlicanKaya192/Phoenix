@@ -1,0 +1,192 @@
+/* Updates: the band under a chat's header, and what stands over every screen (v4a.py CSS_EK). */
+
+.gnc-serit {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-height: 38px;
+  padding: 5px 12px 5px 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--accent-soft);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.gnc-serit > svg {
+  flex: none;
+  color: var(--accent);
+}
+
+.gnc-serit:is([data-hal="olmadi"], [data-hal="yarim"]) > svg {
+  color: var(--err);
+}
+
+.gnc-serit > b {
+  font-weight: 600;
+}
+
+.gnc-serit .btn2 {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+}
+
+.gnc-serit .ibtn {
+  width: 26px;
+  height: 26px;
+}
+
+.gnc-yuzde {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.gnc-ekran {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: calc(var(--serit-yukseklik) + 16px) 24px 24px;
+  overflow: hidden auto;
+  background: var(--bg) var(--glow);
+  text-align: center;
+}
+
+/* In the middle as long as there is room, and never cut off above. */
+.gnc-ekran::before,
+.gnc-ekran::after {
+  content: "";
+  flex: 1;
+}
+
+.gnc-halka {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 168px;
+  height: 168px;
+  margin-bottom: 10px;
+}
+
+.gnc-halka > svg:first-child:not(:only-child) {
+  position: absolute;
+  inset: 0;
+}
+
+.gnc-ekran h1 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.gnc-ekran > p {
+  max-width: 420px;
+  margin: 0;
+  color: var(--muted);
+}
+
+.gnc-oran {
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.gnc-sayilar {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gnc-yeni {
+  width: min(460px, 100%);
+  margin: 12px 0 2px;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  text-align: left;
+}
+
+.gnc-yeni h2 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.gnc-liste {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13.5px;
+  line-height: 20px;
+}
+
+.gnc-imza {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.gnc-dugmeler {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.gnc-dim {
+  z-index: 8;
+}
+
+.gnc-soru {
+  width: min(480px, 100% - 40px);
+}
+
+.gnc-soru p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.gnc-soru .opts {
+  gap: 4px;
+}
+
+.gnc-soru .opt {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gnc-soru .opt.sel {
+  background: var(--accent-soft);
+}
+
+.gnc-soru .opt:hover {
+  color: var(--fg);
+}
+
+.gnc-soru .gnc-dugmeler {
+  justify-content: flex-end;
+  margin-top: 0;
+}

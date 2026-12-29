@@ -11,6 +11,10 @@ export const zh: HakkindaMetinleri = {
       ad: "Phoenix 本身",
       aciklama: "不发送使用数据，也不发送崩溃报告。没有收集你数据的 Phoenix 服务器。",
     },
+    surum: {
+      ad: "检查更新",
+      aciklama: "向 github.com 查询是否有新版本，不发送任何与你有关的内容。可在本页关闭。",
+    },
     ajan: {
       ad: "你写给智能体的内容",
       aciklama:

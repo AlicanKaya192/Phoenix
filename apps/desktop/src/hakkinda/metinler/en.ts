@@ -12,6 +12,11 @@ export const en: HakkindaMetinleri = {
       aciklama:
         "Sends no usage data and no crash reports. There is no Phoenix server that collects your data.",
     },
+    surum: {
+      ad: "Checking for updates",
+      aciklama:
+        "Asks github.com whether there is a new version and sends nothing about you. It can be switched off on this page.",
+    },
     ajan: {
       ad: "What you write to an agent",
       aciklama:

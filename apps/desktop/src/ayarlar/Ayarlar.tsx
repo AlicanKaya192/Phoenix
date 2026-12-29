@@ -591,7 +591,6 @@ export function Ayarlar({
             ajanlar={hesapliAjanlar}
             onSayfaAc={onSayfaAc}
             onRehber={onRehber}
-            tumu={false}
           />
         );
     }

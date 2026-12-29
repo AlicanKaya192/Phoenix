@@ -12,6 +12,11 @@ export const ko: HakkindaMetinleri = {
       aciklama:
         "사용 데이터도 오류 보고서도 보내지 않습니다. 데이터를 모으는 Phoenix 서버는 없습니다.",
     },
+    surum: {
+      ad: "업데이트 확인",
+      aciklama:
+        "새 버전이 있는지 github.com에 물어보며, 사용자에 관한 정보는 보내지 않습니다. 이 페이지에서 끌 수 있습니다.",
+    },
     ajan: {
       ad: "에이전트에게 쓴 내용",
       aciklama:

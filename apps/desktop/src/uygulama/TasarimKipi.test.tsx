@@ -849,7 +849,7 @@ describe("TasarimKipi", () => {
       "Sürüm, gizlilik ve lisans bilgisi.",
       "Phoenix 0.4.0",
       "Güncelleme",
-      "Son denetim: bugün 14:20",
+      "Son denetim: 17 Ara 2026 14:20",
       "Güncellemeleri denetle",
       "Açılışta denetle",
       "Yalnızca yeni sürüm var mı diye bakar. İmzası doğrulanmadan kurulmaz.",

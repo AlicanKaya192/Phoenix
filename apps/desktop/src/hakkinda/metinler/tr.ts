@@ -11,6 +11,11 @@ export const tr = {
       aciklama:
         "Kullanım verisi ya da çökme raporu göndermez. Phoenix'in verini toplayan bir sunucusu yoktur.",
     },
+    surum: {
+      ad: "Yeni sürüm denetimi",
+      aciklama:
+        "Yeni sürüm var mı diye github.com'a bakar, seninle ilgili bir şey göndermez. Bu sayfadan kapatılır.",
+    },
     ajan: {
       ad: "Ajana yazdıkların",
       aciklama:

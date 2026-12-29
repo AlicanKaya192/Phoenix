@@ -136,7 +136,6 @@ export const DENENEN_KOMUT = "git push origin main";
 export const ESLESEN_KALIP = "git push *";
 
 export const SURUM = "0.4.0";
-export const SON_DENETIM = "bugün 14:20";
 
 /** Codex as the design's frame of a loosened setting draws it. */
 export const GEVSEK_CODEX: CodexAccess = {

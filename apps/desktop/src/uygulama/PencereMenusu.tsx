@@ -14,6 +14,8 @@ export interface MenuIslevleri {
   onKisayollar: () => void;
   /** Opens the introduction again. */
   onRehber: () => void;
+  /** Looks for a newer version; absent where Phoenix cannot be updated from. */
+  onGuncelle?: () => void;
   onHakkinda: () => void;
 }
 
@@ -30,6 +32,7 @@ export function PencereMenusu({
   onAyarlar,
   onKisayollar,
   onRehber,
+  onGuncelle,
   onHakkinda,
   tumu,
   ilkAcik,
@@ -92,7 +95,7 @@ export function PencereMenusu({
           {oge("kbd", m.klavyeKisayollari, onKisayollar)}
           <hr />
           {oge("soru", rehber, onRehber)}
-          {tumu && oge("indir", m.guncellemeDenetle)}
+          {(tumu || onGuncelle) && oge("indir", m.guncellemeDenetle, onGuncelle)}
           {oge("info", m.phoenixHakkinda, onHakkinda)}
         </div>
       )}

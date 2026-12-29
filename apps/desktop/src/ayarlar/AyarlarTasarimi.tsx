@@ -19,6 +19,8 @@ import { GirisKasasi } from "../girisKasasi/GirisKasasi";
 import { ORNEK_KASA } from "../girisKasasi/ornekKasa";
 import { GorunumBaglami } from "../gorunum/GorunumSaglayici";
 import { Gozlemci } from "../gozlemci/Gozlemci";
+import { GuncellemeBaglami } from "../guncelleme/baglam";
+import { ornekGuncelleme } from "../guncelleme/ornekGuncelleme";
 import { HAFIZA_EKRANLARI, type HafizaEkrani, HafizaTasarimi } from "../hafiza/HafizaTasarimi";
 import { Kapsayici } from "../kapsayici/Kapsayici";
 import { KAPSAYICI_YOK, ORNEK_KAPSAYICI } from "../kapsayici/ornekKapsayici";
@@ -600,13 +602,14 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
       );
     case "hakkinda":
       return (
-        <HakkindaSayfasi
-          surum={ornek.SURUM}
-          ajanlar={ornek.HESAP_RAPORLARI}
-          onSayfaAc={() => {}}
-          onRehber={() => {}}
-          tumu
-        />
+        <GuncellemeBaglami value={ornekGuncelleme({ tur: "yok" })}>
+          <HakkindaSayfasi
+            surum={ornek.SURUM}
+            ajanlar={ornek.HESAP_RAPORLARI}
+            onSayfaAc={() => {}}
+            onRehber={() => {}}
+          />
+        </GuncellemeBaglami>
       );
   }
 }

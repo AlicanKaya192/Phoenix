@@ -12,6 +12,11 @@ export const fr: HakkindaMetinleri = {
       aciklama:
         "N’envoie ni données d’utilisation ni rapports de plantage. Aucun serveur Phoenix ne collecte vos données.",
     },
+    surum: {
+      ad: "Recherche de mises à jour",
+      aciklama:
+        "Demande à github.com s’il existe une nouvelle version et n’envoie rien sur vous. Se désactive sur cette page.",
+    },
     ajan: {
       ad: "Ce que vous écrivez à un agent",
       aciklama:

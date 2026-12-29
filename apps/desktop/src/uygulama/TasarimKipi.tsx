@@ -39,6 +39,7 @@ import {
 } from "../fark/ornekFark";
 import { DoldurmaTasarimi } from "../girisKasasi/DoldurmaTasarimi";
 import { GozlemciTasarimi } from "../gozlemci/GozlemciTasarimi";
+import { GuncellemeTasarimi } from "../guncelleme/GuncellemeTasarimi";
 import { ORNEK_ENGEL, ORNEK_ILERLEME } from "../ilerleme/ornekIlerleme";
 import { IsaretTasarimi } from "../isaret/IsaretTasarimi";
 import { KayitSorusu } from "../kayit/KayitSorusu";
@@ -739,6 +740,17 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return <AyarlarTasarimi ekran="kurallar" />;
     case "rehber":
       return <RehberTasarimi />;
+    case "guncelleme-serit":
+    case "guncelleme-bekliyor":
+    case "guncelleme-olmadi":
+    case "guncelleme-iniyor":
+    case "guncelleme-ajanlar":
+    case "guncelleme-kuruluyor":
+      return (
+        <GuncellemeTasarimi ekran={ekran}>
+          <TasarimKipi ekran="sohbet" />
+        </GuncellemeTasarimi>
+      );
     case "ayarlar-kurallar-dosyadan":
       return <AyarlarTasarimi ekran="kurallar-dosyadan" />;
     case "ayarlar-hafiza":

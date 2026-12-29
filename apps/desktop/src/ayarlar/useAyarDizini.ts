@@ -253,6 +253,11 @@ export function useAyarDizini(sayfalar: readonly CanliSayfa[]): AyarYeri[] {
     kisayollar: [...Object.values(komut.gruplar).map((ad) => [ad] as const), [komut.onayKomutlari]],
     hakkinda: [
       [
+        m.guncelleme,
+        [m.guncellemeler, m.guncellemeleriDenetle],
+        [m.acilistaDenetle, m.acilistaDenetleAciklama],
+      ],
+      [
         hakkinda.giden,
         ...Object.values(hakkinda.gidenler).map(({ ad, aciklama }) => [ad, aciklama] as const),
       ],

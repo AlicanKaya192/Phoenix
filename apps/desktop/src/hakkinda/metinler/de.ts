@@ -12,6 +12,11 @@ export const de: HakkindaMetinleri = {
       aciklama:
         "Sendet keine Nutzungsdaten und keine Absturzberichte. Es gibt keinen Phoenix-Server, der deine Daten sammelt.",
     },
+    surum: {
+      ad: "Suche nach Updates",
+      aciklama:
+        "Fragt github.com, ob es eine neue Version gibt, und sendet nichts über dich. Lässt sich auf dieser Seite abschalten.",
+    },
     ajan: {
       ad: "Was du einem Agenten schreibst",
       aciklama:

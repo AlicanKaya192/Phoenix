@@ -1,5 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { version } from "../package.json";
 import "./tema/temel.css";
 import { AdaSaglayici } from "./ada/AdaSaglayici";
 import { AdaUygulama } from "./ada/AdaUygulama";
@@ -11,6 +12,8 @@ import { baslangicDili, DilSaglayici } from "./dil/DilSaglayici";
 import { DilBaglami } from "./dil/dil";
 import { GorunumSaglayici } from "./gorunum/GorunumSaglayici";
 import { gorunumuKaydet, kayitliGorunum } from "./gorunum/gorunumAyari";
+import { GuncellemeSaglayici } from "./guncelleme/GuncellemeSaglayici";
+import type { GuncellemeKabugu } from "./guncelleme/kabuk";
 import { HataSiniri } from "./hata/HataSiniri";
 import { IsaretUygulama } from "./isaret/IsaretUygulama";
 import { KayitSaglayici } from "./kayit/KayitSaglayici";
@@ -43,7 +46,12 @@ type TumKabuk = Kabuk &
   CamKabugu &
   GorunumKabugu &
   AdaKabugu &
-  SesKabugu & { isaret: IsaretKabugu; sesli: SesliKabuk; kabukVar(): boolean };
+  SesKabugu & {
+    isaret: IsaretKabugu;
+    sesli: SesliKabuk;
+    guncelleme: GuncellemeKabugu;
+    kabukVar(): boolean;
+  };
 
 // The shell module is written separately; matching it by pattern lets this
 // build run before it exists.
@@ -172,11 +180,13 @@ async function canliUygulamayiAc(): Promise<void> {
                     kaydet={sesleriKaydet}
                   >
                     <KayitSaglayici ilkTercih={kayitliTercih()} kaydet={tercihiKaydet}>
-                      <CanliUygulama
-                        cekirdek={cekirdek}
-                        kabuk={kabuk}
-                        rehberleAcilir={!rehberGoruldu()}
-                      />
+                      <GuncellemeSaglayici kabuk={kabuk.guncelleme} surum={version}>
+                        <CanliUygulama
+                          cekirdek={cekirdek}
+                          kabuk={kabuk}
+                          rehberleAcilir={!rehberGoruldu()}
+                        />
+                      </GuncellemeSaglayici>
                     </KayitSaglayici>
                   </SesSaglayici>
                 </SesliSaglayici>

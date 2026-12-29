@@ -12,6 +12,11 @@ export const id: HakkindaMetinleri = {
       aciklama:
         "Tidak mengirim data penggunaan maupun laporan kerusakan. Tidak ada server Phoenix yang mengumpulkan data Anda.",
     },
+    surum: {
+      ad: "Pemeriksaan pembaruan",
+      aciklama:
+        "Menanyakan ke github.com apakah ada versi baru dan tidak mengirim apa pun tentang Anda. Bisa dimatikan di halaman ini.",
+    },
     ajan: {
       ad: "Yang Anda tulis kepada agen",
       aciklama:

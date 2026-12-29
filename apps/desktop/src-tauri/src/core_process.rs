@@ -225,16 +225,22 @@ impl CoreLink {
 
     /// Lets the core finish by itself, as it does when the app goes. The
     /// next core then has the record to itself. One that takes longer than
-    /// `limit` is left to finish; it is never killed.
-    pub fn close(&self, limit: Duration) {
-        let Some(mut process) = lock(&self.process).take() else {
-            return;
+    /// `limit` is left to finish; it is never killed. Tells whether it is gone.
+    pub fn close(&self, limit: Duration) -> bool {
+        let mut held = lock(&self.process);
+        let Some(process) = held.as_mut() else {
+            return true;
         };
         drop(process.stdin.take());
         let began = Instant::now();
-        while matches!(process.try_wait(), Ok(None)) && began.elapsed() < limit {
+        while matches!(process.try_wait(), Ok(None)) {
+            if began.elapsed() >= limit {
+                return false;
+            }
             thread::sleep(CLOSING_PAUSE);
         }
+        *held = None;
+        true
     }
 
     pub fn wait(&self, limit: Duration) -> Result<CoreConnection, String> {

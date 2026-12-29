@@ -1,5 +1,6 @@
 import type { SorTusu } from "../ada/adaAyari";
 import type { EkKabugu } from "../adaEk/kabuk";
+import type { GuncellemeKabugu } from "../guncelleme/kabuk";
 import type { OnizlemeKabugu } from "../onizleme/kabuk";
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { PencereKabugu } from "../pencere/usePencere";
@@ -77,6 +78,8 @@ export interface Kabuk extends PencereKabugu {
   webSayfasi?: WebSayfasiKabugu;
   /** Starts Phoenix anew once the core has finished; resolves when it is about to go. */
   yenidenBaslat?(): Promise<void>;
+  /** Newer versions of Phoenix; absent in a tab of the browser. */
+  guncelleme?: GuncellemeKabugu;
 }
 
 /** A chat the user is told of while Phoenix is behind another window. */

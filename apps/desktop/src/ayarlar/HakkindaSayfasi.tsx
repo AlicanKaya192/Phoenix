@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { GuncellemeAyari } from "../guncelleme/GuncellemeAyari";
 import { Bildirimler, PAKETLER } from "../hakkinda/Bildirimler";
 import { useHakkindaMetinleri } from "../hakkinda/metinler";
 import "../hakkinda/hakkinda.css";
@@ -8,8 +9,7 @@ import { Logo } from "../ortak/Logo";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import { useRehberMetinleri } from "../rehber/metinler";
 import { useAyarMetinleri } from "./metinler";
-import * as ornek from "./ornekVeri";
-import { Anahtar, GecisSatiri, Grup, Satir } from "./parcalar";
+import { GecisSatiri, Grup, Satir } from "./parcalar";
 
 /** The brand's name is the same in every language. */
 const MARKA = "Phoenix";
@@ -46,6 +46,7 @@ const PARCALAR = [
 
 const GIDENLER = [
   "phoenix",
+  "surum",
   "ajan",
   "ses",
   "hava",
@@ -63,8 +64,6 @@ interface HakkindaSayfasiProps {
   onSayfaAc: (adres: string) => void;
   /** Opens the introduction; absent where the page stands alone. */
   onRehber?: () => void;
-  /** Updates do not exist yet; only the design-data mode draws them. */
-  tumu: boolean;
 }
 
 /** What somebody who reports a mistake is asked for first. */
@@ -76,13 +75,7 @@ export function surumBilgisi(surum: string, ajanlar: readonly AgentReport[] | nu
 }
 
 /** The about page (v4b.py `hakkinda`), with what the design leaves open: what leaves the computer, and whose work is in it. */
-export function HakkindaSayfasi({
-  surum,
-  ajanlar,
-  onSayfaAc,
-  onRehber,
-  tumu,
-}: HakkindaSayfasiProps) {
+export function HakkindaSayfasi({ surum, ajanlar, onSayfaAc, onRehber }: HakkindaSayfasiProps) {
   const m = useAyarMetinleri();
   const h = useHakkindaMetinleri();
   const { baslik: rehber } = useRehberMetinleri();
@@ -119,18 +112,7 @@ export function HakkindaSayfasi({
           )}
         </div>
       </div>
-      {tumu && (
-        <Grup baslik={m.guncelleme}>
-          <Satir ad={m.guncellemeler} aciklama={m.sonDenetim(ornek.SON_DENETIM)}>
-            <button type="button" className="btn2">
-              {m.guncellemeleriDenetle}
-            </button>
-          </Satir>
-          <Satir ad={m.acilistaDenetle} aciklama={m.acilistaDenetleAciklama}>
-            <Anahtar acik etiket={m.acilistaDenetle} />
-          </Satir>
-        </Grup>
-      )}
+      <GuncellemeAyari />
       <Grup baslik={h.giden}>
         {GIDENLER.map((biri) => (
           <Satir key={biri} {...h.gidenler[biri]} />

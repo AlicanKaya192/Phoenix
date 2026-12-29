@@ -12,6 +12,11 @@ export const ptBR: HakkindaMetinleri = {
       aciklama:
         "Não envia dados de uso nem relatórios de falhas. Não existe um servidor do Phoenix que colete seus dados.",
     },
+    surum: {
+      ad: "Verificação de atualizações",
+      aciklama:
+        "Pergunta ao github.com se há uma versão nova e não envia nada sobre você. Pode ser desligada nesta página.",
+    },
     ajan: {
       ad: "O que você escreve a um agente",
       aciklama:

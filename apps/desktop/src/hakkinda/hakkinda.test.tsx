@@ -20,7 +20,6 @@ const ciz = () =>
       ajanlar={HESAP_RAPORLARI}
       onSayfaAc={onSayfaAc}
       onRehber={onRehber}
-      tumu={false}
     />,
   );
 const bas = (ad: string | RegExp) => fireEvent.click(screen.getByRole("button", { name: ad }));

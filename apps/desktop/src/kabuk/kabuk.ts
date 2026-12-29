@@ -7,6 +7,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow, type Window } from "@tauri-apps/api/window";
 import type { SorTusu } from "../ada/adaAyari";
 import type { EkHaberi, EkKabugu } from "../adaEk/kabuk";
+import type { GelenPaket, GuncellemeKabugu } from "../guncelleme/kabuk";
 import type { OnizlemeHaberi, OnizlemeKabugu } from "../onizleme/kabuk";
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { PencereDurumu } from "../pencere/usePencere";
@@ -142,6 +143,17 @@ export function anahtarDosyasiSec(): Promise<string | null> {
 export function yenidenBaslat(): Promise<void> {
   return cagir("restart_app");
 }
+
+/** See `GuncellemeKabugu`; the shell asks for the signature before it installs anything. */
+export const guncelleme: GuncellemeKabugu = {
+  bak: () => cagir("look_for_update"),
+  indir: async (gelen) => {
+    kabukGerekli();
+    return cagir("fetch_update", { tell: new Channel<GelenPaket>(gelen) });
+  },
+  durdur: () => cagir("stop_fetching_update"),
+  kur: () => cagir("install_update"),
+};
 
 /** See `AdaKabugu`; each window may call only its own. */
 export function adaAyarla(secenekler: AdaSecenekleri | null): Promise<void> {
