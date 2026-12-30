@@ -164,6 +164,8 @@ Com o app Android, você continua as conversas pelo celular quando sai da mesa. 
 
 ### O agente também usa o seu celular
 
+Esta parte não vem no arquivo do app da página de releases, porque muitos celulares recusam um app de fora da loja que pede o serviço de acessibilidade do Android. Se quiser usá-la, compile o app a partir do código-fonte com `PHOENIX_HANDS=1`.
+
 Diga “open the settings on my phone and see how much battery is left” (abra as configurações do meu celular e veja quanta bateria resta), e o agente abre o app, lê o que está na tela, toca, rola e digita. Você vê cada passo na conversa no computador. Isso exige três permissões separadas: os direitos do celular no computador, a chave no app e a configuração de acessibilidade do Android. As três vêm desligadas.
 
 - Ele pergunta antes de enviar, comprar ou apagar qualquer coisa, e antes de tocar em qualquer item das configurações do celular.

@@ -164,6 +164,8 @@ Avec l’application Android, vous continuez vos discussions sur votre télépho
 
 ### L’agent se sert aussi de votre téléphone
 
+Cette partie ne figure pas dans le fichier de l’application proposé sur la page des versions, car beaucoup de téléphones refusent une application venue d’ailleurs que de la boutique et qui demande le service d’accessibilité d’Android. Si vous la voulez, compilez l’application depuis les sources avec `PHOENIX_HANDS=1`.
+
 Dites « open the settings on my phone and see how much battery is left » (ouvre les paramètres de mon téléphone et regarde combien il reste de batterie) : l’agent ouvre l’application, lit ce qui est à l’écran, touche, fait défiler et tape. Vous voyez chaque étape dans la discussion sur l’ordinateur. Il faut trois autorisations distinctes : les droits du téléphone sur l’ordinateur, l’interrupteur dans l’application et le réglage d’accessibilité d’Android. Les trois sont désactivées au départ.
 
 - Il demande avant d’envoyer, d’acheter ou de supprimer quoi que ce soit, et avant de toucher à quelque chose dans les paramètres du téléphone.

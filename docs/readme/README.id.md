@@ -164,6 +164,8 @@ Dengan aplikasi Android, kamu bisa melanjutkan obrolan dari ponsel saat meningga
 
 ### Agen juga memakai ponselmu
 
+Bagian ini tidak ada di berkas aplikasi pada halaman rilis, karena banyak ponsel menolak aplikasi dari luar toko yang meminta layanan aksesibilitas Android. Kalau kamu menginginkannya, bangun sendiri aplikasinya dari kode sumber dengan `PHOENIX_HANDS=1`.
+
 Bilang “open the settings on my phone and see how much battery is left” (buka pengaturan di ponselku dan lihat sisa baterainya), lalu agen membuka aplikasinya, membaca isi layar, mengetuk, menggulir, dan mengetik. Setiap langkah kamu lihat di obrolan di komputer. Untuk ini diperlukan tiga izin terpisah: hak akses ponsel di komputer, sakelar di aplikasi, dan pengaturan aksesibilitas Android. Ketiganya awalnya mati.
 
 - Ia bertanya dulu sebelum mengirim, membeli, atau menghapus apa pun, dan sebelum mengetuk apa pun di pengaturan ponsel.

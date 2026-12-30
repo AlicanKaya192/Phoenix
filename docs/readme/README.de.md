@@ -164,6 +164,8 @@ Mit der Android-App führst du deine Chats am Telefon weiter, wenn du den Schrei
 
 ### Der Agent bedient auch dein Telefon
 
+Dieser Teil fehlt in der App-Datei auf der Releases-Seite, weil viele Telefone eine App ablehnen, die nicht aus dem Store kommt und die Bedienungshilfen von Android verlangt. Wenn du ihn möchtest, baust du die App mit gesetztem `PHOENIX_HANDS=1` selbst aus dem Quellcode.
+
 Sag „open the settings on my phone and see how much battery is left“ (öffne die Einstellungen auf meinem Telefon und sieh nach, wie viel Akku noch da ist), und der Agent öffnet die App, liest, was auf dem Bildschirm steht, tippt, scrollt und schreibt. Jeden Schritt siehst du im Chat am Computer. Dafür sind drei getrennte Berechtigungen nötig: die Rechte des Telefons am Computer, der Schalter in der App und die Bedienungshilfen-Einstellung von Android. Alle drei sind anfangs ausgeschaltet.
 
 - Er fragt, bevor er etwas sendet, kauft oder löscht, und bevor er irgendetwas in den Einstellungen des Telefons antippt.

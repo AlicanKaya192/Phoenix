@@ -164,6 +164,8 @@ With the Android app you go on with your chats from your phone when you leave th
 
 ### The agent uses your phone too
 
+This part is not in the app file on the releases page, because many phones refuse an app from outside the store that asks for Android's accessibility service. If you want it, build the app from source with `PHOENIX_HANDS=1` set.
+
 Say “open the settings on my phone and see how much battery is left”, and the agent opens the app, reads what is on the screen, taps, scrolls and types. You see each step in the chat on the computer. It takes three separate permissions: the phone's rights at the computer, the switch in the app, and Android's accessibility setting. All three come switched off.
 
 - It asks before it sends, buys or deletes anything, and before it taps anything in the phone's settings.

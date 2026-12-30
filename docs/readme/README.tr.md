@@ -164,6 +164,8 @@ Android uygulaması, masadan kalkınca sohbetlerini telefondan sürdürmeni sağ
 
 ### Ajan telefonunu da kullanır
 
+Bu parça, yayınlar sayfasındaki uygulama dosyasında yoktur; çünkü birçok telefon, mağaza dışından gelip Android'in erişilebilirlik hizmetini isteyen uygulamayı kurmuyor. İstersen uygulamayı `PHOENIX_HANDS=1` ayarıyla kaynak koddan kendin derlersin.
+
 “Telefonumda ayarları aç, pili yüzde kaç bak” dersin; ajan uygulamayı açar, ekrandaki yazıları okur, dokunur, kaydırır ve yazar. Her adımı bilgisayardaki sohbette görürsün. Bunun için üç ayrı izin gerekir: bilgisayardaki telefon yetkisi, uygulamadaki anahtar ve Android'in erişilebilirlik ayarı. Üçü de kapalı gelir.
 
 - Göndermeden, satın almadan, silmeden ve telefonun ayarlarında bir yere dokunmadan önce sorar.
