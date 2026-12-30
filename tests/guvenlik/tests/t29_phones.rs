@@ -328,6 +328,7 @@ impl Phone {
         let hello = PhoneCall::Hello {
             version: PHONE_PROTOCOL_VERSION,
             name: None,
+            hands: Some(true),
         };
         let answer = talk.ask(hello).await.expect("it is welcome");
         assert!(matches!(answer, PhoneAnswer::Welcome { .. }));
@@ -563,6 +564,7 @@ async fn phone_says_what_it_is_called_and_gains_nothing_by_it() {
     let hello = PhoneCall::Hello {
         version: PHONE_PROTOCOL_VERSION,
         name: Some("Galaxy\n\u{202e}S24 (SM-S921B)".to_owned()),
+        hands: None,
     };
     talk.ask(hello).await.expect("it is welcome");
     let state = computer.after(PhoneRequest::Look).await;

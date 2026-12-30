@@ -218,13 +218,13 @@ interface TelefonSatiriProps {
 function TelefonSatiri({ telefon, bekliyor, onYetkiler, onKaldir }: TelefonSatiriProps) {
   const m = useTelefonMetinleri();
   const dil = useContext(DilBaglami);
-  const { rights, connected, last_seen_at_ms } = telefon;
+  const { rights, connected, last_seen_at_ms, has_hands } = telefon;
   const ad = telefon.name || m.telefon;
   const zaman = new Intl.DateTimeFormat(dil, { dateStyle: "medium", timeStyle: "short" });
   const nerede = connected ? m.bagli : m.sonGorulme(zaman.format(last_seen_at_ms));
   const yetkisi = [
     m.yetkiOzeti[`${rights.writes}-${rights.answers}`],
-    rights.used && m.kullanilir,
+    has_hands && rights.used && m.kullanilir,
     rights.reads_vault && m.vaultOkur,
   ]
     .filter(Boolean)

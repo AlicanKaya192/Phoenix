@@ -100,6 +100,8 @@ pub struct PairedPhone {
     pub rights: PhoneRights,
     pub connected: bool,
     pub last_seen_at_ms: u64,
+    /// The agents could work on it, once the user lets them.
+    pub has_hands: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -155,6 +157,10 @@ pub enum PhoneCall {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         name: Option<String>,
+        /// Whether the app it has lets agents work on the phone; most do not.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        hands: Option<bool>,
     },
     Chats,
     /// What was said in a chat after the event the phone has last.

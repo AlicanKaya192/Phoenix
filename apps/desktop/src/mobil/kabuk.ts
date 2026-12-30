@@ -69,6 +69,12 @@ export function telefonunAdi(): string | undefined {
   return window.PhoenixDevice?.name();
 }
 
+/** Whether the agents can work on this phone with the app it has. */
+export function telefonunElleriVar(): boolean {
+  const uzakta = window.PhoenixAway;
+  return uzakta !== undefined && JSON.parse(uzakta.state()).hasHands === true;
+}
+
 export const mobilKabuk: MobilKabuk = {
   durum: () => invoke("phone_state"),
   eslesmeyeBasla: (code) => invoke("begin_pairing", { code, name: telefonunAdi() }),

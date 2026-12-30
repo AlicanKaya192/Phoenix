@@ -399,6 +399,7 @@ impl Phone {
             call: PhoneCall::Hello {
                 version: PHONE_PROTOCOL_VERSION,
                 name: None,
+                hands: None,
             },
         };
         if write_frame(&mut send, &hello).await.is_err() {

@@ -9,7 +9,11 @@ export type PhoneCall = { "do": "hello", version: number,
 /**
  * What the phone is called now; the computer's user knows it by that.
  */
-name?: string, } | { "do": "chats" } | { "do": "record", session_id: string, after_seq: number, } | { "do": "write", session_id: string, text: string, } | { "do": "begin", agent: AgentKind, text: string, beside: string | null, 
+name?: string, 
+/**
+ * Whether the app it has lets agents work on the phone; most do not.
+ */
+hands?: boolean, } | { "do": "chats" } | { "do": "record", session_id: string, after_seq: number, } | { "do": "write", session_id: string, text: string, } | { "do": "begin", agent: AgentKind, text: string, beside: string | null, 
 /**
  * One of the ids `Models` gave; the agent's own default without one.
  */

@@ -36,6 +36,8 @@ struct Phone {
     name: String,
     rights: PhoneRights,
     last_seen_at_ms: u64,
+    #[serde(default)]
+    has_hands: bool,
 }
 
 pub enum PhoneFault {
@@ -147,6 +149,7 @@ impl Phones {
             name: name.to_owned(),
             rights: PhoneRights::default(),
             last_seen_at_ms: now_ms(),
+            has_hands: false,
         };
         self.change(|kept| {
             kept.phones.retain(|phone| phone.id != id);
@@ -168,26 +171,37 @@ impl Phones {
         })
     }
 
-    /// The phone says itself what it is called. An empty name tells nothing.
-    pub fn rename(&self, id: &str, name: &str) -> Result<(), PhoneFault> {
+    /// What the phone says of itself: how it is called, and whether agents can
+    /// work on it. An empty name tells nothing.
+    pub fn introduce(
+        &self,
+        id: &str,
+        name: Option<&str>,
+        has_hands: Option<bool>,
+    ) -> Result<(), PhoneFault> {
         self.change(|kept| {
-            for phone in &mut kept.phones {
-                if phone.id == id && !name.is_empty() {
+            for phone in kept.phones.iter_mut().filter(|phone| phone.id == id) {
+                if let Some(name) = name.filter(|name| !name.is_empty()) {
                     name.clone_into(&mut phone.name);
                 }
+                phone.has_hands = has_hands.unwrap_or(phone.has_hands);
             }
         })
     }
 
     /// What the phone may do now; `None` for one that was never paired, was
-    /// removed, or may not be heard.
+    /// removed, or may not be heard. No agent works on one that has no hands
+    /// for it, whatever the user has allowed.
     pub fn rights_of(&self, id: &str) -> Option<PhoneRights> {
         if !self.is_on() {
             return None;
         }
         let kept = lock(&self.kept);
         let phone = kept.phones.iter().find(|phone| phone.id == id)?;
-        Some(phone.rights)
+        Some(PhoneRights {
+            used: phone.rights.used && phone.has_hands,
+            ..phone.rights
+        })
     }
 
     pub(crate) fn name_of(&self, id: &str) -> Option<String> {
@@ -247,6 +261,7 @@ impl Phones {
             rights: phone.rights,
             connected: is_connected(&phone.id),
             last_seen_at_ms: phone.last_seen_at_ms,
+            has_hands: phone.has_hands,
         };
         kept.phones.iter().map(told).collect()
     }
@@ -376,9 +391,28 @@ mod tests {
         };
         done(phones.set_rights("a", writes));
         for (told, kept) in [("Galaxy S24", "Galaxy S24"), ("", "Galaxy S24")] {
-            done(phones.rename("a", told));
+            done(phones.introduce("a", Some(told), None));
             let known = phones.list(|_| true).remove(0);
             assert_eq!((known.name.as_str(), known.rights), (kept, writes));
+        }
+    }
+
+    #[test]
+    fn agents_work_on_no_phone_that_has_no_hands_for_it() {
+        let phones = opened(&folder("telefon-el"), &Arc::default());
+        done(phones.switch(true));
+        done(phones.add("a", "Telefon"));
+        let used = PhoneRights {
+            used: true,
+            ..PhoneRights::default()
+        };
+        done(phones.set_rights("a", used));
+        assert_eq!(phones.rights_of("a"), Some(PhoneRights::default()));
+        for (told, has) in [(Some(true), true), (None, true), (Some(false), false)] {
+            done(phones.introduce("a", None, told));
+            assert_eq!(phones.rights_of("a").map(|it| it.used), Some(has));
+            let known = phones.list(|_| true).remove(0);
+            assert_eq!((known.has_hands, known.rights), (has, used));
         }
     }
 

@@ -16,6 +16,7 @@ export const ORNEK_TELEFON: PhoneState = {
       rights: { writes: true, answers: true, used: true, reads_vault: false },
       connected: true,
       last_seen_at_ms: ORNEK_AN,
+      has_hands: true,
     },
     {
       id: "b",
@@ -23,6 +24,7 @@ export const ORNEK_TELEFON: PhoneState = {
       rights: { writes: false, answers: false, used: false, reads_vault: false },
       connected: false,
       last_seen_at_ms: ORNEK_AN - 3 * 24 * 3600 * 1000,
+      has_hands: false,
     },
   ],
   invitation: null,

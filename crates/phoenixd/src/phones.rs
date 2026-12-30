@@ -622,8 +622,8 @@ async fn answer_calls<L: AgentLauncher>(
             continue;
         }
         let greets = matches!(call, PhoneCall::Hello { .. });
-        let called = match &call {
-            PhoneCall::Hello { name, .. } => name.as_deref().map(plain_name),
+        let told = match &call {
+            PhoneCall::Hello { name, hands, .. } => Some((name.as_deref().map(plain_name), *hands)),
             _ => None,
         };
         let outcome = if has_greeted || greets {
@@ -633,9 +633,9 @@ async fn answer_calls<L: AgentLauncher>(
         };
         let is_welcome = matches!(outcome, Ok(PhoneAnswer::Welcome { .. }));
         has_greeted |= is_welcome;
-        if let Some(name) = called.filter(|_| is_welcome) {
+        if let Some((name, hands)) = told.filter(|told| is_welcome && *told != (None, None)) {
             // What is not kept is told again with the next call.
-            let _ = room.phones().rename(id, &name);
+            let _ = room.phones().introduce(id, name.as_deref(), hands);
         }
         if answers.send(answered(number, outcome)).await.is_err() {
             return;

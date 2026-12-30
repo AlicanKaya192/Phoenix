@@ -101,6 +101,19 @@ describe("phones in the settings", () => {
     ]);
   });
 
+  it("lets agents work only on a phone that has hands for them", async () => {
+    const { kullanici } = ac(ORNEK_TELEFON);
+    for (const [ad, anahtar] of [
+      ["Galaxy S24", 1],
+      ["Tablet", 0],
+    ] as const) {
+      await kullanici.click(await screen.findByRole("button", { name: `${m.yetkiler}: ${ad}` }));
+      const pencere = within(screen.getByRole("dialog", { name: ad }));
+      expect(pencere.queryAllByRole("switch", { name: m.kullanilsin })).toHaveLength(anahtar);
+      await kullanici.keyboard("{Escape}");
+    }
+  });
+
   it("tells the phones apart by their names and by what each may do", async () => {
     ac(ORNEK_TELEFON);
     const satir = (ad: string) => screen.getByText(ad).closest(".srow2")?.textContent;

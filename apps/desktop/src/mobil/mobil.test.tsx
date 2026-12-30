@@ -527,6 +527,7 @@ describe("the computer", () => {
       do: "hello",
       version: 3,
       name: "Galaxy S24 (SM-S921B)",
+      hands: false,
     });
   });
 });

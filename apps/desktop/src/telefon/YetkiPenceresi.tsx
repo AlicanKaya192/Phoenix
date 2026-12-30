@@ -59,7 +59,7 @@ export function YetkiPenceresi({ telefon, ad, bekliyor, onYetki, onKapat }: Yetk
           <div className="sgbox">
             {yetki("writes", m.yazar, m.yazarAciklama)}
             {yetki("answers", m.onaylar, m.onaylarAciklama)}
-            {yetki("used", m.kullanilsin, m.kullanilsinAciklama)}
+            {telefon.has_hands && yetki("used", m.kullanilsin, m.kullanilsinAciklama)}
             {yetki("reads_vault", m.vaultOkusun, m.vaultOkusunAciklama)}
           </div>
         </div>
