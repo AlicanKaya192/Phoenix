@@ -149,8 +149,13 @@ struct Held {
 
 impl Held {
     async fn open(folder: &Path) -> Self {
+        Self::open_on(folder, None).await
+    }
+
+    /// Opens what is kept as the phone that calls itself `phone` would.
+    async fn open_on(folder: &Path, phone: Option<&str>) -> Self {
         let (tell, told) = mpsc::unbounded_channel();
-        let phone = Phone::open(folder, move |what| {
+        let phone = Phone::open(folder, phone, move |what| {
             let _ = tell.send(what);
         });
         Self {
@@ -215,6 +220,20 @@ async fn paired_phone_finds_its_computer_when_the_app_is_opened_again() {
     held.becomes(LineState::NotPaired).await;
     drop(held);
     let held = Held::open(&folder).await;
+    assert_eq!(held.phone.state(), LineState::NotPaired);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn phone_put_back_from_a_backup_finds_its_computer_and_another_phone_has_to_pair() {
+    let computer = Computer::new().await;
+    let folder = folder("telefon-yedekten");
+    drop(Held::paired(&folder, &computer).await);
+    let mut held = Held::open_on(&folder, Some("this phone")).await;
+    held.becomes(LineState::Connected).await;
+    drop(held);
+
+    let held = Held::open_on(&folder, Some("another phone")).await;
+    assert_eq!(held.phone.computer(), None);
     assert_eq!(held.phone.state(), LineState::NotPaired);
 }
 

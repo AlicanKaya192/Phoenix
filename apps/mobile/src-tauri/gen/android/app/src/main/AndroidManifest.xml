@@ -21,9 +21,13 @@
     <!-- Opens the package of a newer version; Android asks the user for each. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
-    <!-- The key the computer knows this phone by must not travel to another one. -->
+    <!-- Of what the app keeps, the backup takes the key the computer knows this phone by, so that
+         the phone is still paired once the app is installed again. It takes nothing else, only
+         where the backup is encrypted, and nothing is handed to another phone. -->
     <application
-        android:allowBackup="false"
+        android:allowBackup="true"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:theme="@style/Theme.phoenix_mobile"

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older: only the key, and only into a backup that is encrypted with what the user
+     unlocks the phone with. Setting another phone up from this one is no such backup. -->
+<full-backup-content>
+  <include domain="root" path="phone.json" requireFlags="clientSideEncryption" />
+</full-backup-content>

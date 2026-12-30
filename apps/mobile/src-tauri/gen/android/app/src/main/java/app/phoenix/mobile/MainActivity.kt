@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.system.Os
 import android.view.View
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
@@ -16,6 +17,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import java.security.MessageDigest
 import org.json.JSONObject
 
 class MainActivity : TauriActivity() {
@@ -24,6 +26,7 @@ class MainActivity : TauriActivity() {
   private val notes = Notes(this)
 
   override fun onCreate(savedInstanceState: Bundle?) {
+    sayWhichPhone()
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -178,7 +181,20 @@ class MainActivity : TauriActivity() {
     }
   }
 
+  /**
+   * A backup may put what the app keeps on another phone, which must not pass for this one. The
+   * part that keeps it is told a mark of this phone before it starts; Android gives the same one
+   * again when the app is installed anew, and another on another phone.
+   */
+  private fun sayWhichPhone() {
+    if (Os.getenv(THIS_PHONE) != null) return
+    val id = Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID) ?: return
+    val mark = MessageDigest.getInstance("SHA-256").digest(id.toByteArray())
+    Os.setenv(THIS_PHONE, mark.joinToString("") { "%02x".format(it) }, true)
+  }
+
   private companion object {
+    const val THIS_PHONE = "PHOENIX_THIS_PHONE"
     /** Android 17. */
     const val ASKS_FOR_LOCAL_NETWORK = 37
     const val LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"

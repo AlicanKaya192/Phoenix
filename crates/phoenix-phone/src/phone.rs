@@ -131,12 +131,14 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 impl Phone {
-    /// Opens what is kept in `folder` and calls the computer if there is one.
+    /// Opens what `phone` kept in `folder` and calls the computer if there is
+    /// one.
     pub async fn open(
         folder: &Path,
+        phone: Option<&str>,
         tell: impl Fn(Told) + Send + Sync + 'static,
     ) -> io::Result<Arc<Self>> {
-        let kept = Kept::open(folder)?;
+        let kept = Kept::open(folder, phone)?;
         let line = Line::for_calls(kept.key())
             .await
             .map_err(io::Error::other)?;

@@ -11,6 +11,8 @@ use tauri::{AppHandle, Emitter, Manager, State};
 
 /// What happens on the line, for the page.
 const TOLD: &str = "phone-told";
+/// Where the app's own part says which phone it runs on, before this starts.
+const THIS_PHONE: &str = "PHOENIX_THIS_PHONE";
 /// What the computer's user sees of a phone that does not know its model.
 const NAME: &str = if cfg!(target_os = "ios") {
     "iPhone"
@@ -129,7 +131,9 @@ pub fn run() {
                     let _ = page.emit(TOLD, told);
                 }
             };
-            let phone = tauri::async_runtime::block_on(Phone::open(&folder, tell))?;
+            let on = std::env::var(THIS_PHONE).ok();
+            let phone = Phone::open(&folder, on.as_deref(), tell);
+            let phone = tauri::async_runtime::block_on(phone)?;
             app.manage(phone);
             Ok(())
         })
