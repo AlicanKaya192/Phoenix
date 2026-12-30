@@ -114,6 +114,10 @@ The larger of Phoenix's installers for Windows brings these, unchanged. Without 
 - Supertonic 3 of Supertone Inc.: code under MIT, the models under the BigScience Open RAIL-M license, which stands in `licenses/supertonic-3.txt`. It allows use and passing on, also commercially, but not for what its Attachment A names, such as passing somebody else's voice off as real. Who hears the voice has to be able to know that a machine made it; Phoenix says so where the voice is chosen.
 - EMA Lightning of canberkkkkkk, as `ozcancelik/ema-lightning-onnx` offers it in ONNX: Apache License, Version 2.0, in `licenses/apache-2.0.txt`, with its notice in `licenses/ema-lightning-NOTICE.txt`. It says Turkish. Its voice was designed by a machine and is nobody's.
 
+# Music
+
+- The introduction film in `docs/video` plays a part of "Dimension" by Creo, from the [Free Music Archive](https://freemusicarchive.org/music/Creo/Dimension/Dimension), under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). It was cut, made quieter under the voices and faded out, and the film's own sounds were added.
+
 # Services
 
 - Weather data by [Open-Meteo.com](https://open-meteo.com/). Phoenix asks it once the user asks for the weather aloud, and sends the name of the place, the day and where the place is.

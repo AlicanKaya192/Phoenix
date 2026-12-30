@@ -42,6 +42,8 @@ const NAME: &str = "Bilgisayar";
 const ALL: PhoneRights = PhoneRights {
     writes: true,
     answers: true,
+    used: true,
+    reads_vault: true,
 };
 
 struct NoSleepControl;
@@ -626,6 +628,10 @@ async fn new_phone_sees_the_picked_chats_and_only_reads() {
         change,
         look,
         PhoneCall::Models { agent },
+        PhoneCall::VaultNotes,
+        PhoneCall::VaultNote {
+            path: "a.md".to_owned(),
+        },
     ];
     for call in refused {
         assert_eq!(talk.ask(call).await, Err(PhoneDenial::NotAllowed));
