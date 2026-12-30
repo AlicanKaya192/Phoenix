@@ -3,7 +3,7 @@ import type { KasaMetinleri } from "./tr";
 export const fr: KasaMetinleri = {
   baslik: "Coffre de remplissage automatique",
   aciklama:
-    "L'agent remplit les formulaires de connexion dans son propre navigateur une fois que tu acceptes. Il ne voit ni ton nom d'utilisateur ni ton mot de passe.",
+    "L'agent remplit les formulaires de connexion dans son propre navigateur une fois que vous acceptez. Il ne voit ni votre nom d'utilisateur ni votre mot de passe.",
   tarayiciKapali:
     "Le navigateur des agents est désactivé. Le coffre ne fonctionne que lorsqu'il est activé.",
   kayitlar: "Identifiants",
@@ -21,7 +21,7 @@ export const fr: KasaMetinleri = {
   vazgec: "Annuler",
   kaldir: "Retirer",
   yerelNot:
-    "L'agent a pu écrire lui-même un site de cet ordinateur. N'y utilise pas un mot de passe que tu utilises ailleurs.",
+    "L'agent a pu écrire lui-même un site de cet ordinateur. N'y utilisez pas un mot de passe que vous utilisez ailleurs.",
   sonDoldurmalar: "Derniers remplissages",
   yersiz: "adresse inconnue",
   korumalar: "Protections",
@@ -34,7 +34,7 @@ export const fr: KasaMetinleri = {
       `Le nom d'utilisateur et le mot de passe de ${ad} sont supprimés de cet ordinateur. C'est définitif.`,
   },
   sonuclar: {
-    filled: "rempli, tu as accepté",
+    filled: "rempli, vous avez accepté",
     no_login: "non rempli : aucun identifiant pour ce site",
     sent_elsewhere: "non rempli : le formulaire est envoyé à un autre site",
   },
@@ -48,7 +48,7 @@ export const fr: KasaMetinleri = {
       aciklama:
         "Elles sont masquées dans le texte de la page, l'historique du chat et les captures d'écran.",
     },
-    { ad: "On te demande à chaque fois", aciklama: "Ton accord ne vaut que pour cette fois." },
+    { ad: "On vous demande à chaque fois", aciklama: "Votre accord ne vaut que pour cette fois." },
     {
       ad: "Jamais rempli sur un autre site",
       aciklama:
@@ -57,19 +57,19 @@ export const fr: KasaMetinleri = {
   ],
   uyari: {
     baslik: "Activer le coffre de remplissage automatique",
-    risk: "L'agent ne voit pas les valeurs, mais le site rempli les reçoit. Un nom de site mal écrit donne ton mot de passe à ce site.",
+    risk: "L'agent ne voit pas les valeurs, mais le site rempli les reçoit. Un nom de site mal écrit donne votre mot de passe à ce site.",
     ac: "Activer",
   },
   redler: {
-    off: "Active d'abord le coffre.",
-    bad_name: "Donne à l'identifiant un nom de 60 lettres au plus.",
+    off: "Activez d'abord le coffre.",
+    bad_name: "Donnez à l'identifiant un nom de 60 lettres au plus.",
     same_name: "Ce site a déjà un identifiant de ce nom.",
-    bad_place: "Saisis un nom de site, par exemple exemple.fr ou localhost:5173.",
-    no_value: "Saisis un nom d'utilisateur ou un mot de passe.",
+    bad_place: "Saisissez un nom de site, par exemple exemple.fr ou localhost:5173.",
+    no_value: "Saisissez un nom d'utilisateur ou un mot de passe.",
     bad_value:
       "Cette valeur est trop longue ou contient un caractère impossible à saisir dans un formulaire.",
-    too_many: "Le coffre est plein. Retire d'abord un identifiant.",
-    vault_failed: "Le coffre de mots de passe de cet ordinateur n'a pas répondu. Réessaie.",
+    too_many: "Le coffre est plein. Retirez d'abord un identifiant.",
+    vault_failed: "Le coffre de mots de passe de cet ordinateur n'a pas répondu. Réessayez.",
   },
   kart: {
     kayit: "Identifiant",

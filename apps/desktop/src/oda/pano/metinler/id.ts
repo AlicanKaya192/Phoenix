@@ -39,7 +39,7 @@ export const id: PanoMetinleri = {
   baslik: "Judul",
   metin: "Yang harus dikerjakan",
   metinIpucu:
-    "Yang perlu diketahui agen: apa yang Anda inginkan, dan bagaimana ia tahu sudah selesai?",
+    "Yang perlu diketahui agen: apa yang kamu inginkan, dan bagaimana ia tahu sudah selesai?",
   etiket: "Label",
   etiketIpucu: "misalnya antarmuka",
   kaydet: "Simpan",
@@ -81,7 +81,7 @@ export const id: PanoMetinleri = {
         "Mengubah berkas di worktree-nya sendiri tanpa bertanya, di luar itu bertanya",
       everywhere_unasked: "Dapat mengubah berkas di mana pun di komputer ini tanpa bertanya",
     },
-    kurallar: "Perintah yang diizinkan aturan Anda berjalan tanpa bertanya",
+    kurallar: "Perintah yang diizinkan aturanmu berjalan tanpa bertanya",
   },
   redler: {
     no_such_card: "Kartu ini sudah tidak ada di papan.",
@@ -101,7 +101,7 @@ export const id: PanoMetinleri = {
     ajanHazirDegil:
       "Agen ini tidak bisa dimulai saat ini. Lihat alasannya di Pengaturan · Akun dan model.",
     izinUygulanamaz:
-      "Izin yang Anda berikan kepada agen ini tidak dapat diterapkan di program yang dipilih. Pilih program lain.",
+      "Izin yang kamu berikan kepada agen ini tidak dapat diterapkan di program yang dipilih. Pilih program lain.",
     politika: "Berkas kebijakan komputer ini tidak mengizinkannya.",
     genel: "Tidak berhasil. Coba lagi sebentar lagi.",
   },

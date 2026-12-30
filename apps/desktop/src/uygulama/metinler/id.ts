@@ -56,7 +56,7 @@ export const id: UygulamaMetinleri = {
       "File yang dibuat agen, catatan vault, rekaman agen sendiri, dan cadangan lama tetap di tempatnya.",
     silOnay: "Hapus permanen",
     silinemedi: "Obrolan tidak dapat dihapus. Coba lagi.",
-    sen: "Anda",
+    sen: "Kamu",
   },
   calisiyor: "berjalan",
   telefon: "Ponsel",

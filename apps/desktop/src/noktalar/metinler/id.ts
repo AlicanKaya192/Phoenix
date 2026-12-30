@@ -25,7 +25,7 @@ export const id: NoktaMetinleri = {
   dokunulmadi: (sayi) =>
     `${sayi} berkas tidak disentuh: di tempatnya ada sesuatu yang tidak disimpan titik mana pun.`,
   mesgul:
-    "Sebuah agen sedang bekerja di folder ini. Coba lagi setelah gilirannya selesai atau setelah Anda menghentikannya.",
+    "Sebuah agen sedang bekerja di folder ini. Coba lagi setelah gilirannya selesai atau setelah kamu menghentikannya.",
   olmadi: "Tidak bisa dipulihkan.",
   okunuyor: "Membaca titik pemeriksaan…",
   okunamadi: "Titik pemeriksaan tidak bisa dibaca.",

@@ -7,7 +7,7 @@ export const fr: OncekiMetinleri = {
   veri: "Texte d’une session précédente · données",
   maskelendi: (n) => `secrets masqués : ${n}`,
   maske: "masqué",
-  sen: "écrit par toi",
+  sen: "écrit par vous",
   arac: "a interrogé les sessions précédentes",
   ayar: "Les agents peuvent interroger les sessions précédentes",
   ayarAciklama:

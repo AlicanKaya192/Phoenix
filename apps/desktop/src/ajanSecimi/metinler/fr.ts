@@ -29,7 +29,7 @@ export const fr: SecimMetinleri = {
   degistirilemedi: "Impossible de changer de modèle ; la conversation continue comme avant.",
   baska: {
     baslik: (ad) => `Ce chat continue avec ${ad}`,
-    tasinir: (ad) => `La conversation passe à ${ad} ; tu vois d’abord ce qui serait envoyé.`,
+    tasinir: (ad) => `La conversation passe à ${ad} ; vous voyez d’abord ce qui serait envoyé.`,
     kapali: (ad) =>
       `Pour continuer avec ${ad}, le déplacement des chats doit être autorisé ; il est désactivé.`,
     tasinmaz: (ad) => `Un chat sans projet ne peut pas passer à ${ad}.`,

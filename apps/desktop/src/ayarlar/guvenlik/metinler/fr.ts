@@ -8,24 +8,24 @@ export const fr: GuvenlikMetinleri = {
   kapalilar: {
     baslik: "Fermé aux agents",
     aciklama:
-      "Tout ceci est fermé au départ. Même une fois ouvert, l'agent te demande à chaque fois.",
+      "Tout ceci est fermé au départ. Même une fois ouvert, l'agent vous demande à chaque fois.",
     soru: "Ouvrir ceci aux agents ?",
     ac: "Ouvrir",
     acikDurumu: "ouvert aux agents",
     turler: {
       terminals: {
         ad: "Terminaux",
-        acarsa: "L'agent peut y lancer des commandes sans être retenu par tes règles de commande.",
+        acarsa: "L'agent peut y lancer des commandes sans être retenu par vos règles de commande.",
       },
       file_explorer: {
         ad: "Explorateur de fichiers",
         acarsa:
-          "L'agent peut y ouvrir, déplacer et supprimer n'importe quel fichier de ton ordinateur.",
+          "L'agent peut y ouvrir, déplacer et supprimer n'importe quel fichier de votre ordinateur.",
       },
       system_settings: {
         ad: "Réglages du système",
         acarsa:
-          "L'agent peut modifier les réglages de Windows, le registre et le Gestionnaire des tâches, et voir ce que Windows te demande.",
+          "L'agent peut modifier les réglages de Windows, le registre et le Gestionnaire des tâches, et voir ce que Windows vous demande.",
       },
       password_managers: {
         ad: "Gestionnaires de mots de passe",
@@ -33,7 +33,7 @@ export const fr: GuvenlikMetinleri = {
       },
       other_agents: {
         ad: "Autres applis d'IA",
-        acarsa: "L'agent peut y donner une autorisation à un agent à ta place.",
+        acarsa: "L'agent peut y donner une autorisation à un agent à votre place.",
       },
       phoenix: {
         ad: "Phoenix lui-même",
@@ -42,7 +42,7 @@ export const fr: GuvenlikMetinleri = {
       },
       sign_in_files: {
         ad: "Fichiers de connexion des agents",
-        acarsa: "L'agent peut lire les identifiants de tes comptes Claude, Codex et Gemini.",
+        acarsa: "L'agent peut lire les identifiants de vos comptes Claude, Codex et Gemini.",
       },
       password_fields: {
         ad: "Champs de mot de passe",
@@ -52,7 +52,7 @@ export const fr: GuvenlikMetinleri = {
       system_keys: {
         ad: "Raccourcis du système",
         acarsa:
-          "L'agent peut passer avec Alt+Tab ou Ctrl+Maj+Échap à un programme que tu n'as pas autorisé.",
+          "L'agent peut passer avec Alt+Tab ou Ctrl+Maj+Échap à un programme que vous n'avez pas autorisé.",
       },
     },
   },
@@ -60,12 +60,12 @@ export const fr: GuvenlikMetinleri = {
   sirDosyasi: "Avant de lire des fichiers de clés et de mots de passe",
   sirDosyasiAciklama:
     "Des fichiers comme .env, .npmrc et *.pem. Si c'est désactivé, les agents les lisent sans demander et leur contenu part vers le modèle.",
-  sesleZarar: "Avant de supprimer, payer ou envoyer ce que tu as demandé à voix haute",
+  sesleZarar: "Avant de supprimer, payer ou envoyer ce que vous avez demandé à voix haute",
   sesleZararAciklama:
-    "Si c'est désactivé, ce que tu demandes à voix haute est fait sur cet ordinateur sans question, même si on ne peut pas l'annuler.",
+    "Si c'est désactivé, ce que vous demandez à voix haute est fait sur cet ordinateur sans question, même si on ne peut pas l'annuler.",
   sesleArama: "Les recherches web dans un chat vocal",
   sesleAramaAciklama:
-    "Phoenix ne pose pas la question lui-même. Si c'est désactivé, un hook que tu as ajouté au programme de l'agent ne la pose pas non plus.",
+    "Phoenix ne pose pas la question lui-même. Si c'est désactivé, un hook que vous avez ajouté au programme de l'agent ne la pose pas non plus.",
   kayitliIzinler: "Autorisations enregistrées",
   kapaliGelir: "Autorisations enregistrées · désactivées par défaut",
   kaydetmeyeIzinVer: "Permettre d’enregistrer une règle depuis la carte d’autorisation",
@@ -123,13 +123,13 @@ export const fr: GuvenlikMetinleri = {
 
   tanilamaPaketi: "Paquet de diagnostic",
   tanilamaAciklama:
-    "Crée un fichier pour signaler un problème. Il n’est envoyé nulle part ; relis-le avant de le partager.",
+    "Crée un fichier pour signaler un problème. Il n’est envoyé nulle part ; relisez-le avant de le partager.",
   paketiOlustur: "Créer le paquet",
   sonBirSaat:
     "Événements de la dernière heure · uniquement type, heure, nom de l’outil, décision et indicateur d’erreur",
   surumVeAyarlar: "Versions et résumé des réglages",
   paketteYok:
-    "Tes messages, les commandes, les chemins et le contenu des fichiers : absents du paquet",
+    "Vos messages, les commandes, les chemins et le contenu des fichiers : absents du paquet",
   paketKaydedildi: "Paquet enregistré.",
   paketKaydedilemedi: "Impossible d’enregistrer le paquet",
 };

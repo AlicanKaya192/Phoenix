@@ -10,7 +10,7 @@ export const fr: ProjesizMetinleri = {
   yeniSohbet: "Nouvelle discussion",
   acilis: "De quoi parle-t-on ?",
   acilisNotu:
-    "L'agent ne touche aux fichiers que dans le dossier temporaire de cette discussion. Les commandes peuvent en sortir : chacune t'est donc demandée.",
+    "L'agent ne touche aux fichiers que dans le dossier temporaire de cette discussion. Les commandes peuvent en sortir : chacune vous est donc demandée.",
   hazirlaniyor: "Préparation du dossier temporaire…",
   hazirlanamadi: "Le dossier temporaire n’a pas pu être créé.",
   yenidenDene: "Réessayer",
@@ -20,7 +20,7 @@ export const fr: ProjesizMetinleri = {
     "Les commandes shell peuvent sortir du dossier ; Phoenix ne peut pas l’empêcher et vous demande donc votre accord pour chacune.",
   silinmez: "Phoenix ne supprime pas ce dossier.",
   disariOkur: (ajan) =>
-    `${ajan} ne modifie des fichiers que dans le dossier temporaire de cette discussion ; il peut lire d'autres fichiers de ton ordinateur sans demander.`,
+    `${ajan} ne modifie des fichiers que dans le dossier temporaire de cette discussion ; il peut lire d'autres fichiers de votre ordinateur sans demander.`,
   ajanOlmaz: (ajan) =>
     `${ajan} n’est pas utilisable sans projet : l’agent d’un plugin ne peut pas être gardé dans ce dossier.`,
   dosyaEkle: "Ajouter un fichier",

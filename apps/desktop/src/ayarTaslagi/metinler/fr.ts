@@ -16,13 +16,13 @@ export const fr: TaslakMetinleri = {
   listeninDisinda: "hors de la liste",
   degistirmez: "non modifiable par brouillon",
   izinlerKapali:
-    "Un brouillon ne peut pas modifier les réglages de sécurité et d’autorisation ; tu les modifies toi-même dans les Réglages.",
+    "Un brouillon ne peut pas modifier les réglages de sécurité et d’autorisation ; vous les modifiez vous-même dans les Réglages.",
   digerleriKapali:
-    "Un brouillon ne peut modifier que l’apparence ; tu modifies le reste toi-même dans les Réglages.",
+    "Un brouillon ne peut modifier que l’apparence ; vous modifiez le reste vous-même dans les Réglages.",
   listeDisi:
     "Un brouillon ne peut modifier que les réglages d’apparence de sa liste. Les cartes d’autorisation, les avertissements, les hooks, MCP, les tâches régulières et la politique n’en font pas partie.",
   degerUymuyor: "La valeur proposée dépasse les limites de ce réglage.",
-  degismez: "Aucun réglage ne change tant que tu n’as pas enregistré.",
+  degismez: "Aucun réglage ne change tant que vous n’avez pas enregistré.",
   geriAlinca: "Rétablir ramène les réglages à leur état d’avant ce brouillon.",
   geriAl: "Rétablir",
   kapat: "Fermer",

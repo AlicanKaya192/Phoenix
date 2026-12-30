@@ -58,7 +58,7 @@ export const fr: PolitikaMetinleri = {
 
   denetim: {
     yok: "Il n'y a pas de fichier de politique",
-    yokAyrinti: "toi seul décides des réglages",
+    yokAyrinti: "vous seul décidez des réglages",
     etkinAyrinti: "il limite la portée des réglages",
     bozukAyrinti: "les valeurs les plus strictes s'appliquent",
     korunuyor: "Ce compte ne peut pas modifier le fichier de politique",

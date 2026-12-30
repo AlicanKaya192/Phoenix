@@ -42,32 +42,33 @@ export const fr: VaultMetinleri = {
   ben: "Moi",
   ajanlar: "Agents",
   yapiAciklama:
-    "Avec « Agents », des dossiers et des liens sont proposés pour les nouvelles notes, puis appliqués avec ton accord.",
+    "Avec « Agents », des dossiers et des liens sont proposés pour les nouvelles notes, puis appliqués avec votre accord.",
 
   kapaliBaslik: "Le vault est désactivé",
   kapaliAciklama:
-    "Le vault garde tes notes sur cet ordinateur, en simples fichiers Markdown. Active-le dans les réglages pour l’utiliser.",
+    "Le vault garde vos notes sur cet ordinateur, en simples fichiers Markdown. Activez-le dans les réglages pour l’utiliser.",
   ayarlariAc: "Ouvrir les réglages du vault",
   okunamadiBaslik: "Impossible de lire le dossier du vault",
   okunamadiAciklama:
     "Il a peut-être été déplacé ou supprimé, ou se trouve sur un disque non connecté.",
   yenidenDene: "Réessayer",
   bosBaslik: "Le vault est vide",
-  bosAciklama: "Écris ta première note, ou place tes fichiers Markdown dans le dossier du vault.",
+  bosAciklama:
+    "Écrivez votre première note, ou placez vos fichiers Markdown dans le dossier du vault.",
   bosHarita:
-    "La première braise s’allume ici avec ta première note. Quand les notes se lient entre elles, des groupes se forment.",
+    "La première braise s’allume ici avec votre première note. Quand les notes se lient entre elles, des groupes se forment.",
   henuzNotYok: "Pas encore de note",
-  notSec: "Choisis une note à gauche.",
+  notSec: "Choisissez une note à gauche.",
   notKayboldu: "Cette note n’existe plus, ou n’est plus lisible comme du texte.",
 
   ikiKopya: (benim, onlarin) =>
-    `La note a changé ailleurs entre-temps. Cette version reste sous « ${onlarin} » ; la tienne est enregistrée sous « ${benim} ».`,
+    `La note a changé ailleurs entre-temps. Cette version reste sous « ${onlarin} » ; la vôtre est enregistrée sous « ${benim} ».`,
   sirVar: (satir) =>
-    `Non enregistrée : la ligne ${satir} contient un texte qui ressemble à une clé ou à un mot de passe. Retire-le et enregistre à nouveau.`,
+    `Non enregistrée : la ligne ${satir} contient un texte qui ressemble à une clé ou à un mot de passe. Retirez-le et enregistrez à nouveau.`,
   sirGizli: (satir) =>
-    `La ligne ${satir} de cette note contient un texte qui ressemble à une clé ou à un mot de passe. Phoenix le masque, et la note ne peut pas être modifiée ici. Ouvre le fichier dans un autre programme et retire ce texte.`,
+    `La ligne ${satir} de cette note contient un texte qui ressemble à une clé ou à un mot de passe. Phoenix le masque, et la note ne peut pas être modifiée ici. Ouvrez le fichier dans un autre programme et retirez ce texte.`,
   gecersizAd:
-    'Ce nom ne peut pas être utilisé. Évite < > : " \\ | ? *, ainsi qu’un point ou une espace au début ou à la fin ; Windows se réserve des noms comme CON et NUL.',
+    'Ce nom ne peut pas être utilisé. Évitez < > : " \\ | ? *, ainsi qu’un point ou une espace au début ou à la fin ; Windows se réserve des noms comme CON et NUL.',
   cokBuyuk: "Non enregistrée : la note dépasse 1 Mo.",
   tasindi: (ad) => `« ${ad} » est dans la corbeille.`,
   klasorTasindi: (ad, sayi) =>
@@ -77,13 +78,13 @@ export const fr: VaultMetinleri = {
   klasorKaldi: (ad, sayi) =>
     `Le dossier « ${ad} » reste, car il contient des fichiers qui ne sont pas des notes. Notes mises à la corbeille : ${s(sayi)}.`,
   tasinmadi:
-    "La note a changé entre-temps et n’a donc pas été déplacée. Regarde-la telle qu’elle est et réessaie.",
+    "La note a changé entre-temps et n’a donc pas été déplacée. Regardez-la telle qu’elle est et réessayez.",
   yapilamadi: "Cela n’a pas fonctionné",
   kapat: "Fermer",
 
   copKutusu: "Corbeille",
   copAciklama:
-    "Les versions supprimées ou remplacées sont gardées ici tant que tu ne les supprimes pas.",
+    "Les versions supprimées ou remplacées sont gardées ici tant que vous ne les supprimez pas.",
   hepsiniSil: "Tout supprimer",
   kaliciSil: "Supprimer définitivement",
   copSilSoru: (ad) => `Supprimer définitivement « ${ad} » ? C’est irréversible.`,
@@ -103,11 +104,11 @@ export const fr: VaultMetinleri = {
   gorunum: { kume: "Groupes", halka: "Anneau", duzlem: "Plan" },
   notIpucu: "Clic : voir ses liens · Double-clic : ouvrir",
   gorunumAciklama: {
-    kume: "Chaque bulle est un dossier, et ses points sont tes notes. Clique sur une bulle pour y entrer, une seconde fois pour en sortir.",
+    kume: "Chaque bulle est un dossier, et ses points sont vos notes. Cliquez sur une bulle pour y entrer, une seconde fois pour en sortir.",
     halka:
-      "Tes notes entourent le cerveau : les plus récentes à l’intérieur, les plus anciennes à l’extérieur. Chaque tranche est un dossier. Un clic sur un nom ouvre la note.",
+      "Vos notes entourent le cerveau : les plus récentes à l’intérieur, les plus anciennes à l’extérieur. Chaque tranche est un dossier. Un clic sur un nom ouvre la note.",
     duzlem:
-      "Chaque point est une note, chaque trait un lien entre deux notes. Tu peux saisir un point et le tirer.",
+      "Chaque point est une note, chaque trait un lien entre deux notes. Vous pouvez saisir un point et le tirer.",
   },
   gorunumDuyurusu: (ad) => `Vue : ${ad}`,
   sahne:
@@ -179,14 +180,14 @@ export const fr: VaultMetinleri = {
       "Un tel agent pourrait envoyer ailleurs ce qu’il lit. Les agents des nouvelles sessions peuvent lancer des commandes ; sans ce réglage, ils ne voient pas le vault.",
     yaz: "Laisser les agents écrire dans le vault",
     yazAciklama:
-      "Une note écrite par un agent indique l’agent et la session. Ton accord est demandé à chaque fois.",
+      "Une note écrite par un agent indique l’agent et la session. Votre accord est demandé à chaque fois.",
     yeniOturumda:
       "Dans les sessions en cours, les outils apparaissent après le redémarrage de la session.",
     sir: "Détecteur de secrets",
     sirAciklama: "Une note qui contient une clé ou un mot de passe n’est ni écrite ni transférée.",
     klasorOlmaz: "Ce dossier ne peut pas être utilisé",
     klasorOlmazNeden:
-      "Ton dossier personnel lui-même, le dossier de données de Phoenix et un projet où travaille un agent ne peuvent pas être le vault. Choisis un dossier vide ou celui de tes notes.",
+      "Votre dossier personnel lui-même, le dossier de données de Phoenix et un projet où travaille un agent ne peuvent pas être le vault. Choisissez un dossier vide ou celui de vos notes.",
     aktarim: "Transfert et synchronisation",
     esitleme: "Synchroniser entre appareils",
     esitlemeAciklama: "Gratuit ; chiffré d’appareil à appareil.",
@@ -207,14 +208,14 @@ export const fr: VaultMetinleri = {
     bagli: "Connecté",
     kes: "Déconnecter",
     kesAciklama:
-      "Phoenix revient à son propre dossier. Tes notes dans Obsidian ne sont pas modifiées.",
+      "Phoenix revient à son propre dossier. Vos notes dans Obsidian ne sont pas modifiées.",
     bulunamadi:
-      "Aucun vault Obsidian trouvé sur cet ordinateur. Tu peux choisir son dossier toi-même.",
+      "Aucun vault Obsidian trouvé sur cet ordinateur. Vous pouvez choisir son dossier vous-même.",
     icAd: "Importer depuis Obsidian",
     icAciklama:
-      "Une copie de tes dossiers, notes et pièces jointes arrive dans Phoenix. Tes fichiers dans Obsidian ne changent pas.",
+      "Une copie de vos dossiers, notes et pièces jointes arrive dans Phoenix. Vos fichiers dans Obsidian ne changent pas.",
     disAd: "Envoyer vers Obsidian",
-    disAciklama: "Une copie de ton vault dans Phoenix va dans le dossier que tu choisis.",
+    disAciklama: "Une copie de votre vault dans Phoenix va dans le dossier que vous choisissez.",
     klasorSec: "Choisir un dossier",
     hangiIc: "Quel vault importer ?",
     hangiDis: "Vers quel dossier ?",
@@ -234,14 +235,14 @@ export const fr: VaultMetinleri = {
     kalanAciklama:
       "Un lien, un nom que tous les ordinateurs n'ouvrent pas ou un fichier illisible.",
     ayniKlasor:
-      "Si tu ne veux pas de copie, choisis le dossier Obsidian dans Emplacement ; les deux applications utilisent alors les mêmes notes.",
+      "Si vous ne voulez pas de copie, choisissez le dossier Obsidian dans Emplacement ; les deux applications utilisent alors les mêmes notes.",
     ajanOkur: "Un agent qui travaille dans le dossier choisi peut lire ces copies.",
     aktar: "Copier",
     aktariliyor: "Copie en cours",
     bitti: "Copié",
     kapat: "Fermer",
     olmaz:
-      "Ce dossier ne convient pas. Le vault lui-même, un dossier qu'il contient ou qui le contient, ton dossier personnel et le dossier de données de Phoenix ne peuvent pas être choisis.",
+      "Ce dossier ne convient pas. Le vault lui-même, un dossier qu'il contient ou qui le contient, votre dossier personnel et le dossier de données de Phoenix ne peuvent pas être choisis.",
   },
 
   izin: {

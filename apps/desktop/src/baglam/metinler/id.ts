@@ -10,7 +10,7 @@ export const id: BaglamMetinleri = {
   esik: "Ambang pemadatan otomatis",
   esikOtomatik: "Otomatis",
   esikAciklama:
-    "Nilai lebih rendah memakai lebih sedikit batas Anda; agen merangkum pesan lama lebih awal. Berlaku untuk semua obrolan.",
+    "Nilai lebih rendah memakai lebih sedikit batasmu; agen merangkum pesan lama lebih awal. Berlaku untuk semua obrolan.",
   sikistir: "Padatkan obrolan",
   sikistirilamadi: "Obrolan tidak dapat dipadatkan; berlanjut seperti sebelumnya.",
   sikistirildi: "Konteks dipadatkan",

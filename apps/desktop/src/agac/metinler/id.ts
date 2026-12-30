@@ -22,7 +22,7 @@ export const id: AgacMetinleri = {
   ozetEskidi: "Cabang ini berlanjut setelah ringkasan dibuat.",
   ozetOlmadi: "Ringkasan tidak dapat dibuat. Tidak ada yang ditulis ke sesi mana pun.",
   soyagaci: "Silsilah · siapa memulai siapa",
-  sen: "Anda",
+  sen: "Kamu",
   oturumuActi: "membuka sesi",
   senin: "atas permintaanmu",
   devirle: (ad) => `← ${ad}`,

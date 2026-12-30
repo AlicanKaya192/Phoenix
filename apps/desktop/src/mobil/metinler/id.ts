@@ -6,7 +6,7 @@ export const id: MobilMetinleri = {
   okutNasil:
     'Di komputer, buka Pengaturan › Ponsel dan pemasangan, tekan "Tampilkan kode", lalu pindai kodenya. Keduanya harus di jaringan yang sama.',
   cerceveIcine: "Arahkan kode ke dalam bingkai",
-  kameraYok: "Kamera tidak dapat dibuka. Anda bisa mengetik angka di samping kode QR.",
+  kameraYok: "Kamera tidak dapat dibuka. Kamu bisa mengetik angka di samping kode QR.",
   elleNasil: "Di samping kode QR di komputer ada angka 8 digit. Ketik di sini.",
   elleGir: "Masukkan kode",
   kodYaz: "Angka 8 digit",
@@ -17,7 +17,7 @@ export const id: MobilMetinleri = {
     "Komputer tidak menjawab. Apakah keduanya di jaringan yang sama, kode masih tampil, dan firewall komputer mengizinkan Phoenix?",
   agIzni: "Perlu akses jaringan lokal",
   agIzniNeden:
-    "Ponsel hanya menemukan komputer Anda di jaringan Anda sendiri. Tanpa izin ini ponsel tidak dapat menjangkaunya.",
+    "Ponsel hanya menemukan komputermu di jaringanmu sendiri. Tanpa izin ini ponsel tidak dapat menjangkaunya.",
   agIzniVer: "Izinkan",
   saklanmadi: "Komputer tidak dapat disimpan. Pastikan ponsel punya ruang kosong.",
   dogrula: "Verifikasi kode",
@@ -25,10 +25,10 @@ export const id: MobilMetinleri = {
   bilgisayardaki: "Harus sama dengan kode di komputer",
   degil: "Tidak sama",
   ayni: "Sama, hubungkan",
-  bekliyor: "Menunggu konfirmasi Anda di komputer…",
+  bekliyor: "Menunggu konfirmasimu di komputer…",
   olmadi: "Gagal dipasangkan. Tampilkan kode baru di komputer.",
   baglandi: "Terhubung",
-  yetkiNotu: "Izin menulis dan menyetujui Anda aktifkan dari komputer.",
+  yetkiNotu: "Izin menulis dan menyetujui kamu aktifkan dari komputer.",
   simdilikOkuma: "Untuk sekarang hanya membaca",
   sohbetler: "Obrolan",
   onaylar: "Persetujuan",
@@ -52,7 +52,7 @@ export const id: MobilMetinleri = {
   kapat: "Tutup",
   neYapalim: "Kita kerjakan apa?",
   aciliyor: "Membuka obrolan…",
-  nerede: "Pekerjaan berjalan di komputer Anda dan tetap berlanjut meski ponsel ditutup.",
+  nerede: "Pekerjaan berjalan di komputermu dan tetap berlanjut meski ponsel ditutup.",
   gunluk: "Pemakaian harian",
   az: "Sedikit",
   cok: "Banyak",
@@ -77,7 +77,7 @@ export const id: MobilMetinleri = {
   hangiKlasor: "Folder",
   projesiz: "Tanpa proyek",
   ajan: "Agen",
-  ilkMesaj: "Pesan pertama Anda",
+  ilkMesaj: "Pesan pertamamu",
   durdur: "Hentikan",
   geri: "Kembali",
   gonderilemedi: "Tidak terkirim. Periksa koneksi ke komputer.",
@@ -85,7 +85,7 @@ export const id: MobilMetinleri = {
   onayVeremez:
     "Persetujuan dimatikan. Aktifkan di komputer pada Pengaturan › Ponsel dan pemasangan.",
   parmakIzi: "Sidik jari diminta saat menyetujui",
-  parmakIziNeden: "Anda menyetujui sesuatu di Phoenix",
+  parmakIziNeden: "Kamu menyetujui sesuatu di Phoenix",
   bugun: "Hari ini",
   oturum: "obrolan",
   onay: "ya",
@@ -106,14 +106,14 @@ export const id: MobilMetinleri = {
   dil: "Bahasa",
   baglantiYok: "Belum terhubung ke komputer",
   baglantiYokNasil:
-    "Obrolan Anda disimpan Phoenix di komputer. Hubungkan sekali agar tampil juga di sini.",
+    "Obrolanmu disimpan Phoenix di komputer. Hubungkan sekali agar tampil juga di sini.",
   baglantiKur: "Hubungkan",
   koptu: "Komputer tidak lagi terhubung",
   koptuNe: "Apakah menyala dan di jaringan yang sama? Sedang mencoba lagi.",
   ajanVeModel: "Agen dan model",
   modellerAliniyor: "Mengambil model…",
   modelYok: (ad: string) => `Model ${ad} tidak tersedia.`,
-  tasimaNerede: "Anda dapat mengaktifkannya di komputer lewat Pengaturan › Umum.",
+  tasimaNerede: "Kamu dapat mengaktifkannya di komputer lewat Pengaturan › Umum.",
   sohbetMenusu: "Menu obrolan",
   sohbetiSil: "Hapus obrolan",
   silinsinMi: "Hapus obrolan ini?",
@@ -132,16 +132,16 @@ export const id: MobilMetinleri = {
   dinliyor: "Mendengarkan…",
   dinlemeyiBitir: "Berhenti mendengarkan",
   mikrofonKapali: "Mikrofon tidak diizinkan. Izinkan untuk Phoenix di pengaturan ponsel.",
-  duyulmadi: "Ucapan Anda tidak bisa diubah menjadi teks. Coba lagi.",
+  duyulmadi: "Ucapanmu tidak bisa diubah menjadi teks. Coba lagi.",
   buTelefon: {
     baslik: "Ponsel ini",
     bildirim: "Notifikasi",
     bildirimNe:
-      "Memberi tahu saat agen selesai atau menunggu jawaban Anda ketika aplikasi di latar belakang. Isi obrolan tidak ditampilkan.",
+      "Memberi tahu saat agen selesai atau menunggu jawabanmu ketika aplikasi di latar belakang. Isi obrolan tidak ditampilkan.",
     bildirimKapali: "Notifikasi Phoenix dimatikan di pengaturan ponsel.",
     eller: "Izinkan agen memakai ponsel ini",
     ellerNe:
-      "Saat Anda minta, agen membuka aplikasi, mengetuk, dan menulis. Agen tidak menulis kata sandi dan bertanya sebelum mengirim, membeli, atau menghapus.",
+      "Saat kamu minta, agen membuka aplikasi, mengetuk, dan menulis. Agen tidak menulis kata sandi dan bertanya sebelum mengirim, membeli, atau menghapus.",
     ellerYetki: "Aktifkan juga di komputer: Pengaturan › Ponsel dan pemasangan › Atur izin.",
     ellerAndroid:
       "Tinggal satu langkah: aktifkan “Phoenix: agen di ponsel ini” di pengaturan aksesibilitas Android.",
@@ -153,8 +153,8 @@ export const id: MobilMetinleri = {
   bildirimSozleri: {
     lineChannel: "Koneksi",
     newsChannel: "Agen",
-    stays: "Terhubung ke komputer Anda",
-    asks: "Seorang agen menunggu jawaban Anda",
+    stays: "Terhubung ke komputermu",
+    asks: "Seorang agen menunggu jawabanmu",
     done: "Seorang agen telah selesai",
   },
   vault: {
@@ -165,7 +165,7 @@ export const id: MobilMetinleri = {
     notYok: "Catatan tidak dapat dibaca.",
     ara: "Cari catatan",
     kopyala: "Salin ke ponsel",
-    kopyalaNe: "Ditulis ke folder yang Anda pilih. Catatan yang Anda ubah di ponsel tidak ditimpa.",
+    kopyalaNe: "Ditulis ke folder yang kamu pilih. Catatan yang kamu ubah di ponsel tidak ditimpa.",
     kopyalaniyor: (biten: number, hepsi: number) => `${biten} / ${hepsi} catatan`,
     kopyalandi: (sayi: number) => `${sayi} catatan ditulis ke ponsel.`,
     kopyalanamadi: (sayi: number) => `${sayi} catatan gagal ditulis. Coba lagi.`,
@@ -174,7 +174,7 @@ export const id: MobilMetinleri = {
   yardim: "Bantuan",
   github: "Phoenix di GitHub",
   sorunBildir: "Laporkan masalah",
-  telefonSorar: "Ponsel meminta persetujuan Anda sebelum memasang.",
+  telefonSorar: "Ponsel meminta persetujuanmu sebelum memasang.",
   sorular: [
     {
       soru: "Bagaimana cara terhubung ke komputer?",
@@ -189,27 +189,27 @@ export const id: MobilMetinleri = {
     {
       soru: "Apakah bisa dipakai di luar rumah?",
       cevap:
-        "Tidak. Ponsel terhubung langsung ke komputer di jaringan yang sama, tanpa server di antaranya. Ponsel terhubung lagi sendiri saat Anda kembali.",
+        "Tidak. Ponsel terhubung langsung ke komputer di jaringan yang sama, tanpa server di antaranya. Ponsel terhubung lagi sendiri saat kamu kembali.",
     },
     {
       soru: "Mengapa saya tidak bisa menulis atau menyetujui?",
       cevap:
-        "Ponsel yang baru dipasangkan hanya bisa membaca. Di komputer, pada Pengaturan › Ponsel dan pemasangan, buka hak di samping ponsel Anda lalu aktifkan menulis dan menyetujui.",
+        "Ponsel yang baru dipasangkan hanya bisa membaca. Di komputer, pada Pengaturan › Ponsel dan pemasangan, buka hak di samping ponselmu lalu aktifkan menulis dan menyetujui.",
     },
     {
       soru: "Di mana saya menghubungkan akun Claude, ChatGPT, atau Gemini?",
       cevap:
-        "Di komputer. Phoenix tidak menjual akun dan tidak memungut biaya; agen bekerja dengan akun Anda sendiri di komputer. Tidak ada data akun yang masuk ke ponsel.",
+        "Di komputer. Phoenix tidak menjual akun dan tidak memungut biaya; agen bekerja dengan akunmu sendiri di komputer. Tidak ada data akun yang masuk ke ponsel.",
     },
     {
       soru: "Apakah pekerjaan berhenti jika ponsel dimatikan?",
       cevap:
-        "Tidak. Pekerjaan dilakukan di komputer. Ponsel hanya menampilkannya dan meneruskan ucapan Anda.",
+        "Tidak. Pekerjaan dilakukan di komputer. Ponsel hanya menampilkannya dan meneruskan ucapanmu.",
     },
     {
       soru: "Ke mana suara saya saat menulis dengan suara?",
       cevap:
-        "Pengenalan suara bawaan ponsel mengubahnya menjadi teks. Jika bahasa Anda terpasang di ponsel, suara tetap di sana; jika tidak, suara dikirim ke layanan suara ponsel (biasanya Google). Phoenix tidak menyimpan suara Anda.",
+        "Pengenalan suara bawaan ponsel mengubahnya menjadi teks. Jika bahasamu terpasang di ponsel, suara tetap di sana; jika tidak, suara dikirim ke layanan suara ponsel (biasanya Google). Phoenix tidak menyimpan suara kamu.",
     },
   ],
 };

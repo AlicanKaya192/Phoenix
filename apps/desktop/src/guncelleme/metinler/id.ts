@@ -28,9 +28,9 @@ export const id: GuncellemeMetinleri = {
   kapat: "Tutup",
   enYeni: "Phoenix sudah versi terbaru",
   bakiliyor: "Memeriksa…",
-  ulasilamadi: "Tidak bisa memeriksa versi baru. Periksa koneksi internet Anda.",
+  ulasilamadi: "Tidak bisa memeriksa versi baru. Periksa koneksi internetmu.",
   neden: {
-    unreachable: "Versi baru gagal diunduh. Periksa koneksi internet Anda.",
+    unreachable: "Versi baru gagal diunduh. Periksa koneksi internetmu.",
     not_ours: "File yang diunduh tidak ditandatangani Phoenix. File itu tidak dipasang.",
     stopped: "Unduhan berhenti.",
     core_busy: "Agen tidak berhenti tepat waktu. Pemasangan tidak dimulai.",

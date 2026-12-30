@@ -11,13 +11,13 @@ export const id: BirlestirmeMetinleri = {
   kuyrukKapali: "antrean mati",
   test: "tes:",
   bulunanaKadar: (hedef) => `${hedef} tidak berubah sampai branch bermasalah ditemukan`,
-  onayindaDegisir: (hedef) => `${hedef} hanya berubah dengan persetujuan Anda`,
-  onayBekliyor: (hedef) => `${hedef} menunggu persetujuan Anda`,
+  onayindaDegisir: (hedef) => `${hedef} hanya berubah dengan persetujuanmu`,
+  onayBekliyor: (hedef) => `${hedef} menunggu persetujuanmu`,
 
   acik: "Aktif",
   kapali: "Mati",
   politika: "Kebijakan mematikan antrean penggabungan.",
-  seninKomutun: "perintah yang Anda tulis",
+  seninKomutun: "perintah yang kamu tulis",
   enCok: (dakika) => `paling lama ${dakika} mnt`,
   degistir: "Ubah",
   dene: "Coba",
@@ -51,7 +51,7 @@ export const id: BirlestirmeMetinleri = {
   dalYok: "Tidak ada branch lain dengan commit yang belum ada di branch utama.",
   dahaVar: (n) => `dan ${n} lagi`,
   kapaliNotu: "Selama antrean mati, branch digabung secara manual.",
-  bosNotu: "Antrean kosong. Masukkan branch yang ingin Anda coba.",
+  bosNotu: "Antrean kosong. Masukkan branch yang ingin kamu coba.",
 
   agac: (no) => `Percobaan ${no} · kelompok yang gagal dibagi dua`,
   dalSayisi: (n) => `${n} branch`,
@@ -89,7 +89,7 @@ export const id: BirlestirmeMetinleri = {
   sonBirlestirme: (an) => `penggabungan terakhir: ${an}`,
   oncekiCommit: (commit) => `Commit sebelumnya: ${commit}`,
   anaDalNotu:
-    "Setiap penggabungan yang menulis ke branch utama memerlukan persetujuan Anda. Perintah tes Anda yang menentukan.",
+    "Setiap penggabungan yang menulis ke branch utama memerlukan persetujuanmu. Perintah tesmu yang menentukan.",
   incele: "Tinjau dan gabungkan",
   bitisler: {
     nothing_left: "Tidak ada lagi branch yang dapat digabung.",
@@ -115,15 +115,15 @@ export const id: BirlestirmeMetinleri = {
     ac: "Aktifkan antrean penggabungan",
     ayarla: "Atur antrean penggabungan",
     aciklama:
-      "Antrean menggabungkan branch yang menunggu di folder terpisah milik Phoenix dan menjalankan perintah tes di sana. Persetujuan Anda diminta lagi sebelum menulis ke branch utama.",
-    uyari: "Perintah ini menjalankan kode yang ditulis agen di komputer ini dengan hak akses Anda.",
+      "Antrean menggabungkan branch yang menunggu di folder terpisah milik Phoenix dan menjalankan perintah tes di sana. Persetujuanmu diminta lagi sebelum menulis ke branch utama.",
+    uyari: "Perintah ini menjalankan kode yang ditulis agen di komputer ini dengan hak aksesmu.",
     komut: "Perintah tes",
     komutNotu:
-      "Anda yang menulis perintahnya; antrean tidak mengubah atau menebaknya. Setiap percobaan dimulai di folder bersih: jika perlu memasang sesuatu, tambahkan ke perintah.",
+      "Kamu yang menulis perintahnya; antrean tidak mengubah atau menebaknya. Setiap percobaan dimulai di folder bersih: jika perlu memasang sesuatu, tambahkan ke perintah.",
     sure: "Lama maksimum, dalam menit",
     anaDal: "Branch utama",
     bunuKullan: (dal) => `Pakai ini saja: ${dal}`,
-    dalsiz: "Tidak ada branch yang terbuka di folder proyek. Buka branch utama Anda dulu.",
+    dalsiz: "Tidak ada branch yang terbuka di folder proyek. Buka branch utamamu dulu.",
     onay: "Aktifkan",
     kaydet: "Simpan",
   },
@@ -134,7 +134,7 @@ export const id: BirlestirmeMetinleri = {
     simdiki: (hedef, commit) => `${hedef} sekarang di commit ${commit}.`,
     cikarildi: (dal) => `${dal} tidak ikut.`,
     onaylamazsan: (hedef) =>
-      `Tanpa persetujuan Anda, ${hedef} tidak berubah. Tidak ada branch yang dihapus.`,
+      `Tanpa persetujuanmu, ${hedef} tidak berubah. Tidak ada branch yang dihapus.`,
     birlestir: "Gabungkan",
     birlestiriliyor: "Menggabungkan…",
   },
@@ -153,7 +153,7 @@ export const id: BirlestirmeMetinleri = {
     full: "Antrean penuh; paling banyak 20 branch.",
     running: "Ini tidak dapat dilakukan selama percobaan. Hentikan dulu.",
     not_what_was_seen:
-      "Yang Anda lihat sudah berubah; tidak ada yang dilakukan. Periksa sekali lagi.",
+      "Yang kamu lihat sudah berubah; tidak ada yang dilakukan. Periksa sekali lagi.",
     moved:
       "Branch utama atau salah satu branch sudah maju; persetujuan tidak berlaku lagi. Coba lagi.",
     unfinished:

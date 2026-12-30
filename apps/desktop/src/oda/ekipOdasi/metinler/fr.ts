@@ -4,30 +4,30 @@ export const fr: EkipOdasiMetinleri = {
   bolumler: "Vue de l'équipe",
   grafik: "Carte",
   oda: "Salle",
-  projeYok: "Choisis d'abord un dossier de projet pour voir sa salle.",
+  projeYok: "Choisissez d'abord un dossier de projet pour voir sa salle.",
   okunuyor: "Lecture de la salle…",
   okunamadi: "La salle n'a pas pu être lue.",
   yenidenDene: "Réessayer",
   kapali: {
     baslik: (proje) => `${proje} : la salle est fermée`,
-    ne: "Dans la salle, toi et les agents de ce projet vous écrivez et gardez des notes communes.",
+    ne: "Dans la salle, vous et les agents de ce projet vous écrivez et gardez des notes communes.",
     uyari:
       "Les messages vont aux autres agents, donc à leurs fournisseurs. Les agents peuvent se lancer des tours entre eux : le quota s'épuise plus vite.",
     sinir: (tur) =>
-      `On te demande la première fois qu'un agent donne du travail à un autre. Personne n'utilise les droits d'un autre, et après ${tur} tours tous t'attendent.`,
+      `On vous demande la première fois qu'un agent donne du travail à un autre. Personne n'utilise les droits d'un autre, et après ${tur} tours tous vous attendent.`,
     ac: "Ouvrir la salle",
   },
   odayiKapat: "Fermer la salle",
   zincir: (tur, enCok) => `chaîne ${tur} / ${enCok}`,
   zincirNedir: (enCok) =>
-    `Tours que les agents se sont lancés depuis ton dernier message dans la salle. À ${enCok}, ils s'arrêtent.`,
+    `Tours que les agents se sont lancés depuis votre dernier message dans la salle. À ${enCok}, ils s'arrêtent.`,
   zincirDoldu:
-    "Les agents ne peuvent plus se lancer de tours. Écris dans la salle pour qu'ils continuent.",
+    "Les agents ne peuvent plus se lancer de tours. Écrivez dans la salle pour qu'ils continuent.",
   liderModu: "Mode chef",
-  katilan: (sayi) => (sayi === 1 ? "1 agent · toi" : `${sayi} agents · toi`),
+  katilan: (sayi) => (sayi === 1 ? "1 agent · vous" : `${sayi} agents · vous`),
   veriNotu: "les messages des agents sont transmis comme des données",
   mesajYok: "Aucun message dans la salle pour l'instant.",
-  sen: "Toi",
+  sen: "Vous",
   lider: "chef",
   gorev: "tâche",
   mesaj: "message",
@@ -35,7 +35,7 @@ export const fr: EkipOdasiMetinleri = {
   turBaslamadi: "aucun tour lancé",
   yolda: "attend son tour",
   ulasmadi: "n'a pas atteint l'agent",
-  yaz: "Écris dans la salle ; @ pour t'adresser à un agent",
+  yaz: "Écrivez dans la salle ; @ pour vous adresser à un agent",
   gonder: "Envoyer",
   yanitGerekmiyor: "Sans réponse",
   uyeler: "Agents dans la salle",
@@ -53,33 +53,34 @@ export const fr: EkipOdasiMetinleri = {
   ret: {
     closed: "La salle est fermée : rien n'a été écrit.",
     empty: "Il n'y a rien à écrire.",
-    too_long: "Trop long : rien n'a été écrit. Raccourcis et réessaie.",
+    too_long: "Trop long : rien n'a été écrit. Raccourcissez et réessayez.",
     secret:
       "Non écrit : le texte contient quelque chose qui ressemble à une clé ou un mot de passe.",
     gone: "Non écrit : cet agent ne tourne plus.",
-    too_many_notes: "La salle ne peut pas garder plus de notes. Supprimes-en d'abord.",
+    too_many_notes: "La salle ne peut pas garder plus de notes. Supprimez-en d'abord.",
   },
-  ulasilamadi: "Phoenix n'a pas répondu. Ton texte est toujours là ; réessaie.",
+  ulasilamadi: "Phoenix n'a pas répondu. Votre texte est toujours là ; réessayez.",
   liderKarti: {
     baslik: "Chef",
     butce: (enCok) => `la chaîne s'arrête à ${enCok} aussi en mode chef`,
-    senSectin: "ton choix",
+    senSectin: "votre choix",
     yok: "Pas de chef",
-    yokAciklama: "Chaque agent te répond, ainsi qu'à l'agent qui lui a écrit.",
+    yokAciklama: "Chaque agent vous répond, ainsi qu'à l'agent qui lui a écrit.",
     calismiyor: "Le chef ne tourne pas en ce moment",
-    calismiyorAciklama: "Il redevient chef quand sa discussion reprend ; ou choisis-en un autre.",
-    yalnizSen: "Toi seul choisis le chef ; les agents ne peuvent pas le changer.",
+    calismiyorAciklama:
+      "Il redevient chef quand sa discussion reprend ; ou choisissez-en un autre.",
+    yalnizSen: "Vous seul choisissez le chef ; les agents ne peuvent pas le changer.",
     kapaliGelir: "Le mode chef est désactivé par défaut.",
   },
   liderPenceresi: {
     baslik: "Activer le mode chef",
     aciklama:
       "L'agent choisi répartit le travail et fixe l'ordre. Les agents s'écrivent davantage : le quota s'épuise plus vite.",
-    secim: "Chef · toi seul choisis",
+    secim: "Chef · vous seul choisissez",
     yetki:
       "Le chef fait travailler chaque agent avec ses propres droits au plus ; il ne peut en donner aucun.",
     ac: "Activer",
-    ajanYok: "Lance d'abord un agent dans ce projet pour choisir un chef.",
+    ajanYok: "Lancez d'abord un agent dans ce projet pour choisir un chef.",
   },
   notlar: {
     baslik: "Mémoire de la salle",
@@ -99,7 +100,7 @@ export const fr: EkipOdasiMetinleri = {
     sayi: (sayi) => (sayi === 1 ? "1 agent" : `${sayi} agents`),
     bos: "Aucun agent n’attend en ce moment.",
     bitince: (ad) => `attend : la fin du tour de ${ad}`,
-    bitinceYaDaSen: (ad) => `attend : que ${ad} finisse ou ait besoin de toi`,
+    bitinceYaDaSen: (ad) => `attend : que ${ad} finisse ou ait besoin de vous`,
     izliyor: (yol) => `surveille : ${yol}`,
     bekliyor: "attend",
     yalnizOkur: "lit seulement",
@@ -108,7 +109,7 @@ export const fr: EkipOdasiMetinleri = {
     haber: "nouvelle",
     bitti: (ad) => `${ad} a terminé son tour.`,
     kapandi: (ad) => `${ad} ne tourne plus.`,
-    seniBekliyor: (ad) => `${ad} t’attend.`,
+    seniBekliyor: (ad) => `${ad} vous attend.`,
     degistirdi: (ad, dosyalar) => `${ad} a modifié : ${dosyalar}`,
     buTurdaOkur: "Lit seulement pendant ce tour",
   },
@@ -120,7 +121,7 @@ export const fr: EkipOdasiMetinleri = {
     baslik: (ajan, kime) => `${ajan} veut donner du travail à ${kime} depuis la salle`,
     metin: "Le message à envoyer",
     ilk: (kime) =>
-      `Premier message entre ces deux-là. Si tu dis oui, ${kime} reçoit un tour et les suivants ne sont plus demandés.`,
+      `Premier message entre ces deux-là. Si vous dites oui, ${kime} reçoit un tour et les suivants ne sont plus demandés.`,
   },
   denetim: (sayi) =>
     sayi === 0
@@ -136,9 +137,9 @@ export const fr: EkipOdasiMetinleri = {
   tirmanis: {
     ad: "par étapes",
     soruldu: (ad, saat) => `${ad} a été interrogé · ${saat}`,
-    birakti: "te laisse décider",
-    simdi: "On te demande · maintenant",
+    birakti: "vous laisse décider",
+    simdi: "On vous demande · maintenant",
     yetkisiz:
-      "Ta réponse n’est qu’une décision ; elle ne donne aucune nouvelle autorisation à un agent.",
+      "Votre réponse n’est qu’une décision ; elle ne donne aucune nouvelle autorisation à un agent.",
   },
 };

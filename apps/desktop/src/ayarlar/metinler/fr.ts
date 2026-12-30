@@ -38,10 +38,10 @@ export const fr: AyarMetinleri = {
     hesaplar: "CLI d’agents connectées, utilisation et modèles locaux trouvés sur cet ordinateur.",
     mcp: "Serveurs d’outils utilisés par les agents : ajouter, importer, essayer.",
     eklentiler: "Installées depuis un dossier local ; chacune est un programme à part.",
-    vault: "Une mémoire pour tes notes, tes décisions et tes agents, si tu le souhaites.",
+    vault: "Une mémoire pour vos notes, vos décisions et vos agents, si vous le souhaitez.",
     hafiza: "Ce que les agents retiennent d’un projet.",
     gorunum: "Thème, texte et animations.",
-    guvenlik: "Tu décides pour quoi les agents doivent demander la permission.",
+    guvenlik: "Vous décidez pour quoi les agents doivent demander la permission.",
     tetikleyiciler:
       "Ce qui met Phoenix au travail en dehors de l’horloge. Tout est désactivé au départ.",
     yedek: "Une sauvegarde des réglages, des règles et de l’historique des sessions.",
@@ -125,7 +125,7 @@ export const fr: AyarMetinleri = {
   artir: "Augmenter",
   sinirUyariBasligi: "Plus de 8 agents vont travailler en même temps.",
   sinirUyarisi: (sinir) =>
-    `Ton quota d’utilisation se remplit plus vite et l’ordinateur peut ralentir. La limite est enregistrée à ${sinir} ; cet avertissement ne s’affiche qu’une fois.`,
+    `Votre quota d’utilisation se remplit plus vite et l’ordinateur peut ralentir. La limite est enregistrée à ${sinir} ; cet avertissement ne s’affiche qu’une fois.`,
   anladim: "Compris",
 
   izinler: "Autorisations",
@@ -165,7 +165,7 @@ export const fr: AyarMetinleri = {
   uzakModeller: "Serveurs de modèles distants",
   uzakModellerAciklama: "Adresses de modèles hors de cet ordinateur.",
   guvenlikNotu:
-    "Les réglages de sécurité sont activés au départ, ceux qui envoient des données à l’extérieur désactivés. Quand tu assouplis un réglage, une marque jaune le signale ici.",
+    "Les réglages de sécurité sont activés au départ, ceux qui envoient des données à l’extérieur désactivés. Quand vous assouplissez un réglage, une marque jaune le signale ici.",
   gevsetildi: "Assoupli",
   kaydedilemedi: "Enregistrement impossible",
   okunamadi: "Impossible de lire les réglages",

@@ -32,7 +32,7 @@ export const fr: SesliMetinleri = {
     calanYok: "Rien n’est en lecture",
     parlaklik: (yuzde) => `Luminosité ${yuzde} %`,
     pil: (yuzde, sarjda) => `Batterie ${yuzde} %${sarjda ? ", sur secteur" : ""}`,
-    goruntu: "La capture est dans tes images",
+    goruntu: "La capture est dans vos images",
     tamam: "C’est fait",
     aciliyor: (ad) => `Ouverture de ${ad}`,
   },
@@ -40,7 +40,7 @@ export const fr: SesliMetinleri = {
     grup: "Parler à Phoenix",
     dinle: "Écouter quand on dit « Phoenix »",
     dinleAciklama:
-      "Le micro reste ouvert et n’attend que le mot « Phoenix ». Ce que vous dites devient du texte sur cet ordinateur et n’est pas gardé. Tu peux aussi donner une autorisation à la voix ; ce qui supprime des données se confirme seulement à la main. Quand tu demandes la météo, seuls la ville et le jour sont envoyés à open-meteo.com.",
+      "Le micro reste ouvert et n’attend que le mot « Phoenix ». Ce que vous dites devient du texte sur cet ordinateur et n’est pas gardé. Vous pouvez aussi donner une autorisation à la voix ; ce qui supprime des données se confirme seulement à la main. Quand vous demandez la météo, seuls la ville et le jour sont envoyés à open-meteo.com.",
     adaKapali: "Ne fonctionne pas quand l’île est désactivée.",
     dinliyor: "À l’écoute. Dites par exemple « Phoenix, what time is it? »",
     hazirlaniyor: "Préparation…",
@@ -79,8 +79,8 @@ export const fr: SesliMetinleri = {
       "Ouvrir un programme, dessiner, écrire un fichier ou chercher sur le web n’attend aucune autorisation. Supprimer, envoyer, télécharger et installer reste demandé.",
     mikrofon: "Microphone",
     mikrofonAciklama:
-      "Quand il est coupé, Phoenix ne t’entend pas du tout ; le reste continue. Le bouton du micro sur l’île fait la même chose.",
-    mikrofonSimdiKapali: "Le micro est coupé. Phoenix ne t’entend pas.",
+      "Quand il est coupé, Phoenix ne vous entend pas du tout ; le reste continue. Le bouton du micro sur l’île fait la même chose.",
+    mikrofonSimdiKapali: "Le micro est coupé. Phoenix ne vous entend pas.",
     mikrofonTusu: "Raccourci du micro",
     mikrofonTusuAciklama: "Coupe et active le micro, quel que soit le programme.",
     mikrofonTuslari: {
@@ -90,7 +90,7 @@ export const fr: SesliMetinleri = {
     },
     haberVer: "Prévenir aussi pour les autres chats",
     haberVerAciklama:
-      "Dit le nom d’un chat quand il a fini, pose une question ou demande une autorisation. Reste silencieux si ce chat est ouvert devant toi.",
+      "Dit le nom d’un chat quand il a fini, pose une question ou demande une autorisation. Reste silencieux si ce chat est ouvert devant vous.",
     yollar: { sesli: "À voix haute", yazi: "Texte à l’écran" },
     ses: "La voix de Phoenix",
     sesAciklama: "La voix est créée par une IA sur cet ordinateur.",

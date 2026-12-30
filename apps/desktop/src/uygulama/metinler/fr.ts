@@ -56,8 +56,8 @@ export const fr: UygulamaMetinleri = {
     silKalan:
       "Les fichiers créés par l’agent, la note du vault, l’enregistrement propre à l’agent et les anciennes sauvegardes restent en place.",
     silOnay: "Supprimer définitivement",
-    silinemedi: "La discussion n’a pas pu être supprimée. Réessaie.",
-    sen: "Toi",
+    silinemedi: "La discussion n’a pas pu être supprimée. Réessayez.",
+    sen: "Vous",
   },
   calisiyor: "en cours",
   telefon: "Téléphone",

@@ -6,7 +6,7 @@ export const fr: KopmaMetinleri = {
   yaridaKaldi: "interrompu",
   baslik: (sayi: number) =>
     sayi === 1 ? "Un appel d'outil a été interrompu" : `${sayi} appels d'outil ont été interrompus`,
-  seninKararin: (ad: string) => `${ad} · à toi de décider`,
+  seninKararin: (ad: string) => `${ad} · à vous de décider`,
   aciklama: (sayi: number) =>
     sayi === 1
       ? "Cet appel était en cours quand le processus s'est arrêté ; on ne sait pas jusqu'où il est allé. Phoenix ne relance jamais de lui-même un appel interrompu."
@@ -17,6 +17,6 @@ export const fr: KopmaMetinleri = {
   yinelenmedi: "non relancé",
   surdurulemedi: (ad: string) => `La session ${ad} ne peut pas reprendre là où elle s'est arrêtée`,
   surdurulemediAciklama:
-    "Phoenix n'a pas pu se reconnecter pendant ce tour. La discussion est toujours enregistrée, rien n'a été supprimé. Si tu écris un nouveau message, il essaie encore une fois.",
+    "Phoenix n'a pas pu se reconnecter pendant ce tour. La discussion est toujours enregistrée, rien n'a été supprimé. Si vous écrivez un nouveau message, il essaie encore une fois.",
   yeniOturum: "Démarrer une nouvelle session",
 };

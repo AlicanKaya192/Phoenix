@@ -10,7 +10,7 @@ export const id: KuralMetinleri = {
   silinmisAjan: "agen terhapus",
   etiket: "Label",
   etiketOrnegi: "label",
-  etiketAciklama: "Hanya Anda yang melihat label ini.",
+  etiketAciklama: "Hanya kamu yang melihat label ini.",
   vazgec: "Batal",
   kaydet: "Simpan",
   duzenle: "Edit",

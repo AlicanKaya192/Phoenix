@@ -115,7 +115,7 @@ export const id: SohbetMetinleri = {
   soruAraci: (ajan) => `${ajan} · alat pertanyaan`,
   baskaBirSey: "Tulis jawaban lain",
   yanitla: "Jawab",
-  yanitiniYaz: "Tulis jawaban Anda",
+  yanitiniYaz: "Tulis jawabanmu",
   yanitlamadanGec: "Lewati tanpa menjawab",
   yanitlanmadi: "tidak dijawab",
   ekiKaldir: "Hapus lampiran",

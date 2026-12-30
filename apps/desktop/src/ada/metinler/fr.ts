@@ -5,7 +5,7 @@ export const fr: AdaMetinleri = {
   dusunuyor: (kim) => `${kim} réfléchit`,
   bilgisayarda: (kim) => `${kim} utilise l’ordinateur`,
   izinIstiyor: (kim) => `${kim} demande une autorisation`,
-  cevapBekliyor: (kim) => `${kim} attend ta réponse`,
+  cevapBekliyor: (kim) => `${kim} attend votre réponse`,
   durdu: (kim) => `${kim} s’est arrêté`,
   bitti: "Terminé",
   bosta: "Phoenix",
@@ -40,8 +40,8 @@ export const fr: AdaMetinleri = {
   sesleYanitla: "J’écoute : dites « yes » ou « no ».",
   basiliTut: "Maintenir pour autoriser",
   yikici: "Cette commande peut supprimer des données.",
-  uzunKomut: "La commande ne tient pas ici. Vois-la en entier dans le chat.",
-  komutGizli: "La commande est masquée sur l’îlot. Autorise-la dans le chat.",
+  uzunKomut: "La commande ne tient pas ici. Voyez-la en entier dans le chat.",
+  komutGizli: "La commande est masquée sur l’îlot. Autorisez-la dans le chat.",
 
   ayar: {
     grup: "Fenêtre îlot",

@@ -30,7 +30,7 @@ export const id: AyarMetinleri = {
     telefon: "Aplikasi Phoenix di ponsel dan ponsel yang boleh terhubung.",
     ada: "Jendela kecil Phoenix di bagian atas layar.",
     genel: "Perilaku dasar aplikasi.",
-    ajanlar: "Susun tim Anda: beri tiap agen nama, peran, izin, dan aturannya sendiri.",
+    ajanlar: "Susun timmu: beri tiap agen nama, peran, izin, dan aturannya sendiri.",
     kurallar: "Aturan umum untuk semua agen dan model; aturan proyek ada di tab tersendiri.",
     komutlar: "File perintah dan keterampilan di komputer ini.",
     hesaplar: "CLI agen yang terhubung, pemakaian, dan model lokal yang ditemukan di komputer ini.",

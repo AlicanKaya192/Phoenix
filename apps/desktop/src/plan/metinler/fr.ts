@@ -21,7 +21,7 @@ export const fr: PlanMetinleri = {
   adimdanSonrasi: (no) =>
     `Jusqu'à la nouvelle approbation, l'étape ${no} et les suivantes ne s'exécutent pas.`,
   kabuk:
-    "L'approbation autorise seulement l'écriture dans les fichiers nommés par les étapes. Les commandes shell ne peuvent pas être rattachées à une étape : sans règle d'autorisation de ta part, toute commande qui fait plus que lire t'est soumise, même avec le réglage le plus souple.",
+    "L'approbation autorise seulement l'écriture dans les fichiers nommés par les étapes. Les commandes shell ne peuvent pas être rattachées à une étape : sans règle d'autorisation de votre part, toute commande qui fait plus que lire vous est soumise, même avec le réglage le plus souple.",
   dosyaYazmaz: "n'écrit aucun fichier",
   klasorunTamami: "tout le dossier",
   onaylananOzet: (saat) => `Résumé approuvé · ${saat}`,

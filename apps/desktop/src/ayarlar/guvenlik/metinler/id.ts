@@ -55,12 +55,12 @@ export const id: GuvenlikMetinleri = {
   sirDosyasi: "Sebelum file kunci dan kata sandi dibaca",
   sirDosyasiAciklama:
     "File seperti .env, .npmrc, dan *.pem. Jika dimatikan, agen membacanya tanpa bertanya dan isinya dikirim ke model.",
-  sesleZarar: "Sebelum menghapus, membayar, atau mengirim yang Anda minta lewat suara",
+  sesleZarar: "Sebelum menghapus, membayar, atau mengirim yang kamu minta lewat suara",
   sesleZararAciklama:
-    "Jika dimatikan, yang Anda minta lewat suara dikerjakan di komputer ini tanpa bertanya, meskipun tidak bisa dibatalkan.",
+    "Jika dimatikan, yang kamu minta lewat suara dikerjakan di komputer ini tanpa bertanya, meskipun tidak bisa dibatalkan.",
   sesleArama: "Pencarian web dalam obrolan suara",
   sesleAramaAciklama:
-    "Phoenix sendiri tidak menanyakannya. Jika dimatikan, hook yang Anda tambahkan ke program agen juga tidak bertanya.",
+    "Phoenix sendiri tidak menanyakannya. Jika dimatikan, hook yang kamu tambahkan ke program agen juga tidak bertanya.",
   kayitliIzinler: "Izin tersimpan",
   kapaliGelir: "Izin tersimpan · mati secara bawaan",
   kaydetmeyeIzinVer: "Izinkan menyimpan aturan dari kartu izin",

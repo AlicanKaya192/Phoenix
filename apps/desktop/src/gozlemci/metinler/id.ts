@@ -7,7 +7,7 @@ export const id: GozlemciMetinleri = {
   modelYok: "Pilih model dahulu.",
   model: "Model",
   modelAciklama:
-    "Dengan model lokal, tidak ada yang keluar dari komputer ini. Model yang lebih besar melihat lebih baik, tetapi lebih cepat menghabiskan jatah Anda.",
+    "Dengan model lokal, tidak ada yang keluar dari komputer ini. Model yang lebih besar melihat lebih baik, tetapi lebih cepat menghabiskan jatahmu.",
   not: "Ia hanya memperingatkan: tidak memberi izin dan tidak menghentikan perintah. Model menerima pesan terakhir dan pemanggilan alat; rahasia disembunyikan dan keluaran alat tidak dikirim.",
   sinir: "Model di luar komputer ini ditanya paling banyak 200 kali sehari.",
   politika: "Kebijakan mematikan pengamat.",
@@ -21,7 +21,7 @@ export const id: GozlemciMetinleri = {
   uyari: {
     baslik: (model) => `Aktifkan pengamat dengan ${model}?`,
     ne: (model) =>
-      `Saat agen bekerja, ${model} melihat apa yang mereka lakukan dan memperingatkan Anda.`,
+      `Saat agen bekerja, ${model} melihat apa yang mereka lakukan dan memperingatkanmu.`,
     risk: "Pemanggilan alat dan pesan terakhir dikirim ke model ini. Ini termasuk obrolan agen lain; pemakaiannya dihitung ke akun tersebut.",
     koruma: "Perlindungan",
     korumalar: [

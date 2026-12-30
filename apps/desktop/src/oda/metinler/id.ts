@@ -42,7 +42,7 @@ export const id: OdaMetinleri = {
   etkinlikYok: "Belum ada aktivitas.",
   ekip: "Tim",
   ekipAkisi: "Alur tim",
-  sen: "Anda",
+  sen: "Kamu",
   gorev: "tugas",
   devirler: "Serah terima",
   onay: "Izin",

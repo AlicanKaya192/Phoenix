@@ -3,7 +3,7 @@ import type { EkipMetinleri } from "./tr";
 export const id: EkipMetinleri = {
   model: "AI dan model",
   modelAciklama:
-    "Obrolan baru dengan agen ini dimulai dengan model ini; Anda dapat mengubahnya di obrolan.",
+    "Obrolan baru dengan agen ini dimulai dengan model ini; kamu dapat mengubahnya di obrolan.",
   modelYok: "Tanpa pilihan, model yang terakhir dipakai akan digunakan.",
   modelsiz: "Hapus pilihan",
   bolumler: "Agen dan peran",
@@ -40,7 +40,7 @@ export const id: EkipMetinleri = {
   tanitimAciklama: "satu kalimat yang dipakai agen untuk memperkenalkan diri",
   rol: "Peran",
   rolKayip:
-    "Peran agen ini sudah tidak ada. Sampai Anda memberinya peran lain atau mencabut perannya, agen ini tidak dapat memakai alat apa pun.",
+    "Peran agen ini sudah tidak ada. Sampai kamu memberinya peran lain atau mencabut perannya, agen ini tidak dapat memakai alat apa pun.",
   kurallar: "Aturan (saran) · khusus agen ini, model mungkin tidak mematuhinya",
   kuralYok: "Tidak ada aturan khusus agen ini.",
   yetkiler: "Izin (ditegakkan) · Phoenix menegakkannya, agen tidak dapat mengubahnya",

@@ -4,7 +4,7 @@ export const fr: PhoenixBeceriMetinleri = {
   baslik: "Compétences de Phoenix",
   anlatim:
     "Claude, Codex et Gemini regardent d'abord ici ; si la compétence n'y est pas, ils utilisent celle de leur propre programme. Un ajout prend effet dans la prochaine discussion.",
-  bos: "Tu n'as pas encore ajouté de compétence.",
+  bos: "Vous n'avez pas encore ajouté de compétence.",
   duzenle: "Modifier",
   kaldir: "Retirer",
   kaldirildi: "Retirée. Ses fichiers sont gardés ici :",
@@ -12,7 +12,7 @@ export const fr: PhoenixBeceriMetinleri = {
   githubAra: "Chercher sur GitHub",
   hazirlar: "Compétences prêtes",
   hazirAnlatim:
-    "Elles viennent avec Phoenix et sont désactivées. Celles que tu ajoutes sont actives.",
+    "Elles viennent avec Phoenix et sont désactivées. Celles que vous ajoutez sont actives.",
   ekle: "Ajouter",
   eklendi: "Ajoutée",
   ad: "Nom",
@@ -20,16 +20,16 @@ export const fr: PhoenixBeceriMetinleri = {
   neZaman: "Quand l'utiliser",
   neZamanIpucu: "L'agent choisit la compétence d'après cette phrase",
   metin: "Que faire",
-  metinIpucu: "Écris les étapes",
+  metinIpucu: "Écrivez les étapes",
   kaydet: "Enregistrer",
   vazgec: "Annuler",
   aramaKutusu: "Chercher des compétences sur GitHub",
   aramaIpucu: "Par exemple : changelog",
   ara: "Chercher",
   araniyor: "Recherche sur GitHub…",
-  aramaNotu: "Les mots que tu écris vont à GitHub, rien d'autre sur toi.",
+  aramaNotu: "Les mots que vous écrivez vont à GitHub, rien d'autre sur vous.",
   baskasininMetni:
-    "D'autres personnes les ont écrites et personne ne les a vérifiées. Un agent suit le texte d'une compétence ajoutée ; lis-le avant.",
+    "D'autres personnes les ont écrites et personne ne les a vérifiées. Un agent suit le texte d'une compétence ajoutée ; lisez-le avant.",
   bulunamadi: "Aucune compétence trouvée.",
   lisansYok: "licence non indiquée",
   metniGor: "Voir le texte",
@@ -44,26 +44,26 @@ export const fr: PhoenixBeceriMetinleri = {
   aranamadi: "La recherche a échoué",
   dosya: (n) => (n < 2 ? `${n} fichier` : `${n.toLocaleString("fr")} fichiers`),
   program: (n) =>
-    `${n < 2 ? `${n} fichier programme` : `${n.toLocaleString("fr")} fichiers programmes`} ; Phoenix n'en exécute aucun, et si un agent veut le faire, tes autorisations décident.`,
+    `${n < 2 ? `${n} fichier programme` : `${n.toLocaleString("fr")} fichiers programmes`} ; Phoenix n'en exécute aucun, et si un agent veut le faire, vos autorisations décident.`,
   yildiz: (n) => (n < 2 ? `${n} étoile` : `${n.toLocaleString("fr")} étoiles`),
   sorun: {
     bad_name:
       "Un nom ne peut contenir que des lettres anglaises minuscules, des chiffres et des tirets.",
-    empty: "Écris quand l'utiliser et que faire.",
+    empty: "Écrivez quand l'utiliser et que faire.",
     taken: "Phoenix a déjà une compétence de ce nom.",
-    gone: "Elle n'est plus là. Réessaie.",
+    gone: "Elle n'est plus là. Réessayez.",
     too_large: "Trop grande : 200 fichiers et 5 Mo au plus.",
     link: "Elle contient un lien vers un autre endroit ou un nom de fichier refusé.",
     hidden_text:
-      "Son texte contient des caractères invisibles : un agent les lit, toi tu ne les vois pas.",
+      "Son texte contient des caractères invisibles : un agent les lit, vous, vous ne les voyez pas.",
     unreachable:
-      "Tous les fichiers n'ont pas pu être téléchargés. Vérifie ta connexion et réessaie.",
+      "Tous les fichiers n'ont pas pu être téléchargés. Vérifiez votre connexion et réessayez.",
     unwritable: "Impossible d'écrire sur le disque.",
   },
   aramaSorunu: {
-    no_words: "Écris un mot à chercher.",
-    no_answer: "GitHub n'a pas répondu. Vérifie ta connexion et réessaie.",
-    too_many: "GitHub n'autorise que quelques recherches par minute. Réessaie dans une minute.",
+    no_words: "Écrivez un mot à chercher.",
+    no_answer: "GitHub n'a pas répondu. Vérifiez votre connexion et réessayez.",
+    too_many: "GitHub n'autorise que quelques recherches par minute. Réessayez dans une minute.",
   },
   hazir: {
     "clean-code": {

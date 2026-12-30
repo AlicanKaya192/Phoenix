@@ -71,8 +71,8 @@ export const fr: EkipMetinleri = {
   kapali: "désactivé",
   kimeSorar: "À qui il demande s’il est bloqué",
   kimeSorarAciklama:
-    "Si un agent de ce rôle est dans la salle, il est interrogé d’abord ; sans réponse, c’est toi. Il pose une question et n’obtient aucune autorisation.",
-  sana: "À toi",
+    "Si un agent de ce rôle est dans la salle, il est interrogé d’abord ; sans réponse, c’est vous. Il pose une question et n’obtient aucune autorisation.",
+  sana: "À vous",
   sinirAciklama:
     "Ce qui est en vigueur est ce que l'agent et le rôle autorisent tous les deux. Un rôle n'ouvre pas ce qui est désactivé pour l'agent.",
   yetkiDegismez: "Les droits d'aucun agent ne changent.",

@@ -4,11 +4,11 @@ import type { TasimaMetinleri } from "./tr";
 export const id: TasimaMetinleri = {
   ayar: "Pindahkan obrolan ke penyedia lain",
   ayarAciklama:
-    "Jika aktif, obrolan bisa dipindahkan antara Claude, Codex, dan Gemini. Anda selalu melihat teksnya lebih dulu.",
+    "Jika aktif, obrolan bisa dipindahkan antara Claude, Codex, dan Gemini. Kamu selalu melihat teksnya lebih dulu.",
   acBasligi: "Aktifkan pemindahan obrolan",
   uyari: "Riwayat obrolan yang dipilih dikirim ke layanan penyedia lain.",
   koruma: "Perlindungan",
-  korumaOnay: "Tidak ada yang dikirim sebelum Anda melihat dan menyetujui teksnya",
+  korumaOnay: "Tidak ada yang dikirim sebelum kamu melihat dan menyetujui teksnya",
   korumaSir: "Teks yang mirip kunci atau kata sandi disamarkan lebih dulu",
   korumaIz: "Penalaran dan keluaran alat tidak pernah ikut",
   ac: "Aktifkan",
@@ -19,7 +19,7 @@ export const id: TasimaMetinleri = {
   hazirlaniyor: "Menyiapkan teks…",
   gidecekler: "Yang dikirim",
   tamMetin: "Seluruh teks yang dikirim",
-  sen: "Anda",
+  sen: "Kamu",
   mesajDaha: (sayi) => `${sayi} pesan lagi`,
   tamaminiGoster: "Tampilkan semua",
   dahaAz: "Tampilkan sedikit",

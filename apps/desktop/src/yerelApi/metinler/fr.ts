@@ -4,10 +4,10 @@ export const fr: YerelApiMetinleri = {
   baslik: "API locale",
   ayar: "Laisser les scripts de cet ordinateur interroger Phoenix",
   aciklama:
-    "Un script à toi lit tes discussions ou écoute ce qui se passe. Il ne peut ni lancer une discussion, ni écrire un message, ni donner une autorisation.",
+    "Un script à vous lit vos discussions ou écoute ce qui se passe. Il ne peut ni lancer une discussion, ni écrire un message, ni donner une autorisation.",
   adres: "Adresse",
   adresAciklama: "Accessible uniquement depuis cet ordinateur.",
-  portYok: "Aucun port libre. Désactive-la puis réactive-la.",
+  portYok: "Aucun port libre. Désactivez-la puis réactivez-la.",
   anahtarlar: {
     read: {
       ad: "Clé de lecture",
@@ -28,7 +28,7 @@ export const fr: YerelApiMetinleri = {
   kasa: "Les clés sont conservées dans le trousseau du système d'exploitation.",
   nasil: (baslik) => `Le script envoie la clé dans l'en-tête ${baslik}. Il peut demander :`,
   sorular: {
-    status: "combien d'agents travaillent et combien t'attendent",
+    status: "combien d'agents travaillent et combien vous attendent",
     sessions: "les discussions et leur état",
     messages: "ce qui est écrit dans une discussion",
     events: "ce qui se passe, en direct (avec la clé de notification)",
@@ -37,12 +37,12 @@ export const fr: YerelApiMetinleri = {
   uyari: {
     baslik: "Activer l'API locale",
     ne: "Tout programme qui connaît une clé peut interroger Phoenix tant qu'il s'exécute sur cet ordinateur.",
-    risk: "Un programme qui obtient la clé de lecture peut lire toutes tes discussions. Ne la donne qu'à tes propres scripts.",
+    risk: "Un programme qui obtient la clé de lecture peut lire toutes vos discussions. Ne la donnez qu'à vos propres scripts.",
     koruma: "Protection",
     korumalar: [
       "127.0.0.1 uniquement ; aucun autre appareil du réseau ne peut se connecter",
       "Les pages web sont refusées même si elles connaissent une clé",
-      "Des clés séparées pour la lecture et les notifications ; aucune n'existe avant que tu la crées",
+      "Des clés séparées pour la lecture et les notifications ; aucune n'existe avant que vous la créiez",
       "Aucune clé ne peut lancer un travail ni donner une autorisation",
     ],
     vazgec: "Annuler",
@@ -54,7 +54,7 @@ export const fr: YerelApiMetinleri = {
   sorun: {
     locked_by_policy: "Le fichier de politique de cet ordinateur ne l'autorise pas.",
     vault_failed: "Le trousseau du système d'exploitation n'a pas répondu.",
-    key_missing: "Cette clé n'existe plus. Crée-la de nouveau.",
+    key_missing: "Cette clé n'existe plus. Créez-la de nouveau.",
   },
   politika: "La politique désactive l'API locale.",
   denetimOkur: "il y a une clé de lecture",

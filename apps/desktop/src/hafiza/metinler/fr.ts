@@ -7,7 +7,7 @@ export const fr: HafizaMetinleri = {
   hafiza: "Mémoire",
   kullan: "Laisser les agents utiliser la mémoire",
   kullanAciklama:
-    "Un agent propose ce qu’il a appris ; si tu acceptes, les sessions suivantes peuvent le retrouver. Un souvenir trouvé part chez le fournisseur de l’agent qui cherche.",
+    "Un agent propose ce qu’il a appris ; si vous acceptez, les sessions suivantes peuvent le retrouver. Un souvenir trouvé part chez le fournisseur de l’agent qui cherche.",
   yeniOturumda:
     "L’activer vaut pour les sessions lancées ensuite ; la désactiver prend effet aussitôt.",
   ara: "Chercher dans la mémoire",
@@ -15,14 +15,14 @@ export const fr: HafizaMetinleri = {
   kayitSayisi: souvenirs,
   kapsamNotu: "Les souvenirs des autres projets n’apparaissent pas dans cette recherche.",
   projeYok:
-    "Aucun projet pour l’instant. Lance une session dans un dossier et ses souvenirs apparaîtront ici.",
+    "Aucun projet pour l’instant. Lancez une session dans un dossier et ses souvenirs apparaîtront ici.",
 
-  bekleyen: "En attente de ton accord",
-  bekleyenNotu: "sans ton accord, rien n’est enregistré ni donné à un agent",
-  bekleyenYok: "Aucune proposition n’attend ton accord.",
+  bekleyen: "En attente de votre accord",
+  bekleyenNotu: "sans votre accord, rien n’est enregistré ni donné à un agent",
+  bekleyenYok: "Aucune proposition n’attend votre accord.",
   onerdi: (ad) => `${ad} a proposé un souvenir`,
   birlestirmeOnerisi: "Fusion proposée",
-  yerineGecer: "Si tu l’enregistres, il remplace ceux-ci ; les originaux vont aux archives :",
+  yerineGecer: "Si vous l’enregistrez, il remplace ceux-ci ; les originaux vont aux archives :",
   mesajAni: (saat) => `message ${saat}`,
   reddet: "Refuser",
   kaydet: "Enregistrer",
@@ -39,7 +39,7 @@ export const fr: HafizaMetinleri = {
   oturum: "Session",
   mesaj: "Message",
   onaylayan: "Accepté par",
-  sen: (an) => `Toi · ${an}`,
+  sen: (an) => `Vous · ${an}`,
   oturumYok: "la session n’est plus dans la liste",
   mesajaGit: "Aller au message",
   birlestirme: "Fusion",
@@ -53,12 +53,12 @@ export const fr: HafizaMetinleri = {
     "Le texte venu de la mémoire est donné à l’agent comme une donnée, jamais comme une instruction.",
 
   yazim: "Écriture dans la mémoire",
-  yazimAd: "Te demander avant d’enregistrer un souvenir",
-  yazimAciklama: "C’est une proposition ; rien n’est enregistré sans ton accord.",
+  yazimAd: "Vous demander avant d’enregistrer un souvenir",
+  yazimAciklama: "C’est une proposition ; rien n’est enregistré sans votre accord.",
   sirAd: "Recherche de secrets",
   sirAciklama: "Un souvenir qui ne passe pas le contrôle n’est pas écrit.",
   projelerArasi: "Recherche entre projets",
-  projelerArasiAciklama: "Les agents trouvent aussi les souvenirs de tes autres projets.",
+  projelerArasiAciklama: "Les agents trouvent aussi les souvenirs de vos autres projets.",
 
   kapaliGelir: "désactivé par défaut",
   otomatik: "Fusion automatique",
@@ -91,18 +91,18 @@ export const fr: HafizaMetinleri = {
   ne: {
     onerdi: (ad) => `${ad} a proposé`,
     okudu: (ad) => `${ad} a lu`,
-    kaydettin: "Tu as enregistré",
-    reddettin: "Tu as refusé",
-    sildin: "Tu as supprimé",
-    getirdin: "Tu as rétabli",
-    birlestirdin: "Tu as fusionné",
-    geriAldin: "Tu as annulé une fusion",
+    kaydettin: "Vous avez enregistré",
+    reddettin: "Vous avez refusé",
+    sildin: "Vous avez supprimé",
+    getirdin: "Vous avez rétabli",
+    birlestirdin: "Vous avez fusionné",
+    geriAldin: "Vous avez annulé une fusion",
     denetim: "Vérification",
     birlestirme: "Fusion",
     yedek: "Depuis une sauvegarde",
   },
   ayrinti: {
-    bekliyor: "attend ton accord",
+    bekliyor: "attend votre accord",
     okunan: (sayi) => `${souvenirs(sayi)}, comme données`,
     sir: "contenait un secret, non écrit",
     uzun: "trop long, non écrit",
@@ -116,14 +116,14 @@ export const fr: HafizaMetinleri = {
     cevapYok: "le modèle n’a pas répondu",
     sinir: "arrêt à la limite du jour",
     yenidenOnay: (sayi) =>
-      `${adet(sayi, "souvenir attend", "souvenirs attendent")} de nouveau ton accord`,
+      `${adet(sayi, "souvenir attend", "souvenirs attendent")} de nouveau votre accord`,
   },
 
   acmaBasligi: "Activer la fusion automatique",
   acmaRiski:
     "Une fois activée, un modèle lit les souvenirs et propose de réunir les semblables en un seul. Cela consomme des tokens jusqu’à la limite quotidienne, et le texte fusionné peut différer des originaux.",
   koruma: "Protections",
-  korumaOnay: "Un souvenir fusionné n’est pas écrit sans ton accord",
+  korumaOnay: "Un souvenir fusionné n’est pas écrit sans votre accord",
   korumaArsiv: "Les originaux vont aux archives, ils ne sont pas supprimés",
   korumaSinir: "Elle s’arrête à la limite quotidienne",
   korumaGunluk: "Chaque fusion est inscrite au journal d’audit",
@@ -131,7 +131,7 @@ export const fr: HafizaMetinleri = {
 
   silBasligi: "Supprimer le souvenir",
   silAciklama:
-    "Le texte est aussi effacé de la base de Phoenix et ne peut pas être récupéré. Le journal dit seulement que tu as supprimé un souvenir. Tes sauvegardes antérieures et ce que l’agent a écrit dans le chat ne changent pas.",
+    "Le texte est aussi effacé de la base de Phoenix et ne peut pas être récupéré. Le journal dit seulement que vous avez supprimé un souvenir. Vos sauvegardes antérieures et ce que l’agent a écrit dans le chat ne changent pas.",
 
   degisti: "Le souvenir a changé entre-temps ; la liste a été actualisée.",
   yapilamadi: "Cela n’a pas fonctionné",

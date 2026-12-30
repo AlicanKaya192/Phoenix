@@ -4,8 +4,8 @@ export const fr: BitisMetinleri = {
   baslik: "Avis de fin",
   ayar: "Prévenir une adresse quand une exécution se termine",
   aciklama:
-    "Après chaque exécution, un petit message part vers l’adresse que tu donnes, pour ton propre service de notifications ou de domotique.",
-  adresYok: "Enregistre d’abord une adresse.",
+    "Après chaque exécution, un petit message part vers l’adresse que vous donnez, pour votre propre service de notifications ou de domotique.",
+  adresYok: "Enregistrez d’abord une adresse.",
   adres: "Adresse",
   adresAciklama: "Où va le message. Uniquement https.",
   yer: "https://exemple.example/phoenix",
@@ -25,14 +25,14 @@ export const fr: BitisMetinleri = {
     not_found: "adresse introuvable",
     inner_network: "l’adresse mène au réseau interne ; rien n’a été envoyé",
     unreachable: "aucune réponse",
-    address_lost: "l’adresse n’a pas pu être lue dans le trousseau ; enregistre-la de nouveau",
+    address_lost: "l’adresse n’a pas pu être lue dans le trousseau ; enregistrez-la de nouveau",
   },
   kabulEdilmedi: (kod) => `le serveur ne l’a pas accepté (HTTP ${kod})`,
   son: (sonuc, zaman) => `Dernier message : ${sonuc} · ${zaman}`,
   sorun: {
     locked_by_policy: "Le fichier de politique de cet ordinateur ne l’autorise pas.",
     vault_failed: "Le trousseau du système d’exploitation n’a pas répondu.",
-    no_address: "Enregistre d’abord une adresse.",
+    no_address: "Enregistrez d’abord une adresse.",
     not_https: "L’adresse doit commencer par https://.",
     not_understood: "Ce n’est pas une adresse web, ou elle contient un caractère non autorisé.",
     inner_network:

@@ -40,7 +40,7 @@ export const fr: TetikMetinleri = {
     aciklama:
       "Lance une tâche quand une pull request ou une issue est ouverte dans un dépôt choisi.",
     bakar:
-      "Phoenix regarde toutes les 5 minutes. Si le programme de GitHub (gh) est connecté sur cet ordinateur, il voit aussi tes dépôts privés ; Phoenix ne voit jamais la clé de ton compte.",
+      "Phoenix regarde toutes les 5 minutes. Si le programme de GitHub (gh) est connecté sur cet ordinateur, il voit aussi vos dépôts privés ; Phoenix ne voit jamais la clé de votre compte.",
     olay: "Événement",
     olaylar: {
       pull_request: "Quand une pull request est ouverte",
@@ -53,15 +53,15 @@ export const fr: TetikMetinleri = {
     sil: "Supprimer",
     ilkBakis: "En attente du premier passage",
     sorunlar: {
-      no_access: "Ce dépôt n'existe pas, ou tu n'as pas le droit de le voir.",
+      no_access: "Ce dépôt n'existe pas, ou vous n'avez pas le droit de le voir.",
       too_many: "GitHub ne répondra pas pendant un moment ; Phoenix regardera plus tard.",
       no_answer: "GitHub est injoignable ; Phoenix regardera à nouveau.",
     },
     veri: "Ce qui y est écrit est une donnée ; aucun texte ne s'exécute comme commande. Rien ne démarre si la tâche est désactivée.",
     uyari: {
       baslik: "Regarder GitHub ?",
-      ne: "Phoenix regarde les dépôts ajoutés toutes les 5 minutes et lance ta tâche quand quelque chose est ouvert, même en ton absence.",
-      risk: "Dans un dépôt public, n'importe qui peut ouvrir une pull request ou une issue, et ta tâche lit ce qui y est écrit. Donne-lui peu d'autorisations.",
+      ne: "Phoenix regarde les dépôts ajoutés toutes les 5 minutes et lance votre tâche quand quelque chose est ouvert, même en votre absence.",
+      risk: "Dans un dépôt public, n'importe qui peut ouvrir une pull request ou une issue, et votre tâche lit ce qui y est écrit. Donnez-lui peu d'autorisations.",
       ac: "Activer",
     },
   },
@@ -142,7 +142,7 @@ export const fr: TetikMetinleri = {
     no_routine: "Choisissez d’abord la tâche à lancer.",
     key_missing: "La clé est introuvable. Créez-en une nouvelle.",
     vault_failed: "Le coffre de clés du système n’a pas pu être utilisé.",
-    no_repository: "Écris le dépôt sous la forme propriétaire/nom ou colle son adresse.",
+    no_repository: "Écrivez le dépôt sous la forme propriétaire/nom ou collez son adresse.",
     no_such_watch: "Cette ligne n'est plus dans la liste.",
     no_such_hook: "Ce hook n’existe plus.",
     no_command: "Écrivez la commande à exécuter.",

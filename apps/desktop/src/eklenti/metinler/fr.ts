@@ -8,13 +8,13 @@ export const fr: EklentiMetinleri = {
   okunuyor: "Lecture des extensions…",
   okunamadi: "Les extensions n'ont pas pu être lues.",
   yenidenDene: "Réessayer",
-  olmadi: "Phoenix n'a pas pu le faire. Réessaie.",
+  olmadi: "Phoenix n'a pas pu le faire. Réessayez.",
   mcpyeGit: "Serveurs MCP et comptes",
   klasordenKur: "Installer depuis un dossier",
   bos: "Aucune extension installée",
   bosAciklama:
-    "Une extension est un petit programme que tu installes depuis un dossier de ton ordinateur : elle fait quelque chose quand un travail est fini, ou donne des outils aux agents.",
-  not: "Une extension est un programme à part ; son code ne s'exécute pas dans Phoenix. Quand un agent appelle un de ses outils, la question t'est posée comme d'habitude.",
+    "Une extension est un petit programme que vous installez depuis un dossier de votre ordinateur : elle fait quelque chose quand un travail est fini, ou donne des outils aux agents.",
+  not: "Une extension est un programme à part ; son code ne s'exécute pas dans Phoenix. Quand un agent appelle un de ses outils, la question vous est posée comme d'habitude.",
   kaynak:
     "Une extension s'installe seulement depuis un dossier de cet ordinateur ; Phoenix n'en télécharge aucune. Elle arrive désactivée.",
   dosya: "Fichier de description",
@@ -35,9 +35,9 @@ export const fr: EklentiMetinleri = {
     baslik: "Agent",
     sormayabilir: "peut agir sans demander",
     aciklama:
-      "L'agent apporté est le programme de quelqu'un d'autre : il peut modifier des fichiers et lancer des commandes sans demander. Phoenix te demande seulement ce qu'il demande et montre dans la discussion ce qu'il fait.",
+      "L'agent apporté est le programme de quelqu'un d'autre : il peut modifier des fichiers et lancer des commandes sans demander. Phoenix vous demande seulement ce qu'il demande et montre dans la discussion ce qu'il fait.",
     kapali:
-      "L'extension qui apporte l'agent de cette discussion est désactivée ou retirée. Active-la et la discussion reprend.",
+      "L'extension qui apporte l'agent de cette discussion est désactivée ou retirée. Activez-la et la discussion reprend.",
   },
   istekler: "Ce qu'elle demande",
   istek: {
@@ -52,7 +52,7 @@ export const fr: EklentiMetinleri = {
   olaylar: {
     session_started: "discussion commencée",
     turn_started: "agent au travail",
-    waiting_for_you: "attend ta réponse",
+    waiting_for_you: "attend votre réponse",
     turn_finished: "travail fini",
     turn_failed: "travail interrompu",
     session_ended: "discussion fermée",
@@ -79,7 +79,7 @@ export const fr: EklentiMetinleri = {
       "Le programme n'a pas pu démarrer. Un programme dont il a besoin n'est peut-être pas installé sur cet ordinateur.",
     wrote_too_often: "Elle a été arrêtée car elle a écrit plus de 60 messages en une heure.",
     changed: (dosya) =>
-      `Le fichier « ${dosya} » a changé depuis l'installation. Si tu lui fais confiance, réinstalle-la depuis son dossier.`,
+      `Le fichier « ${dosya} » a changé depuis l'installation. Si vous lui faites confiance, réinstallez-la depuis son dossier.`,
   },
   yenidenBaslat: "Redémarrer",
   kur: {
@@ -88,19 +88,20 @@ export const fr: EklentiMetinleri = {
     sec: "Choisir un dossier",
     baska: "Autre dossier",
     okunuyor: "Lecture du dossier…",
-    yerine: (eski) => `Elle remplace la version ${eski} ; ses autorisations te seront redemandées.`,
-    kapaliGelir: "Elle arrive désactivée ; tu choisis ce qu'elle peut faire en l'activant.",
+    yerine: (eski) =>
+      `Elle remplace la version ${eski} ; ses autorisations vous seront redemandées.`,
+    kapaliGelir: "Elle arrive désactivée ; vous choisissez ce qu'elle peut faire en l'activant.",
     kur: "Installer",
   },
   ac: {
     baslik: (ad) => `Activer ${ad}`,
-    risk: "Ce programme s'exécute sur ton ordinateur avec tes droits : il peut lire tes fichiers et aller sur Internet. Ne l'active pas si tu ne fais pas confiance à son auteur.",
+    risk: "Ce programme s'exécute sur votre ordinateur avec vos droits : il peut lire vos fichiers et aller sur Internet. Ne l'activez pas si vous ne faites pas confiance à son auteur.",
     izinler: "Ce qu'elle peut faire",
     okur: "Lire ce qui est écrit dans les discussions",
-    okurAciklama: "Elle voit tes messages et les réponses des agents dans toutes les discussions.",
+    okurAciklama: "Elle voit vos messages et les réponses des agents dans toutes les discussions.",
     yazar: "Écrire des messages dans les discussions",
     yazarAciklama:
-      "Un message qu'elle écrit met l'agent au travail et commence par le nom de l'extension. L'agent suit tes réglages d'autorisation.",
+      "Un message qu'elle écrit met l'agent au travail et commence par le nom de l'extension. L'agent suit vos réglages d'autorisation.",
     ac: "Activer",
     kaydet: "Enregistrer",
   },
@@ -113,7 +114,7 @@ export const fr: EklentiMetinleri = {
   },
   kaldirma: {
     baslik: (ad) => `Retirer ${ad} ?`,
-    ne: "Sa copie dans Phoenix, ses autorisations et ses valeurs enregistrées sont supprimées. Le dossier d'où tu l'as installée n'est pas touché.",
+    ne: "Sa copie dans Phoenix, ses autorisations et ses valeurs enregistrées sont supprimées. Le dossier d'où vous l'avez installée n'est pas touché.",
     kaldir: "Retirer",
   },
   ret: {
@@ -124,16 +125,16 @@ export const fr: EklentiMetinleri = {
     made_for_newer: "Cette extension est écrite pour un Phoenix plus récent.",
     id_invalid:
       "L'identifiant de l'extension ne convient pas : lettres, chiffres, - et _ sont permis, et il ne peut pas commencer par « phoenix ».",
-    name_taken: "Tu as un serveur MCP du même nom. Renomme-le d'abord.",
+    name_taken: "Vous avez un serveur MCP du même nom. Renommez-le d'abord.",
     asks_nothing: "Cette extension ne fait rien : elle n'a ni écoute, ni outils, ni agent.",
     too_large:
       "Le dossier est trop grand : 500 Mo et 20 000 fichiers au plus peuvent être installés.",
     secret_in_text:
       "Un mot de passe ou une clé est écrit en clair dans le fichier de description. Son auteur doit le mettre dans la liste « secrets ».",
-    not_what_was_seen: "Le dossier a changé depuis que tu l'as regardé. Regarde-le à nouveau.",
+    not_what_was_seen: "Le dossier a changé depuis que vous l'avez regardé. Regardez-le à nouveau.",
     vault_failed: "Le trousseau du système n'a pas accepté la valeur.",
     copy_failed:
-      "Les fichiers n'ont pas pu être copiés. Vérifie qu'il reste de la place sur le disque.",
+      "Les fichiers n'ont pas pu être copiés. Vérifiez qu'il reste de la place sur le disque.",
   },
   retAyrinti: {
     file_not_understood: (neden) => `Le fichier de description n'a pas été compris : ${neden}`,
@@ -142,7 +143,7 @@ export const fr: EklentiMetinleri = {
     link_inside: (dosya) =>
       `Le dossier contient un lien qui mène ailleurs : ${dosya}. Un tel dossier ne s'installe pas.`,
     changed: (dosya) =>
-      `Le fichier « ${dosya} » a changé depuis l'installation. Réinstalle l'extension depuis son dossier.`,
-    value_missing: (ad) => `Saisis d'abord la valeur ${ad}.`,
+      `Le fichier « ${dosya} » a changé depuis l'installation. Réinstallez l'extension depuis son dossier.`,
+    value_missing: (ad) => `Saisissez d'abord la valeur ${ad}.`,
   },
 };

@@ -11,7 +11,7 @@ export const id: TetikMetinleri = {
   baskaKlasor: "Folder lain",
   kapi: {
     baslik: "Webhook masuk",
-    aciklama: "Memulai tugas pilihan Anda saat permintaan bertanda tangan masuk.",
+    aciklama: "Memulai tugas pilihanmu saat permintaan bertanda tangan masuk.",
     adres: "Alamat",
     adresAciklama: "Hanya mendengarkan permintaan dari komputer ini.",
     portYok: "Tidak ada port kosong; semuanya dipakai program lain.",
@@ -37,9 +37,9 @@ export const id: TetikMetinleri = {
   },
   github: {
     baslik: "GitHub",
-    aciklama: "Memulai tugas saat pull request atau issue dibuka di repositori pilihan Anda.",
+    aciklama: "Memulai tugas saat pull request atau issue dibuka di repositori pilihanmu.",
     bakar:
-      "Phoenix melihat setiap 5 menit. Jika program GitHub sendiri (gh) sudah masuk di komputer ini, repositori pribadi Anda juga terlihat; Phoenix tidak pernah melihat kunci akun Anda.",
+      "Phoenix melihat setiap 5 menit. Jika program GitHub sendiri (gh) sudah masuk di komputer ini, repositori pribadimu juga terlihat; Phoenix tidak pernah melihat kunci akunmu.",
     olay: "Peristiwa",
     olaylar: {
       pull_request: "Saat pull request dibuka",
@@ -52,15 +52,15 @@ export const id: TetikMetinleri = {
     sil: "Hapus",
     ilkBakis: "Menunggu pemeriksaan pertama",
     sorunlar: {
-      no_access: "Repositori tidak ada, atau Anda tidak boleh melihatnya.",
+      no_access: "Repositori tidak ada, atau kamu tidak boleh melihatnya.",
       too_many: "GitHub tidak akan menjawab untuk sementara; Phoenix akan melihat lagi nanti.",
       no_answer: "GitHub tidak bisa dihubungi; Phoenix akan melihat lagi.",
     },
     veri: "Yang tertulis di sana adalah data; teksnya tidak dijalankan sebagai perintah. Tidak ada yang dimulai saat tugas mati.",
     uyari: {
       baslik: "Lihat GitHub?",
-      ne: "Phoenix melihat repositori yang Anda tambahkan setiap 5 menit dan memulai tugas Anda saat ada yang dibuka, juga saat Anda tidak di tempat.",
-      risk: "Di repositori publik siapa pun bisa membuka pull request atau issue, dan tugas Anda membaca tulisannya. Beri tugas itu sedikit izin.",
+      ne: "Phoenix melihat repositori yang kamu tambahkan setiap 5 menit dan memulai tugasmu saat ada yang dibuka, juga saat kamu tidak di tempat.",
+      risk: "Di repositori publik siapa pun bisa membuka pull request atau issue, dan tugasmu membaca tulisannya. Beri tugas itu sedikit izin.",
       ac: "Nyalakan",
     },
   },
@@ -68,7 +68,7 @@ export const id: TetikMetinleri = {
     baslik: "Aktifkan webhook masuk?",
     ne: (gorev) =>
       `Phoenix mulai mendengarkan sebuah alamat di komputer ini; saat permintaan bertanda tangan masuk, tugas “${gorev}” berjalan.`,
-    risk: "Setiap program yang mengetahui kunci tanda tangan dapat memulai tugas ini saat Anda tidak ada.",
+    risk: "Setiap program yang mengetahui kunci tanda tangan dapat memulai tugas ini saat kamu tidak ada.",
     koruma: "Perlindungan",
     korumalar: [
       "Hanya permintaan dari komputer ini",
@@ -79,7 +79,7 @@ export const id: TetikMetinleri = {
   },
   kanca: {
     baslik: "Hook",
-    aciklama: "Menjalankan perintah yang Anda setujui saat peristiwa pilihan Anda terjadi.",
+    aciklama: "Menjalankan perintah yang kamu setujui saat peristiwa pilihanmu terjadi.",
     ekle: "Tambah hook",
     olay: "Peristiwa",
     komut: "Perintah",
@@ -96,7 +96,7 @@ export const id: TetikMetinleri = {
       failed: "terakhir berjalan gagal",
       timed_out: "tidak selesai dalam 5 menit, dihentikan",
       not_started: "tidak dapat dimulai",
-      refused: "pengaturan izin Anda tidak mengizinkannya",
+      refused: "pengaturan izinmu tidak mengizinkannya",
     },
     cikti: "Keluaran terakhir",
     secenekler: (komut) => `${komut}: opsi`,
@@ -114,7 +114,7 @@ export const id: TetikMetinleri = {
     dosyaIpucu: (isaret) => `${isaret} menjadi path file yang ditulis.`,
     klasor: "Folder tempat perintah berjalan",
     ne: "Perintah berjalan tanpa bertanya setiap kali peristiwa itu terjadi di obrolan proyek ini. Perintah ini bisa menjalankan kode yang ditulis agen. Perintah yang dilarang di pengaturan izin tetap tidak berjalan.",
-    degisirse: "Jika perintahnya berubah, hook berhenti dan meminta persetujuan Anda lagi.",
+    degisirse: "Jika perintahnya berubah, hook berhenti dan meminta persetujuanmu lagi.",
     onaylaEkle: "Setujui dan tambahkan",
     kaydet: "Simpan",
     onayla: "Setujui",
@@ -122,7 +122,7 @@ export const id: TetikMetinleri = {
   talimat: {
     baslik: "Instruksi tetap",
     aciklama:
-      "Agen diingatkan pada instruksi Anda di setiap giliran proyek sampai masa berlakunya habis.",
+      "Agen diingatkan pada instruksimu di setiap giliran proyek sampai masa berlakunya habis.",
     sure: "Durasi biasa",
     sureAciklama: "Instruksi yang habis masa berlakunya hilang dari daftar.",
     metin: "Instruksi baru",

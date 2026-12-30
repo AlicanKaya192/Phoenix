@@ -13,7 +13,7 @@ export const fr: YedekMetinleri = {
   yedekleniyor: "Sauvegarde en cours…",
   bakiliyor: "Lecture des sauvegardes…",
   yenidenDene: "Réessayer",
-  bos: "Choisis un dossier puis « Sauvegarder maintenant » ; les sauvegardes apparaîtront ici.",
+  bos: "Choisissez un dossier puis « Sauvegarder maintenant » ; les sauvegardes apparaîtront ici.",
   temiz: "propre",
   taramaTemiz: "Aucun secret trouvé",
   taranmadi: "non vérifiée",
@@ -64,13 +64,13 @@ export const fr: YedekMetinleri = {
   koruma: "Protection",
   sirTaramasi: "Recherche de secrets",
   sirAciklama:
-    "Une sauvegarde contenant un secret n’est pas écrite ; tu vois où il se trouve, pas ce qu’il dit.",
+    "Une sauvegarde contenant un secret n’est pas écrite ; vous voyez où il se trouve, pas ce qu’il dit.",
   sifreleme: "Chiffrement",
   sifrelemeAciklama:
     "Seule la clé de cet ordinateur ouvre la sauvegarde. Si c’est désactivé, toute personne qui a le fichier peut le lire.",
   baskaBilgisayar: "Restaurer sur un autre ordinateur",
   baskaAciklama:
-    "Exporte la clé et garde-la à part. La restauration demande le dossier de sauvegarde et cette clé.",
+    "Exportez la clé et gardez-la à part. La restauration demande le dossier de sauvegarde et cette clé.",
   anahtarAktar: "Exporter la clé",
   aktarildi: (zaman) => `Dernier export : ${zaman}.`,
 
@@ -79,7 +79,7 @@ export const fr: YedekMetinleri = {
   girenListesi: [
     "L’historique de toutes les sessions",
     "Les réglages et les règles d’autorisation",
-    "Tes agents et les règles que tu as écrites",
+    "Vos agents et les règles que vous avez écrites",
   ],
   girmeyenler: "Non inclus",
   girmeyenListesi: [
@@ -91,16 +91,17 @@ export const fr: YedekMetinleri = {
 
   yer: {
     missing:
-      "Le dossier n’est pas là. S’il est sur une clé USB, branche-la, ou choisis un autre dossier.",
+      "Le dossier n’est pas là. S’il est sur une clé USB, branchez-la, ou choisissez un autre dossier.",
     phoenix_data:
-      "C’est le dossier de Phoenix lui-même. Si l’historique est abîmé, la sauvegarde l’est aussi ; choisis un autre endroit.",
-    git_folder: "On ne sauvegarde pas dans le dossier .git d’un projet. Choisis un autre dossier.",
-    vault: "C’est l’intérieur du vault, réservé aux notes. Choisis un autre dossier.",
+      "C’est le dossier de Phoenix lui-même. Si l’historique est abîmé, la sauvegarde l’est aussi ; choisissez un autre endroit.",
+    git_folder:
+      "On ne sauvegarde pas dans le dossier .git d’un projet. Choisissez un autre dossier.",
+    vault: "C’est l’intérieur du vault, réservé aux notes. Choisissez un autre dossier.",
     holds_key:
       "Une clé exportée se trouve dans ce dossier. La sauvegarde et la clé ne doivent pas être au même endroit.",
     holds_backups: "Ce dossier contient des sauvegardes. La clé n’est pas écrite au même endroit.",
     project:
-      "Des agents travaillent dans ce projet et pourraient lire la clé. Choisis un autre dossier.",
+      "Des agents travaillent dans ce projet et pourraient lire la clé. Choisissez un autre dossier.",
     unwritable: "Impossible d’écrire dans le dossier. Il est peut-être plein ou en lecture seule.",
   },
   sorun: {
@@ -108,7 +109,7 @@ export const fr: YedekMetinleri = {
     other_key:
       "La clé essayée n’ouvre pas cette sauvegarde. Elle a été faite avec une autre clé, ou le fichier a changé.",
     not_a_key_file: "Le fichier choisi n’est pas une clé Phoenix.",
-    newer: "Elle vient d’un Phoenix plus récent. Mets d’abord Phoenix à jour.",
+    newer: "Elle vient d’un Phoenix plus récent. Mettez d’abord Phoenix à jour.",
     damaged: "Le fichier est abîmé ou a été modifié après coup. Il ne sera pas restauré.",
   },
   parca: {
@@ -142,14 +143,14 @@ export const fr: YedekMetinleri = {
       adet(sayi, "interdiction levée pour les agents", "interdictions levées pour les agents"),
     spoken_harm: () =>
       "Faire sans demander ce qui est demandé à voix haute, même si c'est irréversible",
-    spoken_search: () => "Ignorer ton propre hook pour les recherches web d'un chat vocal",
+    spoken_search: () => "Ignorer votre propre hook pour les recherches web d'un chat vocal",
     kept_answers: (sayi) => adet(sayi, "autorisation enregistrée", "autorisations enregistrées"),
     agent_permissions: (sayi) =>
       `Autorisations plus larges qu’aujourd’hui pour ${adet(sayi, "agent", "agents")}`,
     role_limits: (sayi) => `Limites plus larges qu’aujourd’hui pour ${adet(sayi, "rôle", "rôles")}`,
     vault_for_agents: () => "Vault ouvert aux agents",
     memory_for_agents: () => "Mémoire ouverte aux agents",
-    memories: (sayi) => `${adet(sayi, "souvenir", "souvenirs")} sans ton accord`,
+    memories: (sayi) => `${adet(sayi, "souvenir", "souvenirs")} sans votre accord`,
     rooms: (sayi) => `${adet(sayi, "salle ouverte", "salles ouvertes")}`,
     moving_chats: () => "Déplacer une discussion vers un autre fournisseur",
     skill_suggestions: () => "Suggestions de compétences par les agents",
@@ -171,18 +172,18 @@ export const fr: YedekMetinleri = {
   oturumlar: "Sessions",
   degisir: "change",
   degismez: "Les sessions et les réglages restent les mêmes.",
-  kapaliGelecekler: "Revient désactivé · sans effet tant que tu ne le réactives pas",
+  kapaliGelecekler: "Revient désactivé · sans effet tant que vous ne le réactivez pas",
   kapali: "désactivé",
   yedekBilgisi: (surum, oturumlar) => `Faite avec Phoenix ${surum}, ${oturumlar}`,
   yedegeBakiliyor: "Vérification de toute la sauvegarde…",
   yenidenBaslar: "Phoenix redémarre et s’ouvre dans l’état de la sauvegarde.",
   geriYukleniyor: "Préparation…",
   anahtarGerek:
-    "Cette sauvegarde a été faite avec une autre clé. Choisis le fichier de clé exporté sur cet ordinateur-là.",
+    "Cette sauvegarde a été faite avec une autre clé. Choisissez le fichier de clé exporté sur cet ordinateur-là.",
   anahtarSec: "Choisir le fichier de clé",
-  mesgul: "Un agent travaille. Réessaie quand il aura fini ou que tu l’auras arrêté.",
+  mesgul: "Un agent travaille. Réessayez quand il aura fini ou que vous l’aurez arrêté.",
   degisti:
-    "La sauvegarde ou les réglages ont changé entre-temps. Regarde ce qui change maintenant et confirme à nouveau.",
+    "La sauvegarde ou les réglages ont changé entre-temps. Regardez ce qui change maintenant et confirmez à nouveau.",
   saklanamadi: "L’état actuel n’a pas pu être sauvegardé, donc rien n’a été restauré.",
   iptal: "Annuler",
   kapat: "Fermer",
@@ -192,26 +193,26 @@ export const fr: YedekMetinleri = {
     "Elle prend effet au redémarrage de Phoenix. Ce qui est écrit d’ici là ne sera pas dans l’historique restauré.",
   yenidenBaslat: "Redémarrer",
   baslatilamadi:
-    "Phoenix n’a pas pu redémarrer. Quitte-le depuis l’icône de la zone de notification puis rouvre-le.",
+    "Phoenix n’a pas pu redémarrer. Quittez-le depuis l’icône de la zone de notification puis rouvrez-le.",
 
   bulguBaslik: "Sauvegarde non écrite",
   bulguAciklama:
-    "L’historique contient du texte qui ressemble à une clé ou à un mot de passe. Tu vois où ci-dessous, pas ce qu’il dit.",
+    "L’historique contient du texte qui ressemble à une clé ou à un mot de passe. Vous voyez où ci-dessous, pas ce qu’il dit.",
   bulgular: "Emplacements",
   olay: (sira) => `événement ${s(sira)}`,
   adsiz: "Session sans titre",
   ayar: "Réglage",
   bulguDaha: (sayi) => adet(sayi, "autre endroit", "autres endroits"),
-  neYapmali: "Ce que tu peux faire",
-  gercekse: "Si c’est une vraie clé, remplace-la là où tu l’as obtenue.",
+  neYapmali: "Ce que vous pouvez faire",
+  gercekse: "Si c’est une vraie clé, remplacez-la là où vous l’avez obtenue.",
   gizleAciklama:
-    "Si tu sauvegardes en masquant, des points couvrent ces endroits dans la sauvegarde. L’historique de Phoenix ne change pas.",
+    "Si vous sauvegardez en masquant, des points couvrent ces endroits dans la sauvegarde. L’historique de Phoenix ne change pas.",
   gizleyerek: "Sauvegarder en masquant",
   gizleyerekGeri: "Sauvegarder en masquant et restaurer",
 
   anahtarUyari:
-    "Ce fichier est la clé de tes sauvegardes. Quiconque l’obtient avec une sauvegarde peut lire toutes tes sessions.",
-  anahtarNerede: "Garde-le à part des sauvegardes, par exemple sur une autre clé USB.",
+    "Ce fichier est la clé de vos sauvegardes. Quiconque l’obtient avec une sauvegarde peut lire toutes vos sessions.",
+  anahtarNerede: "Gardez-le à part des sauvegardes, par exemple sur une autre clé USB.",
   anahtarBesideDegil: "Il n’est pas écrit dans un dossier de sauvegardes",
   anahtarGosterilmez: "Sa valeur n’est affichée sur aucun écran",
   anahtarYaz: "Choisir un dossier et écrire",

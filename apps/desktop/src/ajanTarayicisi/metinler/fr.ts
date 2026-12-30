@@ -4,7 +4,7 @@ export const fr: TarayiciMetinleri = {
   baslik: "Navigateur des agents",
   ayar: "Laisser les agents naviguer dans leur propre navigateur",
   aciklama:
-    "Claude, Codex et Gemini ouvrent les sites que tu autorises dans un navigateur invisible, vide à chaque fois. Dans les discussions ouvertes, dès ton prochain message ; avec Codex, seulement dans les nouvelles.",
+    "Claude, Codex et Gemini ouvrent les sites que vous autorisez dans un navigateur invisible, vide à chaque fois. Dans les discussions ouvertes, dès votre prochain message ; avec Codex, seulement dans les nouvelles.",
   programYok: "Il faut Microsoft Edge ou Google Chrome sur cet ordinateur.",
   program: (ad: string) => `${ad} est utilisé.`,
   siteler: "Sites ouverts sans demander",
@@ -23,7 +23,7 @@ export const fr: TarayiciMetinleri = {
     "Les agents ne peuvent pas les lire. Tout est supprimé à la fermeture du navigateur.",
   gizli: "Écriture dans les champs de mot de passe, de code et de paiement",
   gizliAciklama:
-    "Si c'est activé, on te demande à chaque fois ; ce que l'agent écrit apparaît dans l'historique de la discussion.",
+    "Si c'est activé, on vous demande à chaque fois ; ce que l'agent écrit apparaît dans l'historique de la discussion.",
   sure: "Durée maximale du navigateur",
   sureAciklama: "Au plus 3 discussions ont un navigateur ouvert en même temps.",
   dakika: (sayi: number) => `${sayi} min`,
@@ -36,9 +36,9 @@ export const fr: TarayiciMetinleri = {
     risk: "Les agents peuvent agir selon le texte des pages web ; une page malveillante peut les tromper.",
     koruma: "Protection",
     korumalar: [
-      "Seulement les sites que tu autorises",
+      "Seulement les sites que vous autorisez",
       "Le texte des pages est une donnée, jamais une commande",
-      "Les cookies ne sont jamais lus ; les champs de mot de passe et de paiement restent fermés tant que tu ne les ouvres pas",
+      "Les cookies ne sont jamais lus ; les champs de mot de passe et de paiement restent fermés tant que vous ne les ouvrez pas",
     ],
     ac: "Activer",
   },
@@ -47,8 +47,8 @@ export const fr: TarayiciMetinleri = {
   redler: {
     locked_by_policy: "Le fichier de politique de cet ordinateur ne le permet pas.",
     no_browser: "Ni Edge ni Chrome n'a été trouvé sur cet ordinateur.",
-    bad_site: "Écris le nom d'un site, par exemple docs.python.org.",
-    too_many: "La liste est pleine. Retire d'abord un site.",
+    bad_site: "Écrivez le nom d'un site, par exemple docs.python.org.",
+    too_many: "La liste est pleine. Retirez d'abord un site.",
     bad_minutes: "Cette durée ne peut pas être choisie.",
   },
   politika: "La politique désactive le navigateur des agents.",
@@ -61,7 +61,7 @@ export const fr: TarayiciMetinleri = {
     write: (ajan: string, site: string) => `${ajan} veut écrire sur ${site} et envoyer`,
   },
   acmaNotu:
-    "Si tu acceptes, cette discussion ira sur ce site sans redemander jusqu'à la fermeture de son navigateur.",
+    "Si vous acceptez, cette discussion ira sur ce site sans redemander jusqu'à la fermeture de son navigateur.",
   yazilacak: "Ce qui sera écrit",
   sayfaninAdi: "La page l'appelle :",
   adYok: "La page ne donne pas de nom ici.",
@@ -80,7 +80,7 @@ export const fr: TarayiciMetinleri = {
     bekliyor: "En attente de la page…",
     kapali: "L’agent n’utilise pas de navigateur en ce moment.",
     kapandi: "Le navigateur est fermé ; voici la dernière page vue.",
-    yalnizBakilir: "La page que voit l’agent. Tu peux seulement regarder.",
+    yalnizBakilir: "La page que voit l’agent. Vous pouvez seulement regarder.",
     sayfa: (site) => `Page ouverte par l’agent : ${site}`,
     ayar: "Afficher la page de l’agent à droite",
     ayarAciklama:

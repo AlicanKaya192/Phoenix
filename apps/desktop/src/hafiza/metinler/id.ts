@@ -62,7 +62,7 @@ export const id: HafizaMetinleri = {
   otomatikUyari: "Setelah aktif, catatan dikirim ke sebuah model dan token terpakai.",
   ajan: "Model penggabung",
   ajanAciklama:
-    "Catatan dikirim ke model ini. Jika Anda memilih AI lain, penggabungan mati dan harus diaktifkan lagi.",
+    "Catatan dikirim ke model ini. Jika kamu memilih AI lain, penggabungan mati dan harus diaktifkan lagi.",
   sinir: "Batas harian",
   sinirAciklama:
     "Penggabungan berhenti di batas ini. Proses yang pemakaiannya tidak diketahui dianggap menghabiskannya.",

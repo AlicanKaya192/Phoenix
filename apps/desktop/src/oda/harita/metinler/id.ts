@@ -39,7 +39,7 @@ export const id: HaritaMetinleri = {
     dilim: "klik irisan untuk membuka proyeknya",
   },
   bosBaslik: "Tidak ada agen yang berjalan",
-  bosAciklama: "Agen muncul di sini setelah Anda memulai sesi baru.",
+  bosAciklama: "Agen muncul di sini setelah kamu memulai sesi baru.",
   yeniOturum: "Sesi baru",
   projeyiAc: (ad: string) => `Buka proyek ${ad}`,
   devirHalleri: { yolda: "dalam perjalanan", teslim: "tersampaikan", hata: "gagal disampaikan" },

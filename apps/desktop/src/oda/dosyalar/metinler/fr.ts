@@ -22,14 +22,14 @@ export const fr: DosyaMetinleri = {
   worktreeSayisi: (n) => (n <= 1 ? `${n} worktree` : `${n} worktrees`),
   worktreeAdedi: (n) => `worktree: ${n}`,
   okunuyor: "Lecture des fichiers modifiés…",
-  projeYok: "Choisis d’abord un dossier de projet pour voir ses fichiers modifiés.",
+  projeYok: "Choisissez d’abord un dossier de projet pour voir ses fichiers modifiés.",
   depoDegil:
     "Ce dossier n’est pas un dépôt git. Les fichiers modifiés ne peuvent être affichés que pour un dépôt git.",
   okunamadi: "Impossible de lire les fichiers modifiés. Phoenix réessaie dans quelques secondes.",
   eskiOlabilir: "La dernière lecture a échoué ; l’affichage n’est peut-être plus à jour.",
   degisiklikYok: "Aucun fichier n’a changé depuis le dernier commit.",
   daldanBeriYok: (dal) => `Aucun fichier n’a changé depuis la séparation de ${dal}.`,
-  dosyaSec: "Choisis un fichier pour voir ses différences et son historique.",
+  dosyaSec: "Choisissez un fichier pour voir ses différences et son historique.",
   farkOkunuyor: "Lecture des différences…",
   farkOkunamadi: "Impossible de lire les différences. Phoenix réessaie dans quelques secondes.",
   artikDegismemis: "Ce fichier n’a plus de changements.",
@@ -66,13 +66,13 @@ export const fr: DosyaMetinleri = {
   iptal: "Annuler",
   kaldiriliyor: "Retrait en cours…",
   engeller: {
-    in_use: "Non retiré : une session y est ouverte. Arrête d’abord la session.",
+    in_use: "Non retiré : une session y est ouverte. Arrêtez d’abord la session.",
     unsaved_files:
-      "Non retiré : des fichiers absents de tout point de contrôle seraient perdus. Déplace-les d’abord ailleurs :",
+      "Non retiré : des fichiers absents de tout point de contrôle seraient perdus. Déplacez-les d’abord ailleurs :",
     linked_folders:
-      "Non retiré : il contient des liens vers d’autres dossiers, dont le contenu pourrait aussi être supprimé. Retire d’abord ces liens :",
+      "Non retiré : il contient des liens vers d’autres dossiers, dont le contenu pourrait aussi être supprimé. Retirez d’abord ces liens :",
     loose_commits:
-      "Non retiré : des commits qui ne sont sur aucune branche seraient perdus. Place-les d’abord sur une branche.",
+      "Non retiré : des commits qui ne sont sur aucune branche seraient perdus. Placez-les d’abord sur une branche.",
   },
   kaldirilamadi: (neden) => `Impossible de retirer le worktree : ${neden}`,
   dahaVar: (n) => `et ${n} de plus`,

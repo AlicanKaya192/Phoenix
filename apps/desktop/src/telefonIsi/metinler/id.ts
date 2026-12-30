@@ -4,9 +4,8 @@ export const id: TelefonIsiMetinleri = {
   baslik: "Ponsel",
   kart: {
     tap: (ajan: string, uygulama: string) =>
-      `${ajan} ingin mengetuk sesuatu di ${uygulama} pada ponsel Anda`,
-    write: (ajan: string, uygulama: string) =>
-      `${ajan} ingin menulis di ${uygulama} pada ponsel Anda`,
+      `${ajan} ingin mengetuk sesuatu di ${uygulama} pada ponselmu`,
+    write: (ajan: string, uygulama: string) => `${ajan} ingin menulis di ${uygulama} pada ponselmu`,
   },
   yazilacak: "Yang akan ditulis",
   ekrandakiAdi: "Namanya di layar:",

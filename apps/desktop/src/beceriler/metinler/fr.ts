@@ -32,7 +32,7 @@ export const fr: BeceriMetinleri = {
     "La liste est raccourcie : les dossiers contiennent plus de fichiers que Phoenix n’en regarde.",
   bos: "Aucune commande ni compétence trouvée",
   bosAciklama:
-    "Claude Code, Codex et Gemini les lisent dans leurs propres dossiers : .claude/commands, .claude/skills, .codex/skills, .gemini/config/skills et, dans un projet, .agents/skills. Mets-y un fichier et il apparaîtra ici.",
+    "Claude Code, Codex et Gemini les lisent dans leurs propres dossiers : .claude/commands, .claude/skills, .codex/skills, .gemini/config/skills et, dans un projet, .agents/skills. Mettez-y un fichier et il apparaîtra ici.",
   komutYok: "Aucune commande.",
   beceriYok: "Aucune compétence.",
   sonucYok: (aranan) => `Rien ne correspond à « ${aranan} ».`,
@@ -41,8 +41,8 @@ export const fr: BeceriMetinleri = {
     link: "Un lien vers un autre endroit ; Phoenix ne suit pas les liens.",
     too_large: "Trop volumineux pour être ouvert ici.",
     not_text: "Illisible en tant que texte.",
-    unreadable: "Illisible. Tu n’as peut-être pas la permission pour ce fichier.",
-    gone: "Il n’est plus là. Parcours à nouveau les dossiers.",
+    unreadable: "Illisible. Vous n’avez peut-être pas la permission pour ce fichier.",
+    gone: "Il n’est plus là. Parcourez à nouveau les dossiers.",
     read_only: "Marqué en lecture seule ; il ne peut pas être modifié.",
     unwritable:
       "L’écriture a échoué ou l’ancien texte n’a pas pu être conservé ; le fichier n’a pas changé.",
@@ -59,7 +59,7 @@ export const fr: BeceriMetinleri = {
   farkEksik: (sayi) =>
     `${adet(sayi, "ligne")} de la différence ${sayi < 2 ? "n’est pas affichée" : "ne sont pas affichées"}.`,
   sirVar: (satir) =>
-    `La ligne ${s(satir)} contient ce qui ressemble à une clé ou à un mot de passe. Les agents lisent ce fichier ; si cela n’a pas à s’y trouver, retire-le avant d’enregistrer.`,
+    `La ligne ${s(satir)} contient ce qui ressemble à une clé ou à un mot de passe. Les agents lisent ce fichier ; si cela n’a pas à s’y trouver, retirez-le avant d’enregistrer.`,
   kaydet: "Enregistrer",
   iptal: "Annuler",
   kaydedilmedi: "Des modifications ne sont pas enregistrées.",
@@ -67,6 +67,6 @@ export const fr: BeceriMetinleri = {
   duzenlemeyeDon: "Continuer à modifier",
   kaydedildi: "Enregistré. L’ancien texte est conservé ici :",
   degisti: "Le fichier a changé entre-temps sur le disque",
-  degistiNeden: "Rien n’a été enregistré ; ton texte est toujours là.",
+  degistiNeden: "Rien n’a été enregistré ; votre texte est toujours là.",
   yeniHaliyleKarsilastir: "Comparer avec la nouvelle version",
 };
