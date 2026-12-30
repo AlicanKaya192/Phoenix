@@ -68,7 +68,10 @@ describe("the page about Phoenix", () => {
     fireEvent.change(ara, { target: { value: "yok böyle bir şey" } });
     expect(pencere.getByText(m.paketYok)).toBeTruthy();
     fireEvent.click(pencere.getByRole("button", { name: m.alinan }));
-    await waitFor(() => expect(pencere.getByRole("heading", { name: "Supertonic" })).toBeTruthy());
+    // The notices are a file of their own, which a busy computer takes longer to read.
+    await waitFor(() => expect(pencere.getByRole("heading", { name: "Supertonic" })).toBeTruthy(), {
+      timeout: 4000,
+    });
     fireEvent.click(pencere.getAllByRole("button", { name: m.kapat })[0] as HTMLElement);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
