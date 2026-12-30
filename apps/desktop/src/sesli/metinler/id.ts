@@ -87,9 +87,6 @@ export const id: SesliMetinleri = {
       alt: "Alt + F9",
       ctrl_alt: "Ctrl + Alt + F9",
     },
-    haberVer: "Kabari juga obrolan lain",
-    haberVerAciklama:
-      "Menyebut nama obrolan saat selesai, bertanya, atau meminta izin. Diam jika obrolan itu sedang terbuka di depanmu.",
     yollar: { sesli: "Suara", yazi: "Teks di layar" },
     ses: "Suara Phoenix",
     sesAciklama: "Suara dibuat oleh AI di komputer ini.",

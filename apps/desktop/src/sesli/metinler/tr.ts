@@ -86,9 +86,6 @@ export const tr = {
       alt: "Alt + F9",
       ctrl_alt: "Ctrl + Alt + F9",
     },
-    haberVer: "Öteki sohbetleri de haber ver",
-    haberVerAciklama:
-      "Bir sohbet bitince, soru sorunca ya da izin isteyince adını söyler. O sohbet önünde açıksa sessiz kalır.",
     yollar: { sesli: "Sesli", yazi: "Ekranda yazı" },
     ses: "Phoenix'in sesi",
     sesAciklama: "Ses bu bilgisayarda yapay zekâyla üretilir.",

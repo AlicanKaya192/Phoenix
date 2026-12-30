@@ -87,9 +87,6 @@ export const en: SesliMetinleri = {
       alt: "Alt + F9",
       ctrl_alt: "Ctrl + Alt + F9",
     },
-    haberVer: "Tell me about other chats too",
-    haberVerAciklama:
-      "Says a chat's name when it is done, asks something or needs a permission. It stays quiet while you have that chat open in front of you.",
     yollar: { sesli: "Spoken", yazi: "Text on the screen" },
     ses: "Phoenix’s voice",
     sesAciklama: "The voice is made by AI on this computer.",

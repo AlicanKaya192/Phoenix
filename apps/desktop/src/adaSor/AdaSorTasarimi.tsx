@@ -66,6 +66,7 @@ const BOS: AdaSorDurumu = {
   baskaProje: () => null,
   yolda: false,
   suruyor: false,
+  yazildi: false,
   isYapti: false,
   yaziliyor: false,
   sorulan: null,

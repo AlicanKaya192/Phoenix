@@ -87,9 +87,6 @@ export const ja: SesliMetinleri = {
       alt: "Alt + F9",
       ctrl_alt: "Ctrl + Alt + F9",
     },
-    haberVer: "ほかのチャットも知らせる",
-    haberVerAciklama:
-      "チャットが終わったとき、質問や許可を求めているときに名前を読み上げます。そのチャットを目の前で開いている間は話しません。",
     yollar: { sesli: "音声", yazi: "画面の文字" },
     ses: "Phoenix の声",
     sesAciklama: "声はこのコンピューターで AI が作ります。",

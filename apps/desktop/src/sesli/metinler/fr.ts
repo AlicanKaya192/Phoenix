@@ -88,9 +88,6 @@ export const fr: SesliMetinleri = {
       alt: "Alt + F9",
       ctrl_alt: "Ctrl + Alt + F9",
     },
-    haberVer: "Prévenir aussi pour les autres chats",
-    haberVerAciklama:
-      "Dit le nom d’un chat quand il a fini, pose une question ou demande une autorisation. Reste silencieux si ce chat est ouvert devant vous.",
     yollar: { sesli: "À voix haute", yazi: "Texte à l’écran" },
     ses: "La voix de Phoenix",
     sesAciklama: "La voix est créée par une IA sur cet ordinateur.",

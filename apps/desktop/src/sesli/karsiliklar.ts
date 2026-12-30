@@ -51,8 +51,6 @@ interface Karsiliklar {
   mikrofonKapandi: string;
   /** Whether there was any to be taken back. */
   hatirlatmaz: (varMiydi: boolean) => string;
-  /** What became of a chat the user does not see, by its first words. */
-  haber: Record<"bitti" | "izin" | "cevap" | "hata", (sohbet: string | null) => string>;
 }
 
 /** Something to look up, or something to do. */
@@ -101,12 +99,6 @@ export const KARSILIKLAR: Record<SesliDil, Karsiliklar> = {
     mikrofonKapandi: "Mikrofonu kapattım. Ada'daki düğmeyle açarsın.",
     hatirlatmaz: (varMiydi) =>
       varMiydi ? "Hatırlatıcıyı iptal ettim." : "Kurulu hatırlatıcı yok.",
-    haber: {
-      bitti: (sohbet) => `${sohbet ? `“${sohbet}”` : "Bir sohbet"} bitti.`,
-      izin: (sohbet) => `${sohbet ? `“${sohbet}”` : "Bir sohbet"} iznini bekliyor.`,
-      cevap: (sohbet) => `${sohbet ? `“${sohbet}”` : "Bir sohbet"} cevabını bekliyor.`,
-      hata: (sohbet) => `${sohbet ? `“${sohbet}”` : "Bir sohbet"} yarım kaldı.`,
-    },
   },
   en: {
     buyur: ["Yes?", "I'm listening.", "How can I help?", "Go ahead."],
@@ -145,12 +137,6 @@ export const KARSILIKLAR: Record<SesliDil, Karsiliklar> = {
     tarayicida: (ad) => `All right, I'll open sites in ${ad}.`,
     mikrofonKapandi: "The microphone is off. The button on the island switches it on.",
     hatirlatmaz: (varMiydi) => (varMiydi ? "The reminder is cancelled." : "No reminder is set."),
-    haber: {
-      bitti: (sohbet) => `${sohbet ? `“${sohbet}”` : "A chat"} is done.`,
-      izin: (sohbet) => `${sohbet ? `“${sohbet}”` : "A chat"} waits for your permission.`,
-      cevap: (sohbet) => `${sohbet ? `“${sohbet}”` : "A chat"} waits for your answer.`,
-      hata: (sohbet) => `${sohbet ? `“${sohbet}”` : "A chat"} stopped halfway.`,
-    },
   },
 };
 

@@ -92,6 +92,9 @@ export function sonProjeler(oturumlar: readonly SessionSummary[]): string[] {
   return [...projeler.values()];
 }
 
+/** So many of the things said last are known to have been said; the others are long answered. */
+const HATIRLANAN_SOZ = 20;
+
 /** Between two parts of an answer. */
 const ARA = "\n\n";
 
@@ -203,6 +206,8 @@ export function useAdaSor({
   const [is, setIs] = useState<SurenIs | null>(null);
   /** The question on its way, and which one of the chat it will be. */
   const [gonderilen, setGonderilen] = useState<{ metin: string; sira: number } | null>(null);
+  /** What was said aloud, the newest first; everything else in a chat was written. */
+  const [soylenenler, setSoylenenler] = useState<readonly string[]>([]);
   const [sorun, setSorun] = useState<SorSorunu | null>(null);
   // Kept here, where the island's window is told how high it is: clicks reach no more of it.
   const [liste, listeyiAc] = useState<Liste>(null);
@@ -343,6 +348,9 @@ export function useAdaSor({
     if (istem === "" || yolda.current) {
       return;
     }
+    if (!yazildi) {
+      setSoylenenler((olanlar) => [istem, ...olanlar].slice(0, HATIRLANAN_SOZ));
+    }
     let surmekte = yeni ? null : (simdiki.current ?? (yazildi ? null : sonSesli()));
     const klasor = typeof yeni === "object" ? yeni.klasor : undefined;
     if (surmekte && !yazildi) {
@@ -435,6 +443,7 @@ export function useAdaSor({
       )
     : { tur: "yok" };
 
+  const soru = yoldaki ? yoldaki.metin : (gelen?.soru ?? null);
   // A local model has no tools, and Codex takes them only as a chat begins.
   const kimde = oturum?.ajan ?? ajan;
   const bilgisayarOlur = kimde !== "local" && !(oturum && kimde === "codex");
@@ -559,7 +568,9 @@ export function useAdaSor({
     /** The user said yes to it; rejects where the core does not let them. */
     bilgisayarAc: () => bilgisayar.sec("ask_risky_only"),
     oturum: oturum?.kimlik ?? null,
-    soru: yoldaki ? yoldaki.metin : (gelen?.soru ?? null),
+    soru,
+    /** The chat went on with something that was not said aloud. */
+    yazildi: soru !== null && !soylenenler.includes(soru.trim()),
     yanit: yoldaki ? "" : (gelen?.yanit ?? ""),
     sonuc: yoldaki ? 0 : (gelen?.sonuc ?? 0),
     durum,

@@ -86,9 +86,6 @@ export const ko: SesliMetinleri = {
       alt: "Alt + F9",
       ctrl_alt: "Ctrl + Alt + F9",
     },
-    haberVer: "다른 채팅도 알려 주기",
-    haberVerAciklama:
-      "채팅이 끝나거나 질문하거나 허락을 구할 때 그 이름을 말합니다. 그 채팅을 앞에 열어 두고 있으면 조용히 있습니다.",
     yollar: { sesli: "음성", yazi: "화면 글자" },
     ses: "Phoenix의 목소리",
     sesAciklama: "목소리는 이 컴퓨터에서 AI가 만듭니다.",

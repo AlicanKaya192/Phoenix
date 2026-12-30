@@ -171,13 +171,8 @@ describe("a draft in the live window", () => {
     taslakYayinla(cekirdek, "t1", degisimler(HEPSI));
     await bas("Kaydet");
 
-    // The panes, the open chat and whether the window is in front are kept whatever happens.
-    const herZaman = [
-      "phoenix.bolmeler",
-      "phoenix.bolmeler.sohbet",
-      "phoenix.acikSohbet",
-      "phoenix.onde",
-    ];
+    // The panes and the open chat are kept whatever happens.
+    const herZaman = ["phoenix.bolmeler", "phoenix.bolmeler.sohbet", "phoenix.acikSohbet"];
     const degisen = Object.keys(localStorage).filter(
       (anahtar) => !Object.hasOwn(digerleri, anahtar) && !herZaman.includes(anahtar),
     );

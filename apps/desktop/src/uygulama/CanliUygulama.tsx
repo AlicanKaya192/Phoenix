@@ -9,7 +9,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { AdaBaglami } from "../ada/AdaSaglayici";
-import { acikSohbetiBildir, ondeBildir } from "../ada/sesliSohbetKaydi";
+import { acikSohbetiBildir } from "../ada/sesliSohbetKaydi";
 import { useAdadanAcilan, useAdaninKaldirdigi } from "../ada/sohbetteAc";
 import { CanliAgac } from "../agac/CanliAgac";
 import { CatalBandi } from "../agac/CatalBandi";
@@ -948,16 +948,6 @@ function CanliEkranlar({
       acikSohbetiBildir(secili);
     }
   }, [secili]);
-  useEffect(() => {
-    const bildir = () => ondeBildir(document.hasFocus());
-    bildir();
-    window.addEventListener("focus", bildir);
-    window.addEventListener("blur", bildir);
-    return () => {
-      window.removeEventListener("focus", bildir);
-      window.removeEventListener("blur", bildir);
-    };
-  }, []);
   const oturum = secili === null ? null : oturumOzeti(secili);
   const yazilabilir = acik?.yazilabilir ?? true;
   const durum = acik?.durum ?? null;

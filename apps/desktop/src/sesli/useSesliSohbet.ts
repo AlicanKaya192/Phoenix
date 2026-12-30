@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import type { HaberTuru } from "../ada/useSesliHaber";
 import type { AdaSorDurumu, SorSorunu, YeniYer } from "../adaSor/useAdaSor";
 import type { YanSoru } from "../adaSor/useYanSoru";
 import type { Dil } from "../dil/dil";
@@ -78,6 +77,8 @@ const CEVAP_HARFI = 160;
 const SORUN_MS = 8_000;
 /** Two or three words are read sooner. */
 const YAPILAN_MS = 3_000;
+/** A reminder later than this went by while Phoenix was closed: it is shown, and nobody is startled. */
+const GEC_KALAN_MS = 2 * 60_000;
 /** So many sentences of its own Phoenix knows again. */
 const HATIRLANAN = 4;
 
@@ -163,6 +164,7 @@ interface SesliGirdisi {
     | "yaziliyor"
     | "yolda"
     | "sorun"
+    | "yazildi"
     | "sorulan"
     | "cevapla"
     | "ajan"
@@ -273,8 +275,6 @@ export function useSesliSohbet({
    * than that. `false` comes back where nothing can be heard.
    */
   basiliyken: (basili: boolean) => Promise<boolean>;
-  /** Says what became of another chat. */
-  haberVer: (tur: HaberTuru, baslik: string) => void;
 } {
   const [dinliyor, setDinliyor] = useState(false);
   const [konusuyor, setKonusuyor] = useState(false);
@@ -284,7 +284,9 @@ export function useSesliSohbet({
   const [mikrofonda, setMikrofonda] = useState(false);
   const yapildi = useRef(0);
   /** The answer that is given aloud or in writing: which question, how much of it was given. */
-  const [sozlu, setSozlu] = useState(false);
+  const [sozluBasladi, setSozlu] = useState(false);
+  // The user may write on in the chat they spoke in, and what they write is answered there.
+  const sozlu = sozluBasladi && (!sor.yazildi || sor.sorun !== null);
   const sozluMu = useRef(false);
   const verilen = useRef({ harf: 0, bitti: true });
   /** The first the agent says to that is still to come: it is said while it goes on working. */
@@ -383,12 +385,13 @@ export function useSesliSohbet({
   const yaptim = useRef((_gorunen: string, _soylenen: string | null, _sorar = false) => {});
   const guncel = useRef({ sor, yan, ayar, izin, onIzin, sormaz });
   const onMikrofon = useRef(onMikrofonKapat);
-  const hatirlaticilar = useHatirlatici(simdi, ({ ne }: Hatirlatma) => {
+  const hatirlaticilar = useHatirlatici(simdi, ({ ne, anMs }: Hatirlatma) => {
     const metin = geldiSozu(ne, ayar.dil);
     // Whoever is not at the computer now finds it there later.
     const cevap = { question: "Phoenix", text: metin, is_whole: true, asks: true };
     kabuk?.cevabiGoster(cevap, paylasimdaGizle).catch(bildir);
-    if (ayar.acik && ayar.cevap === "sesli") {
+    const gecikti = simdi() - anMs > GEC_KALAN_MS;
+    if (ayar.acik && ayar.cevap === "sesli" && !gecikti) {
       seslendir.current(metin).catch(bildir);
     }
   });
@@ -1331,12 +1334,6 @@ export function useSesliSohbet({
     cekildi,
     izniDinler: izinKimligi !== null && !izinElle && dinliyor,
     suruyor: surer,
-    haberVer: (tur, baslik) => {
-      if (ayar.acik && ayar.cevap === "sesli") {
-        const sohbet = baslik === "" ? null : kisaBaslik(baslik);
-        seslendir.current(KARSILIKLAR[ayar.dil].haber[tur](sohbet)).catch(bildir);
-      }
-    },
     basiliyken: async (basar) => {
       if (!kabuk) {
         return false;

@@ -158,7 +158,6 @@ export function useAyarDizini(sayfalar: readonly CanliSayfa[]): AyarYeri[] {
         sesli.dil,
         [sesli.cevap, sesli.cevapAciklama],
         [sesli.sormadan, sesli.sormadanAciklama],
-        [sesli.haberVer, sesli.haberVerAciklama],
         [sesli.ses, sesli.sesAciklama],
         [sesli.yer, sesli.yerAciklama],
       ],

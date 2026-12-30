@@ -33,7 +33,6 @@ const ACIK: SesliAyari = {
   sormadan: true,
   mikrofonKapali: false,
   mikrofonTusu: "kapali",
-  haberVer: false,
 };
 
 let duy: (haber: KulakHaberi) => void;
@@ -311,22 +310,62 @@ describe("the island when the user speaks to it", () => {
     expect(screen.getByText("Mikrofon açık")).toBeTruthy();
   });
 
-  it("says what became of a chat that nobody hears or sees, if the user wants that", async () => {
-    const biten = (session_id: string) =>
-      act(() => {
-        for (const govde of [
-          { type: "user_message", text: "yap" },
-          { type: "turn_finished", is_error: false, context: null },
-        ]) {
-          seq += 1;
-          dinleyici({ seq, session_id, at_ms: SIMDI + seq, ...govde } as Event);
-        }
-      });
-    biten("baska");
+  it.each([
+    ["any chat", "baska"],
+    ["one that was begun by voice", "sesle"],
+  ])("says nothing of what was only written in %s", (_hangi, session_id) => {
+    olay({ type: "user_message", session_id, text: "yap" });
+    olay({ type: "turn_finished", session_id, is_error: false, context: null });
+    olay({ type: "user_message", session_id, text: "sil" });
+    olay({
+      type: "permission_requested",
+      session_id,
+      request_id: "i-1",
+      fingerprint: "iz",
+      tool_use_id: null,
+      tool: "Bash",
+      input: { command: "rm x" },
+      risk: "normal",
+    });
     expect(sesli.soyle).not.toHaveBeenCalled();
-    // Asked for by voice, and then another project was begun.
-    biten("sesle");
-    expect(sesli.soyle.mock.lastCall?.[0]).toBe("“Yılan oyunu yap” bitti.");
+  });
+
+  it("is quiet again where the user writes on in the chat they spoke in", async () => {
+    act(() => duy({ told: "wants", text: "Bir fikir ver." }));
+    await bekle();
+    olay({ type: "user_message", text: "Bir fikir ver." });
+    olay({ type: "assistant_text", text: "Bir saat yap." });
+    olay({ type: "turn_finished", is_error: false, context: null });
+    expect(sesli.soyle.mock.lastCall?.[0]).toBe("Bir saat yap.");
+    sesli.soyle.mockClear();
+    sesli.kulagaSoyle.mockClear();
+
+    olay({ type: "user_message", text: "Yazdığım mesaj." });
+    olay({ type: "assistant_text", text: "Yazılı cevap." });
+    olay({
+      type: "question_asked",
+      request_id: "s-1",
+      fingerprint: "iz",
+      questions: [{ question: "Hangisi?", header: "", options: [], multi_select: false }],
+    });
+    olay({ type: "question_answered", request_id: "s-1", answers: {} });
+    olay({
+      type: "permission_requested",
+      request_id: "i-1",
+      fingerprint: "iz",
+      tool_use_id: null,
+      tool: "Bash",
+      input: { command: "npm test" },
+      risk: "normal",
+    });
+    olay({ type: "permission_resolved", request_id: "i-1", decision: "allow_once" });
+    olay({ type: "assistant_text", text: "Bitti." });
+    olay({ type: "turn_finished", is_error: false, context: null });
+    await bekle();
+    expect(sesli.soyle).not.toHaveBeenCalled();
+    // Nor does it listen without its name.
+    expect(sesli.kulagaSoyle).not.toHaveBeenCalledWith("ask");
+    expect(sesli.kulagaSoyle).not.toHaveBeenCalledWith("open");
   });
 
   it("hears the user while its keys are held, and lets them write where it cannot", async () => {

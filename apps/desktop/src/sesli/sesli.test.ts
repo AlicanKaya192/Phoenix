@@ -40,7 +40,6 @@ describe("what is kept of the choices", () => {
       sormadan: true,
       mikrofonKapali: false,
       mikrofonTusu: "kapali",
-      haberVer: false,
     });
     expect(kayitliSesli("de", depo("{bozuk")).acik).toBe(false);
     const bozuk = '{"acik":"evet","dil":"fr","cevap":1,"ses":"../F1"}';
@@ -52,7 +51,6 @@ describe("what is kept of the choices", () => {
       sormadan: true,
       mikrofonKapali: false,
       mikrofonTusu: "kapali",
-      haberVer: false,
     });
   });
 
@@ -76,7 +74,6 @@ describe("what is kept of the choices", () => {
       sormadan: false,
       mikrofonKapali: false,
       mikrofonTusu: "kapali",
-      haberVer: false,
     };
     const setItem = vi.fn();
     sesliyiKaydet(ayar, { setItem });
@@ -204,6 +201,7 @@ describe("speaking with Phoenix", () => {
     devamEt: vi.fn<(ad: string | null) => string | null>(),
     baskaProje: () => null,
     soru: null as string | null,
+    yazildi: false,
     yanit: "",
     sonuc: 0,
     isYapti: false,
@@ -233,7 +231,6 @@ describe("speaking with Phoenix", () => {
     sormadan: true,
     mikrofonKapali: false,
     mikrofonTusu: "kapali",
-    haberVer: false,
   };
   const onIzin = vi.fn();
   const onSormadan = vi.fn();
@@ -1778,6 +1775,18 @@ describe("speaking with Phoenix", () => {
     an = new Date(2026, 11, 25, 16, 20).getTime();
     localStorage.setItem("phoenix.sesli.hatirlatmalar", JSON.stringify([{ ne: null, anMs: an }]));
     kur({ ...SESLI, acik: false });
+    await act(async () => vi.advanceTimersByTime(0));
+    expect(kabuk.cevabiGoster).toHaveBeenCalledOnce();
+    expect(soylenenler()).toEqual([]);
+    vi.useRealTimers();
+  });
+
+  it("only shows a reminder whose time went by while Phoenix was closed", async () => {
+    vi.useFakeTimers();
+    an = new Date(2026, 11, 25, 16, 20).getTime();
+    const once = { ne: "fırını kapatmamı", anMs: an - 2 * 86_400_000 };
+    localStorage.setItem("phoenix.sesli.hatirlatmalar", JSON.stringify([once]));
+    kur();
     await act(async () => vi.advanceTimersByTime(0));
     expect(kabuk.cevabiGoster).toHaveBeenCalledOnce();
     expect(soylenenler()).toEqual([]);

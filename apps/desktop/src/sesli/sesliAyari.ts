@@ -25,8 +25,6 @@ export interface SesliAyari {
   /** Phoenix hears nothing for now: the microphone itself is off, and everything else stays. */
   mikrofonKapali: boolean;
   mikrofonTusu: MikrofonTusu;
-  /** Phoenix says when any chat is done or waits for the user, not only those they spoke in. */
-  haberVer: boolean;
 }
 
 export const SESLI_KAYDI = "phoenix.sesli";
@@ -52,7 +50,6 @@ export function kayitliSesli(
     sormadan: ham?.sormadan !== false,
     mikrofonKapali: ham?.mikrofonKapali === true,
     mikrofonTusu: MIKROFON_TUSLARI.find((ad) => ad === ham?.mikrofonTusu) ?? "kapali",
-    haberVer: ham?.haberVer === true,
   };
 }
 

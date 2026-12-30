@@ -88,9 +88,6 @@ export const ru: SesliMetinleri = {
       alt: "Alt + F9",
       ctrl_alt: "Ctrl + Alt + F9",
     },
-    haberVer: "Сообщать и о других чатах",
-    haberVerAciklama:
-      "Называет чат, когда он закончил, спрашивает или ждёт разрешения. Молчит, если этот чат открыт перед вами.",
     yollar: { sesli: "Голосом", yazi: "Текст на экране" },
     ses: "Голос Phoenix",
     sesAciklama: "Голос создаёт ИИ на этом компьютере.",

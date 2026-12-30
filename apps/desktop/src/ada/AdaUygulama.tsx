@@ -34,7 +34,6 @@ import { type AdaIcerigi, type AdaIstegi, adaIcerigi } from "./adaIcerigi";
 import { MikrofonBaglami, mikrofonYeri } from "./MikrofonDugmesi";
 import { ceviriler } from "./metinler";
 import { sohbetteAcmayiIste } from "./sohbetteAc";
-import { useSesliHaber } from "./useSesliHaber";
 
 /** How long the pointer rests on the island before it opens, and how long it may be away. */
 const ACILMA_MS = 120;
@@ -271,14 +270,6 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
         void sesli.basiliyken(true).then((duyulur) => setSoruluyor(!duyulur));
       }
     };
-  });
-  useSesliHaber({
-    icerik,
-    konusulan: [sor.oturum, yan.oturum],
-    sesleMi: (oturum) =>
-      oturumlar.some(({ session_id, spoken }) => session_id === oturum && spoken === true),
-    hepsi: sesliAyari.haberVer,
-    soyle: sesli.haberVer,
   });
   const bosta = icerik.tur === "yok" || icerik.tur === "bosta";
   // What waits for the user's hand is not covered by the voice that only tells, and nothing at all by

@@ -84,8 +84,6 @@ export const zh: SesliMetinleri = {
       alt: "Alt + F9",
       ctrl_alt: "Ctrl + Alt + F9",
     },
-    haberVer: "也播报其他会话",
-    haberVerAciklama: "会话完成、提问或需要许可时说出它的名称。如果你正打开着该会话，则保持安静。",
     yollar: { sesli: "语音", yazi: "屏幕文字" },
     ses: "Phoenix 的声音",
     sesAciklama: "声音由 AI 在这台电脑上生成。",

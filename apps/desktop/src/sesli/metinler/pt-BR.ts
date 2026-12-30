@@ -86,9 +86,6 @@ export const ptBR: SesliMetinleri = {
       alt: "Alt + F9",
       ctrl_alt: "Ctrl + Alt + F9",
     },
-    haberVer: "Avisar também sobre outras conversas",
-    haberVerAciklama:
-      "Diz o nome da conversa quando ela termina, pergunta algo ou pede permissão. Fica em silêncio se essa conversa estiver aberta na sua frente.",
     yollar: { sesli: "Por voz", yazi: "Texto na tela" },
     ses: "A voz do Phoenix",
     sesAciklama: "A voz é criada por IA neste computador.",
