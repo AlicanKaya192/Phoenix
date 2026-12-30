@@ -231,15 +231,44 @@ impl Computer {
 
     /// Starts a chat of the window's whose model makes one harmless call.
     async fn chat(&self) -> String {
+        self.chat_that("[]").await
+    }
+
+    /// Starts a chat of the window's whose model makes the calls of `prompt`.
+    async fn chat_that(&self, prompt: &str) -> String {
         let request = json!({
             "method": "start_session",
-            "params": { "cwd": self.project, "prompt": "[]" }
+            "params": { "cwd": self.project, "prompt": prompt }
         });
         let request = serde_json::from_value(request).expect("a request");
         match self.window(request).await {
             ResponseBody::SessionStarted { session_id } => session_id,
             other => panic!("expected a chat, got {other:?}"),
         }
+    }
+
+    /// Starts a chat of the window's whose agent asks before it runs a
+    /// command, and gives the chat and what its card is known by.
+    async fn chat_with_a_card(&self) -> (String, String, String) {
+        let mut events = self.service.events();
+        let chat = self.chat_that(&runs("echo gizli")).await;
+        let waits = async {
+            loop {
+                let event = events.recv().await.expect("it goes on");
+                if let EventKind::PermissionRequested {
+                    request_id,
+                    fingerprint,
+                    ..
+                } = event.kind
+                    && event.session_id == chat
+                    && !fingerprint.is_empty()
+                {
+                    return (request_id, fingerprint);
+                }
+            }
+        };
+        let (request_id, fingerprint) = timeout(LIMIT, waits).await.expect("the agent asks");
+        (chat, request_id, fingerprint)
     }
 
     async fn show(&self, session_id: &str) {
@@ -853,4 +882,60 @@ async fn phone_is_answered_while_an_agent_does_not_tell_its_models() {
     };
     write_frame(&mut talk.send, &hanging).await.expect("sent");
     assert_eq!(talk.ask(delete(&chat)).await, Ok(PhoneAnswer::Done));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn card_of_a_chat_the_phone_does_not_see_is_not_answered_from_it() {
+    let computer = Computer::on("gizli-kart").await;
+    let picked = computer.chat().await;
+    computer.show(&picked).await;
+    let (hidden, request_id, fingerprint) = computer.chat_with_a_card().await;
+    let (phone, invitation) = Phone::paired(&computer, ALL).await;
+    let mut talk = phone.greeted(&invitation).await;
+
+    // Whoever has learned what the card is called gets no further with it.
+    let answer = |session_id: &str, allow| PhoneCall::AnswerPermission {
+        session_id: session_id.to_owned(),
+        request_id: request_id.clone(),
+        fingerprint: fingerprint.clone(),
+        allow,
+    };
+    let there = talk.ask(answer(&hidden, true)).await;
+    assert_eq!(there, Err(PhoneDenial::NoSuchChat));
+    let under_another = talk.ask(answer(&picked, true)).await;
+    assert_eq!(under_another, Err(PhoneDenial::NotWaiting));
+    let stop = PhoneCall::Stop {
+        session_id: hidden.clone(),
+    };
+    assert_eq!(talk.ask(stop).await, Err(PhoneDenial::NoSuchChat));
+
+    // The card still waits for the user: shown the chat, the phone says no.
+    computer.show(&hidden).await;
+    let refused = talk.ask(answer(&hidden, false)).await;
+    assert_eq!(refused, Ok(PhoneAnswer::Done));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn phone_that_does_not_greet_or_sends_too_much_is_not_heard() {
+    let computer = Computer::on("selamsiz").await;
+    let chat = computer.chat().await;
+    computer.show(&chat).await;
+    let (phone, invitation) = Phone::paired(&computer, ALL).await;
+
+    let mut unannounced = phone.call(&invitation).await;
+    let asked = unannounced.ask(PhoneCall::Chats).await;
+    assert_eq!(asked, Err(PhoneDenial::NotAllowed));
+    let written = unannounced.ask(write(&chat, runs("echo selamsiz"))).await;
+    assert_eq!(written, Err(PhoneDenial::NotAllowed));
+
+    // More than a phone ever writes ends that line, and no other.
+    let mut talk = phone.greeted(&invitation).await;
+    let flood = PhoneEnvelope {
+        id: 99,
+        call: write(&chat, "x".repeat(2 * 1024 * 1024)),
+    };
+    let _ = write_frame(&mut talk.send, &flood).await;
+    while talk.read().await.is_some() {}
+    let mut again = phone.greeted(&invitation).await;
+    assert_eq!(again.chats().await, std::slice::from_ref(&chat));
 }
