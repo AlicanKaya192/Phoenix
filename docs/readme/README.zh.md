@@ -9,7 +9,7 @@
   <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <strong>中文</strong>
 </p>
 
-<p align="center"><a href="../video/phoenix.mp4"><img src="../images/video.png" alt="观看 Phoenix 介绍视频" width="820"></a></p>
+<p align="center"><a href="../video/phoenix.mp4"><img src="../images/video.webp" alt="观看 Phoenix 介绍视频" width="820"></a></p>
 
 你说“Phoenix, open Paint and draw a house”（Phoenix，打开画图，画一座房子）。Phoenix 打开程序，画好房子，完成后告诉你。在这期间，屏幕顶部的一个小窗口（叫作“岛”）会显示它做到了哪一步。
 

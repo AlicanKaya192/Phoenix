@@ -9,7 +9,7 @@
   <strong>日本語</strong> · <a href="README.ko.md">한국어</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.zh.md">中文</a>
 </p>
 
-<p align="center"><a href="../video/phoenix.mp4"><img src="../images/video.png" alt="Phoenix の紹介動画を見る" width="820"></a></p>
+<p align="center"><a href="../video/phoenix.mp4"><img src="../images/video.webp" alt="Phoenix の紹介動画を見る" width="820"></a></p>
 
 「Phoenix, open Paint and draw a house」（ペイントを開いて家を描いて）と話しかけます。Phoenix はプログラムを開いて家を描き、終わったら知らせます。その間、画面の上にある小さなウィンドウ「アイランド」に、今どの手順なのかが表示されます。
 

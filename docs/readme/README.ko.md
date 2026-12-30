@@ -9,7 +9,7 @@
   <a href="README.ja.md">日本語</a> · <strong>한국어</strong> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.zh.md">中文</a>
 </p>
 
-<p align="center"><a href="../video/phoenix.mp4"><img src="../images/video.png" alt="Phoenix 소개 영상 보기" width="820"></a></p>
+<p align="center"><a href="../video/phoenix.mp4"><img src="../images/video.webp" alt="Phoenix 소개 영상 보기" width="820"></a></p>
 
 “Phoenix, open Paint and draw a house”(그림판을 열고 집을 그려 줘)라고 말합니다. 그러면 Phoenix가 프로그램을 열어 집을 그리고, 다 되면 알려 줍니다. 그동안 화면 위쪽의 작은 창인 아일랜드에 지금 어느 단계인지 표시됩니다.
 

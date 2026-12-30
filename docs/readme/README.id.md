@@ -9,7 +9,7 @@
   <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.zh.md">中文</a>
 </p>
 
-<p align="center"><a href="../video/phoenix.mp4"><img src="../images/video.png" alt="Tonton video pengenalan Phoenix" width="820"></a></p>
+<p align="center"><a href="../video/phoenix.mp4"><img src="../images/video.webp" alt="Tonton video pengenalan Phoenix" width="820"></a></p>
 
 Kamu bilang “Phoenix, open Paint and draw a house” (Phoenix, buka Paint dan gambar sebuah rumah). Phoenix membuka programnya, menggambar rumah itu, dan memberi tahu kalau sudah selesai. Sementara itu, jendela kecil di bagian atas layar, yaitu pulau, menampilkan langkah yang sedang dikerjakan.
 

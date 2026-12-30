@@ -9,7 +9,7 @@
   <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.zh.md">中文</a>
 </p>
 
-<p align="center"><a href="../video/phoenix.mp4"><img src="../images/video.png" alt="Das Vorstellungsvideo zu Phoenix ansehen" width="820"></a></p>
+<p align="center"><a href="../video/phoenix.mp4"><img src="../images/video.webp" alt="Das Vorstellungsvideo zu Phoenix ansehen" width="820"></a></p>
 
 Du sagst „Phoenix, open Paint and draw a house“ (öffne Paint und zeichne ein Haus). Phoenix öffnet das Programm, zeichnet das Haus und sagt dir Bescheid, wenn es fertig ist. Währenddessen zeigt ein kleines Fenster am oberen Bildschirmrand, die Insel, bei welchem Schritt Phoenix gerade ist.
 

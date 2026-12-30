@@ -9,7 +9,7 @@
   <a href="docs/readme/README.ja.md">日本語</a> · <a href="docs/readme/README.ko.md">한국어</a> · <a href="docs/readme/README.pt-BR.md">Português (Brasil)</a> · <a href="docs/readme/README.ru.md">Русский</a> · <a href="docs/readme/README.zh.md">中文</a>
 </p>
 
-<p align="center"><a href="docs/video/phoenix.mp4"><img src="docs/images/video.png" alt="Watch the introduction to Phoenix" width="820"></a></p>
+<p align="center"><a href="docs/video/phoenix.mp4"><img src="docs/images/video.webp" alt="Watch the introduction to Phoenix" width="820"></a></p>
 
 You say “Phoenix, open Paint and draw a house”. Phoenix opens the program, draws the house and tells you when it is done. Meanwhile a small window at the top of the screen, the island, shows which step it is on.
 

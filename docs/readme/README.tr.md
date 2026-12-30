@@ -9,7 +9,7 @@
   <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.zh.md">中文</a>
 </p>
 
-<p align="center"><a href="../video/phoenix.tr.mp4"><img src="../images/video.png" alt="Phoenix tanıtım videosunu izle" width="820"></a></p>
+<p align="center"><a href="../video/phoenix.tr.mp4"><img src="../images/video.tr.webp" alt="Phoenix tanıtım videosunu izle" width="820"></a></p>
 
 “Phoenix, Paint'i aç ve bir ev çiz” dersin. Phoenix programı açar, evi çizer ve bitince sana söyler. Bu sırada hangi adımda olduğunu ekranın üstündeki küçük pencerede, yani adada görürsün.
 

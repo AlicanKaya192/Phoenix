@@ -9,7 +9,7 @@
   <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <strong>Русский</strong> · <a href="README.zh.md">中文</a>
 </p>
 
-<p align="center"><a href="../video/phoenix.mp4"><img src="../images/video.png" alt="Посмотреть видео о Phoenix" width="820"></a></p>
+<p align="center"><a href="../video/phoenix.mp4"><img src="../images/video.webp" alt="Посмотреть видео о Phoenix" width="820"></a></p>
 
 Вы говорите: «Phoenix, open Paint and draw a house» (Phoenix, открой Paint и нарисуй дом). Phoenix открывает программу, рисует дом и сообщает, когда всё готово. Тем временем маленькое окно вверху экрана, остров, показывает, на каком он сейчас шаге.
 
