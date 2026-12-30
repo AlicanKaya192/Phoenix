@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hands_label">Phoenix: このスマホで働くエージェント</string>
+    <string name="hands_about">ペアリングしたパソコンのエージェントが、頼まれたときにこの画面を読み、タップし、入力します。パスワードは見えません。送信、購入、削除の前には Phoenix が確認します。</string>
+</resources>

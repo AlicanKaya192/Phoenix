@@ -13,14 +13,14 @@ export const ORNEK_TELEFON: PhoneState = {
     {
       id: "a",
       name: "Galaxy S24",
-      rights: { writes: true, answers: true },
+      rights: { writes: true, answers: true, used: true, reads_vault: false },
       connected: true,
       last_seen_at_ms: ORNEK_AN,
     },
     {
       id: "b",
       name: "Tablet",
-      rights: { writes: false, answers: false },
+      rights: { writes: false, answers: false, used: false, reads_vault: false },
       connected: false,
       last_seen_at_ms: ORNEK_AN - 3 * 24 * 3600 * 1000,
     },

@@ -32,6 +32,13 @@ export const de: TelefonMetinleri = {
     "Schreibt in sichtbaren Chats, ändert deren Agenten und Modell und löscht sie; beginnt neue.",
   onaylar: "Darf freigeben",
   onaylarAciklama: "Sagt vom Telefon aus Ja oder Nein zu Befehlen, nach denen der Agent fragt.",
+  kullanilsin: "Agenten dürfen das Telefon benutzen",
+  kullanilsinAciklama:
+    "Wenn du es verlangst, öffnet ein Agent Apps, tippt und schreibt auf dem Telefon. Schalte es auch in Phoenix auf dem Telefon ein.",
+  kullanilir: "von Agenten benutzt",
+  vaultOkusun: "Vault-Notizen lesen",
+  vaultOkusunAciklama: "Zeigt die Notizen deines Vaults auf dem Telefon und kopiert sie dorthin.",
+  vaultOkur: "liest den Vault",
   yetkiler: "Rechte einstellen",
   yetkiNe: "Diese Rechte gelten nur für dieses Telefon. Lesen ist immer erlaubt.",
   bitti: "Fertig",

@@ -28,6 +28,7 @@ mod memory;
 mod merge;
 mod notice;
 mod phone;
+mod phone_use;
 mod picture;
 mod plan;
 mod plugin;
@@ -212,8 +213,12 @@ pub use bridge::{
 };
 pub use phone::{
     MOST_PHONES, OLDEST_PHONE_PROTOCOL_VERSION, PHONE_PROTOCOL_VERSION, PairedPhone, PhoneAnswer,
-    PhoneCall, PhoneDenial, PhoneEnvelope, PhoneInvitation, PhoneMessage, PhoneRefusal, PhoneReply,
-    PhoneRequest, PhoneRights, PhoneState,
+    PhoneCall, PhoneDenial, PhoneEnvelope, PhoneInvitation, PhoneMessage, PhoneNote, PhoneRefusal,
+    PhoneReply, PhoneRequest, PhoneRights, PhoneState,
+};
+pub use phone_use::{
+    LONGEST_PHONE_TEXT, PHONE_USE_SINCE, PhoneScreen, PhoneStep, PhoneStepOutcome,
+    PhoneStepRefusal, PhoneThing, USE_PHONE_TOOL, use_phone_description, use_phone_schema,
 };
 pub use web_page::{WebPageRefusal, WebPageReply, WebPageRequest, WebPageState};
 pub use workspace::{
@@ -269,6 +274,8 @@ pub const BROWSER_KEY_VARIABLE: &str = "PHOENIX_BROWSER_KEY";
 pub const SPOKEN_VARIABLE: &str = "PHOENIX_SPOKEN";
 /// Set while the agent may start threads.
 pub const THREADS_VARIABLE: &str = "PHOENIX_THREADS";
+/// Set while a phone of the user's is there for the agent to work on.
+pub const PHONE_VARIABLE: &str = "PHOENIX_PHONE";
 
 /// Set where the agent runs in a container: a command with the user's secrets
 /// would run outside of it.

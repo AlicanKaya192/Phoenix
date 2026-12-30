@@ -31,6 +31,13 @@ export const id: TelefonMetinleri = {
     "Menulis di obrolan yang terlihat, mengganti agen dan modelnya, serta menghapusnya; memulai yang baru.",
   onaylar: "Boleh memberi izin",
   onaylarAciklama: "Menjawab ya atau tidak dari ponsel untuk perintah yang ditanyakan agen.",
+  kullanilsin: "Izinkan agen memakai ponsel",
+  kullanilsinAciklama:
+    "Saat Anda minta, agen membuka aplikasi, mengetuk, dan menulis di ponsel. Aktifkan juga di Phoenix pada ponsel.",
+  kullanilir: "dipakai agen",
+  vaultOkusun: "Izinkan membaca catatan vault",
+  vaultOkusunAciklama: "Menampilkan catatan vault Anda di ponsel dan menyalinnya ke sana.",
+  vaultOkur: "membaca vault",
   yetkiler: "Atur izin",
   yetkiNe: "Izin ini hanya berlaku untuk ponsel ini. Membaca obrolan selalu aktif.",
   bitti: "Selesai",

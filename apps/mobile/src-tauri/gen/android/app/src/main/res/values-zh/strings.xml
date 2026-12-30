@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hands_label">Phoenix：在这部手机上的智能体</string>
+    <string name="hands_about">已配对电脑上的智能体会在你要求时读取此屏幕、点按和输入。它们看不到密码；在发送、购买或删除之前，Phoenix 会先问你。</string>
+</resources>

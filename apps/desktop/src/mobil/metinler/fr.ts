@@ -139,6 +139,45 @@ export const fr: MobilMetinleri = {
   mikrofonKapali:
     "Le micro n’est pas autorisé. Autorisez-le pour Phoenix dans les réglages du téléphone.",
   duyulmadi: "Vos paroles n’ont pas pu être transcrites. Réessayez.",
+  buTelefon: {
+    baslik: "Ce téléphone",
+    bildirim: "Notifications",
+    bildirimNe:
+      "Prévient quand un agent a fini ou attend votre réponse alors que l’application est en arrière-plan. Rien de la conversation n’est affiché.",
+    bildirimKapali: "Les notifications de Phoenix sont désactivées dans les réglages du téléphone.",
+    eller: "Laisser les agents utiliser ce téléphone",
+    ellerNe:
+      "À votre demande, un agent ouvre des applications, touche et écrit. Il n’écrit aucun mot de passe et demande avant d’envoyer, d’acheter ou de supprimer.",
+    ellerYetki:
+      "Activez-le aussi sur l’ordinateur : Paramètres › Téléphone et association › Régler les droits.",
+    ellerAndroid:
+      "Une étape reste : activez « Phoenix : agents sur ce téléphone » dans les réglages d’accessibilité d’Android.",
+    ellerKisit:
+      "Si Android indique « Paramètre restreint » : Infos sur l’appli › ⋮ › Autoriser les paramètres restreints.",
+    ayarAc: "Ouvrir les réglages",
+  },
+  /** What `Away.kt` writes in the notices; the names are its own. */
+  bildirimSozleri: {
+    lineChannel: "Connexion",
+    newsChannel: "Agents",
+    stays: "Connecté à votre ordinateur",
+    asks: "Un agent attend votre réponse",
+    done: "Un agent a terminé",
+  },
+  vault: {
+    baslik: "Vault",
+    yetkiYok:
+      "La lecture du vault est désactivée. Activez-la sur l’ordinateur : Paramètres › Téléphone et association › Régler les droits.",
+    yok: "Le vault est désactivé ou vide.",
+    notYok: "La note n’a pas pu être lue.",
+    ara: "Rechercher dans les notes",
+    kopyala: "Copier sur le téléphone",
+    kopyalaNe:
+      "Écrit dans le dossier de votre choix. Une note modifiée sur le téléphone n’est pas écrasée.",
+    kopyalaniyor: (biten: number, hepsi: number) => `${biten} / ${hepsi} notes`,
+    kopyalandi: (sayi: number) => `Notes écrites sur le téléphone : ${sayi}.`,
+    kopyalanamadi: (sayi: number) => `Notes non écrites : ${sayi}. Réessayez.`,
+  },
   surum: "Version",
   yardim: "Aide",
   github: "Phoenix sur GitHub",

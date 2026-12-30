@@ -255,6 +255,7 @@ impl<L: AgentLauncher> Core<L> {
             browser_key: None,
             suggest_skills: false,
             starts_threads: false,
+            uses_phone: false,
             unwatched: Some(Unwatched {
                 routine_id: of.owner_id.clone(),
                 spending_left_micro_usd: limit,

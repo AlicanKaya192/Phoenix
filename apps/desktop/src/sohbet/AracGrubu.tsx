@@ -11,6 +11,8 @@ import { YaridaRozeti } from "../kopma/KopmaSatirlari";
 import { useOdaEylemi } from "../oda/ekipOdasi/OdadanMesaj";
 import { useOncekiMetinleri } from "../onceki/metinler";
 import { Simge } from "../ortak/Simge";
+import { telefonAdimi } from "../telefonIsi/adim";
+import { useTelefonIsiMetinleri } from "../telefonIsi/metinler";
 import {
   aracHedefi,
   aracSimgesi,
@@ -47,6 +49,7 @@ export function AracGrubu({ grup }: { grup: AracGrubuVerisi }) {
   const odaEylemi = useOdaEylemi();
   const bilgisayar = useBilgisayarMetinleri();
   const tarayici = useTarayiciMetinleri();
+  const telefon = useTelefonIsiMetinleri();
   const klasor = useContext(KlasorBaglami);
   const [acik, setAcik] = useState(false);
   const bilgisayarSozu = ({ ad, girdi, izinsiz }: AracGrubuVerisi["araclar"][number]) => {
@@ -54,6 +57,11 @@ export function AracGrubu({ grup }: { grup: AracGrubuVerisi }) {
     if (gezinme !== null) {
       const yapilan = izinsiz ? null : tarayici.adimlar[gezinme.eylem];
       return [gezinme.adres, yapilan].filter(Boolean).join(" · ") || tarayici.baslik;
+    }
+    const telefonda = telefonAdimi(ad, girdi);
+    if (telefonda !== null) {
+      const yapilan = izinsiz ? null : telefon.adimlar[telefonda.eylem];
+      return [telefon.baslik, telefonda.uygulama, yapilan].filter(Boolean).join(" · ");
     }
     const adim = bilgisayarAdimi(ad, girdi);
     if (adim === null) {

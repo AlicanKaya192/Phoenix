@@ -21,6 +21,7 @@ import org.json.JSONObject
 class MainActivity : TauriActivity() {
   private var page: WebView? = null
   private val dictation = Dictation(this)
+  private val notes = Notes(this)
 
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
@@ -29,6 +30,23 @@ class MainActivity : TauriActivity() {
       window.isNavigationBarContrastEnforced = false
     }
     keepClearOfTheSystem(findViewById(android.R.id.content))
+    if (savedInstanceState == null) Away.came(intent)
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    Away.came(intent)
+  }
+
+  override fun onStart() {
+    super.onStart()
+    Away.isSeen = true
+    Away.settle(this)
+  }
+
+  override fun onStop() {
+    Away.isSeen = false
+    super.onStop()
   }
 
   override fun onResume() {
@@ -61,6 +79,11 @@ class MainActivity : TauriActivity() {
     super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     if (requestCode == Dictation.REQUEST) {
       dictation.answered(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
+      return
+    }
+    if (requestCode == Away.REQUEST) {
+      // The page asks how things stand, and says so where it was refused.
+      page?.evaluateJavascript("window.dispatchEvent(new Event('phoenix-network'))", null)
       return
     }
     val isRefusedForGood = !reachesTheLocalNetwork() && !shouldShowRequestPermissionRationale(LOCAL_NETWORK)
@@ -96,6 +119,8 @@ class MainActivity : TauriActivity() {
     webView.addJavascriptInterface(Device(), "PhoenixDevice")
     webView.addJavascriptInterface(dictation, "PhoenixDictation")
     webView.addJavascriptInterface(Updates(this), "PhoenixUpdates")
+    webView.addJavascriptInterface(Away(this), "PhoenixAway")
+    webView.addJavascriptInterface(notes, "PhoenixNotes")
     page = webView
   }
 

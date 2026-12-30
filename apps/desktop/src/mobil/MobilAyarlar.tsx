@@ -4,6 +4,7 @@ import { DILLER, type Dil } from "../dil/dil";
 import { Simge } from "../ortak/Simge";
 import { THEMES, type ThemeChoice } from "../tema/tema";
 import { SecimSayfasi } from "./AltSayfa";
+import { BuTelefon } from "./BuTelefon";
 import type { MobilKabuk } from "./kabuk";
 import { SurumSatiri } from "./MobilGuncelleme";
 import { useMobilMetinleri } from "./metinler";
@@ -76,6 +77,7 @@ export function MobilAyarlar({
           </div>
         )}
       </section>
+      {eslesik && <BuTelefon kabuk={kabuk} yetki={bilgisayar.yetki} />}
       <section className="mbl-grup">
         <SecimSatiri
           ad={m.tema}

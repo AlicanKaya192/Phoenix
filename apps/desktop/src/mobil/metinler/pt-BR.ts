@@ -134,6 +134,45 @@ export const ptBR: MobilMetinleri = {
   mikrofonKapali:
     "O microfone não está permitido. Permita para o Phoenix nas configurações do celular.",
   duyulmadi: "Não foi possível transformar sua fala em texto. Tente de novo.",
+  buTelefon: {
+    baslik: "Este celular",
+    bildirim: "Notificações",
+    bildirimNe:
+      "Avisa quando um agente terminou ou espera sua resposta com o app em segundo plano. Nada da conversa aparece.",
+    bildirimKapali: "As notificações do Phoenix estão desligadas nas configurações do celular.",
+    eller: "Deixar os agentes usarem este celular",
+    ellerNe:
+      "Quando você pedir, um agente abre apps, toca e escreve. Ele não escreve senhas e pergunta antes de enviar, comprar ou excluir.",
+    ellerYetki:
+      "Ative também no computador: Configurações › Celular e pareamento › Definir permissões.",
+    ellerAndroid:
+      "Falta um passo: ative “Phoenix: agentes neste celular” nas configurações de acessibilidade do Android.",
+    ellerKisit:
+      "Se o Android disser “configuração restrita”: Informações do app › ⋮ › Permitir configurações restritas.",
+    ayarAc: "Abrir configurações",
+  },
+  /** What `Away.kt` writes in the notices; the names are its own. */
+  bildirimSozleri: {
+    lineChannel: "Conexão",
+    newsChannel: "Agentes",
+    stays: "Conectado ao seu computador",
+    asks: "Um agente espera sua resposta",
+    done: "Um agente terminou",
+  },
+  vault: {
+    baslik: "Vault",
+    yetkiYok:
+      "A leitura do vault está desligada. Ative no computador: Configurações › Celular e pareamento › Definir permissões.",
+    yok: "O vault está desligado ou não tem notas.",
+    notYok: "Não foi possível ler a nota.",
+    ara: "Buscar notas",
+    kopyala: "Copiar para o celular",
+    kopyalaNe:
+      "Gravado na pasta que você escolher. Uma nota alterada no celular não é sobrescrita.",
+    kopyalaniyor: (biten: number, hepsi: number) => `${biten} / ${hepsi} notas`,
+    kopyalandi: (sayi: number) => `Notas gravadas no celular: ${sayi}.`,
+    kopyalanamadi: (sayi: number) => `Notas não gravadas: ${sayi}. Tente de novo.`,
+  },
   surum: "Versão",
   yardim: "Ajuda",
   github: "Phoenix no GitHub",

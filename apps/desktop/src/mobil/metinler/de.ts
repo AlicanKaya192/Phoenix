@@ -135,6 +135,47 @@ export const de: MobilMetinleri = {
   mikrofonKapali:
     "Das Mikrofon ist nicht erlaubt. Erlaube es für Phoenix in den Einstellungen des Telefons.",
   duyulmadi: "Das Gesagte konnte nicht in Text umgewandelt werden. Versuche es noch einmal.",
+  buTelefon: {
+    baslik: "Dieses Telefon",
+    bildirim: "Benachrichtigungen",
+    bildirimNe:
+      "Meldet, wenn ein Agent fertig ist oder auf deine Antwort wartet, während die App im Hintergrund ist. Vom Chat wird nichts gezeigt.",
+    bildirimKapali: "Die Benachrichtigungen von Phoenix sind in den Telefoneinstellungen aus.",
+    eller: "Agenten dürfen dieses Telefon benutzen",
+    ellerNe:
+      "Wenn du es verlangst, öffnet ein Agent Apps, tippt und schreibt. Passwörter schreibt er nicht, und vor dem Senden, Kaufen oder Löschen fragt er.",
+    ellerYetki:
+      "Schalte es auch am Computer ein: Einstellungen › Telefon und Kopplung › Rechte einstellen.",
+    ellerAndroid:
+      "Ein Schritt fehlt: Schalte „Phoenix: Agenten auf diesem Telefon“ in Androids Bedienungshilfen ein.",
+    ellerKisit:
+      "Sagt Android „Eingeschränkte Einstellung“: App-Info › ⋮ › Eingeschränkte Einstellungen zulassen.",
+    ayarAc: "Einstellungen öffnen",
+  },
+  /** What `Away.kt` writes in the notices; the names are its own. */
+  bildirimSozleri: {
+    lineChannel: "Verbindung",
+    newsChannel: "Agenten",
+    stays: "Mit deinem Computer verbunden",
+    asks: "Ein Agent wartet auf deine Antwort",
+    done: "Ein Agent ist fertig",
+  },
+  vault: {
+    baslik: "Vault",
+    yetkiYok:
+      "Das Lesen des Vaults ist aus. Schalte es am Computer ein: Einstellungen › Telefon und Kopplung › Rechte einstellen.",
+    yok: "Der Vault ist aus oder leer.",
+    notYok: "Die Notiz konnte nicht gelesen werden.",
+    ara: "Notizen durchsuchen",
+    kopyala: "Auf das Telefon kopieren",
+    kopyalaNe:
+      "Kommt in den Ordner deiner Wahl. Eine Notiz, die du auf dem Telefon geändert hast, wird nicht überschrieben.",
+    kopyalaniyor: (biten: number, hepsi: number) => `${biten} / ${hepsi} Notizen`,
+    kopyalandi: (sayi: number) =>
+      `${sayi} ${sayi === 1 ? "Notiz" : "Notizen"} auf das Telefon geschrieben.`,
+    kopyalanamadi: (sayi: number) =>
+      `${sayi} ${sayi === 1 ? "Notiz" : "Notizen"} nicht geschrieben. Versuch es noch einmal.`,
+  },
   surum: "Version",
   yardim: "Hilfe",
   github: "Phoenix auf GitHub",

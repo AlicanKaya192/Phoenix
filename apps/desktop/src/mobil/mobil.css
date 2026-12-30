@@ -1596,3 +1596,86 @@ input.mbl-kutu {
   width: auto;
   min-height: 44px;
 }
+
+.mbl-acma {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.mbl-acma-dugme {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+  text-align: start;
+}
+
+.mbl-kart + .mbl-ara {
+  margin-top: 12px;
+}
+
+.mbl-tg {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 28px;
+  border-radius: 14px;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.mbl-tg::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.mbl-tg.mbl-acik {
+  background: var(--accent);
+  box-shadow: none;
+}
+
+.mbl-tg.mbl-acik::after {
+  left: 24px;
+  background: var(--accent-fg);
+}
+
+.mbl-acma-ne {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.mbl-adim {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.mbl-not-satiri small {
+  display: block;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+}
+
+.mbl-notmetni {
+  overflow-wrap: anywhere;
+}

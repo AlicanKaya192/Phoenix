@@ -32,6 +32,13 @@ export const ptBR: TelefonMetinleri = {
     "Escreve nas conversas que vê, troca o agente e o modelo delas e as exclui; abre novas.",
   onaylar: "Pode aprovar",
   onaylarAciklama: "Responde sim ou não pelo celular aos comandos que o agente pergunta.",
+  kullanilsin: "Deixar os agentes usarem o celular",
+  kullanilsinAciklama:
+    "Quando você pedir, um agente abre apps, toca e escreve no celular. Ative também no Phoenix do celular.",
+  kullanilir: "usado por agentes",
+  vaultOkusun: "Deixar ler as notas do vault",
+  vaultOkusunAciklama: "Mostra as notas do seu vault no celular e as copia para ele.",
+  vaultOkur: "lê o vault",
   yetkiler: "Definir permissões",
   yetkiNe: "Valem só para este celular. A leitura das conversas é sempre permitida.",
   bitti: "Concluir",

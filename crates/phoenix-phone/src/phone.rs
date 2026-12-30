@@ -8,6 +8,7 @@ use phoenix_link::{
 };
 use phoenix_protocol::{
     PHONE_PROTOCOL_VERSION, PhoneAnswer, PhoneCall, PhoneDenial, PhoneEnvelope, PhoneMessage,
+    PhoneStep,
 };
 use serde::Serialize;
 use std::collections::HashMap;
@@ -41,8 +42,17 @@ const LINE_WITHIN: Duration = Duration::from_secs(10);
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Told {
-    Line { state: LineState },
-    Message { message: Box<PhoneMessage> },
+    Line {
+        state: LineState,
+    },
+    Message {
+        message: Box<PhoneMessage>,
+    },
+    /// A step an agent wants done on the phone itself; not for the screen.
+    Use {
+        id: u32,
+        step: PhoneStep,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -416,6 +426,7 @@ impl Phone {
                     }
                     PhoneMessage::Answer { id, answer } => settle(&waiting, id, Ok(answer)),
                     PhoneMessage::Refused { id, why } => settle(&waiting, id, Err(why)),
+                    PhoneMessage::Use { id, step } => (self.tell)(Told::Use { id, step }),
                     message => (self.tell)(Told::Message {
                         message: Box::new(message),
                     }),

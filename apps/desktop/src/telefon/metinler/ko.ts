@@ -30,6 +30,13 @@ export const ko: TelefonMetinleri = {
   yazarAciklama: "보이는 대화에 쓰고, 에이전트와 모델을 바꾸고, 삭제합니다. 새 대화도 시작합니다.",
   onaylar: "승인 허용",
   onaylarAciklama: "에이전트가 묻는 명령에 휴대폰에서 예 또는 아니요로 답합니다.",
+  kullanilsin: "에이전트가 휴대폰을 사용하도록 허용",
+  kullanilsinAciklama:
+    "요청하면 에이전트가 휴대폰에서 앱을 열고 누르고 입력합니다. 휴대폰의 Phoenix에서도 켜야 합니다.",
+  kullanilir: "에이전트가 사용",
+  vaultOkusun: "Vault 노트 읽기 허용",
+  vaultOkusunAciklama: "Vault의 노트를 휴대폰에 보여 주고 복사합니다.",
+  vaultOkur: "Vault 읽기",
   yetkiler: "권한 설정",
   yetkiNe: "이 권한은 이 휴대폰에만 적용됩니다. 대화 읽기는 항상 허용됩니다.",
   bitti: "완료",

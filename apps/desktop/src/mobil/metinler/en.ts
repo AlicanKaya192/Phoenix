@@ -133,6 +133,44 @@ export const en: MobilMetinleri = {
   dinlemeyiBitir: "Stop listening",
   mikrofonKapali: "The microphone is not allowed. Allow it for Phoenix in the phone’s settings.",
   duyulmadi: "What you said could not be turned into text. Try again.",
+  buTelefon: {
+    baslik: "This phone",
+    bildirim: "Notifications",
+    bildirimNe:
+      "Tells you when an agent has finished or waits for your answer while the app is in the background. Nothing of the chat is shown.",
+    bildirimKapali: "Phoenix's notifications are off in the phone's settings.",
+    eller: "Let agents use this phone",
+    ellerNe:
+      "When you ask, an agent opens apps, taps and writes. It writes no passwords and asks before it sends, buys or deletes something.",
+    ellerYetki: "Turn it on at the computer, too: Settings › Phone and pairing › Set permissions.",
+    ellerAndroid:
+      "One step is left: switch on “Phoenix: agents on this phone” in Android's accessibility settings.",
+    ellerKisit: "If Android says “restricted setting”: App info › ⋮ › Allow restricted settings.",
+    ayarAc: "Open settings",
+  },
+  /** What `Away.kt` writes in the notices; the names are its own. */
+  bildirimSozleri: {
+    lineChannel: "Connection",
+    newsChannel: "Agents",
+    stays: "Connected to your computer",
+    asks: "An agent waits for your answer",
+    done: "An agent has finished",
+  },
+  vault: {
+    baslik: "Vault",
+    yetkiYok:
+      "Reading the vault is off. Turn it on at the computer: Settings › Phone and pairing › Set permissions.",
+    yok: "The vault is off or has no notes.",
+    notYok: "The note could not be read.",
+    ara: "Search notes",
+    kopyala: "Copy to phone",
+    kopyalaNe:
+      "Written into the folder you choose. A note you changed on the phone is not overwritten.",
+    kopyalaniyor: (biten: number, hepsi: number) => `${biten} / ${hepsi} notes`,
+    kopyalandi: (sayi: number) => `${sayi} ${sayi === 1 ? "note" : "notes"} written to the phone.`,
+    kopyalanamadi: (sayi: number) =>
+      `${sayi} ${sayi === 1 ? "note" : "notes"} could not be written. Try again.`,
+  },
   surum: "Version",
   yardim: "Help",
   github: "Phoenix on GitHub",

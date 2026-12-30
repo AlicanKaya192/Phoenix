@@ -130,6 +130,41 @@ export const ko: MobilMetinleri = {
   dinlemeyiBitir: "듣기 끝내기",
   mikrofonKapali: "마이크가 허용되지 않았습니다. 휴대폰 설정에서 Phoenix에 허용하세요.",
   duyulmadi: "말씀을 글자로 바꾸지 못했습니다. 다시 시도하세요.",
+  buTelefon: {
+    baslik: "이 휴대폰",
+    bildirim: "알림",
+    bildirimNe:
+      "앱이 뒤에 있을 때 에이전트가 끝나거나 답을 기다리면 알려 줍니다. 대화 내용은 표시하지 않습니다.",
+    bildirimKapali: "휴대폰 설정에서 Phoenix 알림이 꺼져 있습니다.",
+    eller: "에이전트가 이 휴대폰을 사용하도록 허용",
+    ellerNe:
+      "요청하면 에이전트가 앱을 열고 누르고 입력합니다. 비밀번호는 입력하지 않으며, 보내기·구매·삭제 전에 묻습니다.",
+    ellerYetki: "컴퓨터에서도 켜세요: 설정 › 휴대폰 및 페어링 › 권한 설정.",
+    ellerAndroid:
+      "한 단계가 남았습니다. Android 접근성 설정에서 “Phoenix: 이 휴대폰의 에이전트”를 켜세요.",
+    ellerKisit: "Android가 “제한된 설정”이라고 하면: 앱 정보 › ⋮ › 제한된 설정 허용.",
+    ayarAc: "설정 열기",
+  },
+  /** What `Away.kt` writes in the notices; the names are its own. */
+  bildirimSozleri: {
+    lineChannel: "연결",
+    newsChannel: "에이전트",
+    stays: "컴퓨터에 연결됨",
+    asks: "에이전트가 답을 기다립니다",
+    done: "에이전트가 일을 마쳤습니다",
+  },
+  vault: {
+    baslik: "Vault",
+    yetkiYok: "Vault 읽기가 꺼져 있습니다. 컴퓨터에서 켜세요: 설정 › 휴대폰 및 페어링 › 권한 설정.",
+    yok: "Vault가 꺼져 있거나 노트가 없습니다.",
+    notYok: "노트를 읽지 못했습니다.",
+    ara: "노트 검색",
+    kopyala: "휴대폰에 복사",
+    kopyalaNe: "선택한 폴더에 저장합니다. 휴대폰에서 바꾼 노트는 덮어쓰지 않습니다.",
+    kopyalaniyor: (biten: number, hepsi: number) => `노트 ${biten} / ${hepsi}`,
+    kopyalandi: (sayi: number) => `노트 ${sayi}개를 휴대폰에 저장했습니다.`,
+    kopyalanamadi: (sayi: number) => `노트 ${sayi}개를 저장하지 못했습니다. 다시 시도하세요.`,
+  },
   surum: "버전",
   yardim: "도움말",
   github: "GitHub의 Phoenix",

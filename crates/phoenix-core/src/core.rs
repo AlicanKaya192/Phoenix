@@ -8,6 +8,7 @@ mod computers;
 mod documents;
 mod hooks;
 mod later;
+mod phone_steps;
 mod phones;
 pub use phones::ThisComputer;
 mod plugins;
@@ -50,6 +51,7 @@ use crate::memory::{Memories, MemoryAnswer, MemoryUser, project_of};
 use crate::merge::MergeQueues;
 use crate::notice::{FinishNotices, NoticeNet};
 use crate::page::{self, AppAnswer, AppDraft, PagesShown};
+use crate::phone_hands::{PhoneHands, PhoneStepAnswer};
 use crate::phones::Phones;
 use crate::picture::{Picture, Pictures};
 use crate::plan::{self, PlanReply, Plans};
@@ -83,10 +85,10 @@ use phoenix_adapter_acp::AcpProgram;
 use phoenix_adapter_claude::{Answer, is_session_id};
 use phoenix_local::{ChatConfig, Endpoint};
 use phoenix_permission::{
-    AnswerError, Approvals, BROWSER_TOOL, COMPUTER_TOOL, CommandRule, DenyReason, FileMode, Policy,
-    Resolution, RuleError, SECRET_TOOL, SessionGrant, ShellMode, Ticket, ToolCall,
-    UNWATCHED_ANSWER_TIMEOUT, Unanswered, VaultAccess, Verdict, WEB_SEARCH_TOOL, can_confine,
-    can_enforce, is_inside, memory_tool_name, vault_tool, vault_tool_name,
+    AnswerError, Approvals, BROWSER_TOOL, COMPUTER_TOOL, CommandRule, DenyReason, FileMode,
+    PHONE_TOOL, Policy, Resolution, RuleError, SECRET_TOOL, SessionGrant, ShellMode, Ticket,
+    ToolCall, UNWATCHED_ANSWER_TIMEOUT, Unanswered, VaultAccess, Verdict, WEB_SEARCH_TOOL,
+    can_confine, can_enforce, is_inside, memory_tool_name, vault_tool, vault_tool_name,
 };
 use phoenix_platform::{
     make_scratch_folder, names_scratch_folder, restore_scratch_folder, scratch_folder_of,
@@ -503,6 +505,10 @@ fn refusal(reason: DenyReason) -> &'static str {
         DenyReason::PasswordField => PASSWORD_FIELD,
         DenyReason::Browser => "Refused: the user has the browser of the agents off.",
         DenyReason::SecretField => CLOSED_FIELD,
+        DenyReason::Phone => {
+            "Refused: no phone of the user is there that you may use. They open it to you in \
+             Phoenix's settings on this computer and on the phone."
+        }
         DenyReason::NoPlan | DenyReason::NotInPlan => plan_refusal(reason),
         DenyReason::Unnamed => {
             "Refused: no rule of this routine names it, and nobody is there to ask. Go on without \
@@ -716,6 +722,7 @@ pub(crate) struct Shared {
     pub(crate) memory: Arc<Memories>,
     pub(crate) rooms: Rooms,
     pub(crate) computers: Arc<Computers>,
+    pub(crate) phone_hands: PhoneHands,
     pub(crate) browsers: Arc<AgentBrowsers>,
     pub(crate) pages: PagesShown,
     pub(crate) pictures: Pictures,
@@ -810,6 +817,7 @@ impl<L: AgentLauncher> Core<L> {
                 memory: Arc::new(Memories::new(Arc::clone(&recorder), Arc::clone(&policy))),
                 rooms: Rooms::new(Arc::clone(&recorder)),
                 computers: Arc::new(Computers::new(this_computer())),
+                phone_hands: PhoneHands::default(),
                 browsers: Arc::new(AgentBrowsers::new(
                     Arc::clone(&recorder),
                     Arc::clone(&policy),
@@ -1457,6 +1465,14 @@ impl<L: AgentLauncher> Core<L> {
         }
     }
 
+    /// One step on the user's phone, for the helper that has `key`.
+    pub async fn use_phone(&self, key: &str, input: &Value) -> PhoneStepAnswer {
+        match self.shared.plans.session_of(key) {
+            Some(session_id) => self.shared.use_phone(&session_id, input).await,
+            None => PhoneStepAnswer::refused("Refused: no such running session."),
+        }
+    }
+
     /// The weather, for the helper that has `key`.
     pub async fn weather(&self, key: &str, input: &Value) -> WeatherAnswer {
         match self.shared.plans.session_of(key) {
@@ -1847,6 +1863,7 @@ impl<L: AgentLauncher> Core<L> {
             browser_key: None,
             suggest_skills: false,
             starts_threads: true,
+            uses_phone: false,
             unwatched: None,
             tool_servers: Vec::new(),
         };
@@ -2007,6 +2024,7 @@ impl<L: AgentLauncher> Core<L> {
                 request.browser_key = self.shared.browser_key(agent, &request.session_id);
             }
             request.suggest_skills = self.shared.suggests_skills(agent);
+            request.uses_phone = self.shared.offers_phone(agent);
         }
         request.starts_threads &=
             is_watched && agent.takes_tools() && chat_threads::parent_of(&record).is_none();
@@ -2298,6 +2316,7 @@ impl<L: AgentLauncher> Core<L> {
                 browser_key: None,
                 suggest_skills: false,
                 starts_threads: true,
+                uses_phone: false,
                 unwatched: None,
                 tool_servers: Vec::new(),
             };
@@ -2344,6 +2363,7 @@ impl<L: AgentLauncher> Core<L> {
             browser_key: None,
             suggest_skills: false,
             starts_threads: true,
+            uses_phone: false,
             unwatched: None,
             tool_servers: Vec::new(),
         };
@@ -2643,6 +2663,7 @@ impl<L: AgentLauncher> Core<L> {
             browser_key: None,
             suggest_skills: false,
             starts_threads: true,
+            uses_phone: false,
             unwatched: None,
             tool_servers: Vec::new(),
         };
@@ -2738,6 +2759,7 @@ impl<L: AgentLauncher> Core<L> {
             browser_key: None,
             suggest_skills: false,
             starts_threads: true,
+            uses_phone: false,
             unwatched: None,
             tool_servers: Vec::new(),
         };
@@ -3758,6 +3780,9 @@ impl Shared {
                 self.computers.refuse_step(session_id, input);
             }
         }
+        if tool == PHONE_TOOL && answer.allow {
+            self.phone_hands.leave_pass(session_id, input);
+        }
         if tool == BROWSER_TOOL && answer.allow {
             self.browsers.leave_pass(session_id, input);
         }
@@ -3784,6 +3809,8 @@ impl Shared {
             self.computers.shown_with(session_id, input)
         } else if tool == BROWSER_TOOL {
             self.browsers.shown_with(session_id, input)
+        } else if tool == PHONE_TOOL {
+            self.phone_hands.shown_with(session_id, input)
         } else {
             input.clone()
         };
@@ -3886,6 +3913,7 @@ impl Shared {
                         | DenyReason::OnlyShown
                         | DenyReason::PasswordField
                         | DenyReason::Browser
+                        | DenyReason::Phone
                         | DenyReason::SecretField),
                     ) => Some(reason),
                     _ => None,

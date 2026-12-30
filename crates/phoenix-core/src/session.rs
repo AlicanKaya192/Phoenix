@@ -26,7 +26,7 @@ use phoenix_protocol::{
     AgentKind, AgentPermissions, CodexAccess, ContextBreakdown, Delivery, DocumentTool, EndReason,
     EventKind, MemoryTool, NoteAnswer, PROPOSE_SETTINGS_TOOL, PlanTool, RoomTool, RoutingQuestion,
     RoutingStanding, SUGGEST_SKILL_TOOL, SpokenChat, ThreadTool, USE_BROWSER_TOOL,
-    USE_COMPUTER_TOOL, USE_SKILL_TOOL, WEATHER_TOOL, WaitReason,
+    USE_COMPUTER_TOOL, USE_PHONE_TOOL, USE_SKILL_TOOL, WEATHER_TOOL, WaitReason,
 };
 use std::borrow::Cow;
 use std::collections::{HashMap, VecDeque};
@@ -1048,6 +1048,7 @@ async fn restart<L: AgentLauncher>(
         }),
         suggest_skills: is_watched && context.shared.suggests_skills(context.agent),
         starts_threads: is_watched && context.agent.takes_tools() && !context.is_a_thread,
+        uses_phone: is_watched && !context.contained && context.shared.offers_phone(context.agent),
         unwatched: context.unwatched.clone().map(|run| Unwatched {
             spending_left_micro_usd: run
                 .spending_left_micro_usd
@@ -1530,6 +1531,10 @@ fn serve_in_background<L: AgentLauncher>(context: &SessionContext<L>, call: OwnT
             let answer = shared.use_browser(&session_id, &call.input).await;
             let picture = answer.picture.as_deref();
             return call.answer_with_picture(answer.done, &answer.text, picture);
+        }
+        if call.tool == USE_PHONE_TOOL {
+            let answer = shared.use_phone(&session_id, &call.input).await;
+            return call.answer(answer.done, &answer.text);
         }
         if let Some(tool) = room_tool {
             let answer = shared.use_room(&session_id, tool, &call.input).await;

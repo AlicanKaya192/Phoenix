@@ -48,6 +48,8 @@ import { KlasorDisiKarti } from "../projesiz/KlasorDisiKarti";
 import type { Decision } from "../protokol/uretilen/Decision";
 import { GidenResimler } from "../resim/ResimEkleri";
 import { TasinanSohbetKarti } from "../tasima/TasinanSohbetKarti";
+import { TELEFON_ARACI } from "../telefonIsi/adim";
+import { useTelefonIsiMetinleri } from "../telefonIsi/metinler";
 import { HatirlatDugmesi } from "../tetik/HatirlatDugmesi";
 import { PenceredeCevapla } from "../webSayfasi/PenceredeCevapla";
 import { YerelBildirim } from "../yerel/YerelBildirim";
@@ -418,6 +420,7 @@ function KuralRedSatiri({ red: { arac, girdi } }: { red: KuralRed }) {
   const adlar: Record<string, string> = {
     [TARAYICI_ARACI]: useTarayiciMetinleri().baslik,
     [BILGISAYAR_ARACI]: useBilgisayarMetinleri().baslik,
+    [TELEFON_ARACI]: useTelefonIsiMetinleri().baslik,
   };
   return (
     <div className="tline kural">

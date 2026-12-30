@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hands_label">Phoenix: ajanlar bu telefonda</string>
+    <string name="hands_about">Eşleştirdiğin bilgisayardaki ajanlar, sen isteyince bu ekranı okur, dokunur ve yazar. Şifreleri görmezler; bir şey göndermeden, satın almadan ya da silmeden önce Phoenix sana sorar.</string>
+</resources>

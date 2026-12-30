@@ -3,8 +3,9 @@ import type { Event } from "./Event";
 import type { PhoneAnswer } from "./PhoneAnswer";
 import type { PhoneDenial } from "./PhoneDenial";
 import type { PhoneRights } from "./PhoneRights";
+import type { PhoneStep } from "./PhoneStep";
 
 /**
  * What the computer says on the line.
  */
-export type PhoneMessage = { "kind": "answer", id: number, answer: PhoneAnswer, } | { "kind": "refused", id: number, why: PhoneDenial, } | { "kind": "happened", event: Event, } | { "kind": "changed", rights: PhoneRights, };
+export type PhoneMessage = { "kind": "answer", id: number, answer: PhoneAnswer, } | { "kind": "refused", id: number, why: PhoneDenial, } | { "kind": "happened", event: Event, } | { "kind": "changed", rights: PhoneRights, } | { "kind": "use", id: number, step: PhoneStep, };

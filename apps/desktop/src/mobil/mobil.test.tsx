@@ -35,13 +35,15 @@ import {
 import { MobilUygulama } from "./MobilUygulama";
 import { ceviriler } from "./metinler";
 import { useKopma } from "./useKopma";
+import { useBildirimSozleri } from "./uzakta";
 
 const m = ceviriler.tr;
 const { menu: MENU, sohbetMenusu: SECENEKLER } = uygulamaCevirileri.tr;
 const AN = new Date(2026, 11, 29, 10, 0).getTime();
 const EVET = /Evet, bir kez/;
 const HAYIR = /Hayır, /;
-const HEPSI: PhoneRights = { writes: true, answers: true };
+const HEPSI: PhoneRights = { writes: true, answers: true, used: true, reads_vault: true };
+const HICBIRI: PhoneRights = { writes: false, answers: false, used: false, reads_vault: false };
 
 function sohbet(session_id: string, ek: Partial<SessionSummary> = {}): SessionSummary {
   return {
@@ -75,7 +77,7 @@ const izin = (request_id: string, command = "pytest -q"): EventKind => ({
 /** The phone's shell with a computer behind it. */
 class SahteKabuk implements MobilKabuk {
   hat: Hat = "connected";
-  yetki: PhoneRights = { writes: false, answers: false };
+  yetki: PhoneRights = HICBIRI;
   sohbetler: SessionSummary[] = [];
   kayitlar: Record<string, Event[]> = {};
   cagrilar: PhoneCall[] = [];
@@ -90,6 +92,8 @@ class SahteKabuk implements MobilKabuk {
   /** What the CLIs said before, and what they say when they are asked. */
   kotalar: AgentQuota[] = [];
   yeniKotalar: AgentQuota[] = [];
+  /** The notes of the vault by their places. */
+  notlar: Record<string, string> = {};
   /** `null` while moving chats is not allowed at the computer. */
   onizleme: MovePreview | null = null;
   #haber: ((haber: Haber) => void) | null = null;
@@ -138,6 +142,17 @@ class SahteKabuk implements MobilKabuk {
       case "record": {
         const hepsi = this.kayitlar[cagri.session_id] ?? [];
         return { kind: "record", events: hepsi.filter(({ seq }) => seq > cagri.after_seq) };
+      }
+      case "vault_notes": {
+        const notes = Object.keys(this.notlar).map((path) => ({ path, modified_at_ms: AN }));
+        return { kind: "vault_notes", notes };
+      }
+      case "vault_note": {
+        const text = this.notlar[cagri.path];
+        if (text === undefined) {
+          throw { kind: "refused", why: "no_vault" } satisfies Sorun;
+        }
+        return { kind: "vault_note", text };
       }
       case "begin":
         this.sohbetler = [...this.sohbetler, sohbet("yeni", { title: cagri.text })];
@@ -510,7 +525,7 @@ describe("the computer", () => {
     await screen.findByText(m.sohbetYok);
     expect(kabuk.cagrilar).toContainEqual({
       do: "hello",
-      version: 2,
+      version: 3,
       name: "Galaxy S24 (SM-S921B)",
     });
   });
@@ -637,7 +652,7 @@ describe("an approval on the phone", () => {
   });
 
   it("cannot be given by a phone that may only read", async () => {
-    await onaylar({ writes: true, answers: false });
+    await onaylar({ ...HICBIRI, writes: true });
     expect(screen.getByText(m.onayVeremez)).toBeTruthy();
     expect(screen.getByRole<HTMLButtonElement>("button", { name: EVET }).disabled).toBe(true);
   });
@@ -1129,5 +1144,136 @@ describe("the statistics", () => {
 
     await kullanici.click(gun.getByRole("button", { name: /Sohbet a/ }));
     expect(await screen.findByRole("heading", { level: 1, name: "Sohbet a" })).toBeTruthy();
+  });
+});
+
+describe("what Phoenix does on the phone itself", () => {
+  const { buTelefon: b, vault: v } = m;
+  let durum = { notices: false, mayNotify: true, hands: false, handsRun: false };
+  const telefon = {
+    state: () => JSON.stringify(durum),
+    setNotices: vi.fn((notices: boolean) => {
+      durum = { ...durum, notices };
+    }),
+    setHands: vi.fn((hands: boolean) => {
+      durum = { ...durum, hands };
+    }),
+    openHandsSettings: vi.fn(),
+    takeChat: vi.fn(() => ""),
+    words: vi.fn(),
+  };
+
+  beforeEach(() => {
+    durum = { notices: false, mayNotify: true, hands: false, handsRun: false };
+    window.PhoenixAway = telefon;
+  });
+  afterEach(() => {
+    delete window.PhoenixAway;
+    delete window.PhoenixNotes;
+  });
+
+  async function ayarlar() {
+    const kullanici = ac();
+    await kullanici.click(await screen.findByRole("button", { name: m.ayarlar }));
+    await screen.findByRole("heading", { name: b.baslik });
+    return kullanici;
+  }
+  const anahtar = (ad: string) => screen.getByRole("switch", { name: ad });
+
+  it("is off until the user switches it on, each for itself", async () => {
+    kabuk.yetki = HEPSI;
+    const kullanici = await ayarlar();
+    expect(anahtar(b.bildirim).ariaChecked).toBe("false");
+    expect(anahtar(b.eller).ariaChecked).toBe("false");
+
+    await kullanici.click(anahtar(b.bildirim));
+
+    expect(anahtar(b.bildirim).ariaChecked).toBe("true");
+    expect(anahtar(b.eller).ariaChecked).toBe("false");
+    expect(telefon.setNotices).toHaveBeenLastCalledWith(true);
+  });
+
+  it("says what is still missing before agents can work on the phone", async () => {
+    const kullanici = await ayarlar();
+    await kullanici.click(anahtar(b.eller));
+
+    expect(screen.getByText(b.ellerYetki)).toBeTruthy();
+    await kullanici.click(screen.getByRole("button", { name: b.ayarAc }));
+    expect(telefon.openHandsSettings).toHaveBeenCalledOnce();
+
+    durum = { ...durum, handsRun: true };
+    act(() => void window.dispatchEvent(new Event("phoenix-network")));
+    expect(screen.queryByText(b.ellerAndroid)).toBeNull();
+  });
+
+  it("opens the chat whose notice the user came by", async () => {
+    kabuk.sohbetler = [sohbet("a")];
+    ac();
+    await screen.findByText("Sohbet a");
+    telefon.takeChat.mockReturnValueOnce("a");
+
+    act(() => void window.dispatchEvent(new Event("phoenix-network")));
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Sohbet a" })).toBeTruthy();
+  });
+
+  it("says so when Android shows no notices of the app", async () => {
+    durum = { ...durum, notices: true, mayNotify: false };
+    await ayarlar();
+    expect(screen.getByText(b.bildirimKapali)).toBeTruthy();
+  });
+
+  it("reads no note without the right, and says where that is given", async () => {
+    const kullanici = await ayarlar();
+    await kullanici.click(screen.getByRole("button", { name: v.baslik }));
+
+    expect(screen.getByText(v.yetkiYok)).toBeTruthy();
+    expect(kabuk.cagrilar.some((cagri) => cagri.do === "vault_notes")).toBe(false);
+  });
+
+  it("finds a note and shows it without its header", async () => {
+    kabuk.yetki = HEPSI;
+    kabuk.notlar = {
+      "Fikirler/ada.md": "---\ndate: 1\n---\nAda **küçük** dursun.",
+      "gunluk.md": "x",
+    };
+    const kullanici = await ayarlar();
+    await kullanici.click(screen.getByRole("button", { name: v.baslik }));
+    await kullanici.type(await screen.findByRole("searchbox", { name: v.ara }), "ADA");
+    expect(screen.queryByRole("button", { name: /gunluk/ })).toBeNull();
+
+    await kullanici.click(screen.getByRole("button", { name: /^ada/ }));
+
+    const not = await screen.findByRole("dialog", { name: "ada" });
+    await waitFor(() => expect(not.textContent).toContain("Ada küçük dursun."));
+    expect(not.textContent).not.toContain("date:");
+  });
+
+  it("copies every note into the folder the user picks and counts what was not written", async () => {
+    kabuk.yetki = HEPSI;
+    kabuk.notlar = { "a.md": "bir", "b/c.md": "iki" };
+    const yazilan: [string, string][] = [];
+    window.PhoenixNotes = {
+      pick: () =>
+        void window.dispatchEvent(new CustomEvent("phoenix-notes", { detail: { picked: true } })),
+      write: (yol, metin) => {
+        yazilan.push([yol, metin]);
+        return yol === "a.md";
+      },
+    };
+    const kullanici = await ayarlar();
+    await kullanici.click(screen.getByRole("button", { name: v.baslik }));
+    await kullanici.click(await screen.findByRole("button", { name: v.kopyala }));
+
+    expect(await screen.findByText(v.kopyalanamadi(1))).toBeTruthy();
+    expect(yazilan).toEqual([
+      ["a.md", "bir"],
+      ["b/c.md", "iki"],
+    ]);
+  });
+
+  it("gives the notices their words in the page's language", () => {
+    renderHook(() => useBildirimSozleri());
+    expect(JSON.parse(telefon.words.mock.lastCall?.[0] ?? "{}")).toEqual(m.bildirimSozleri);
   });
 });

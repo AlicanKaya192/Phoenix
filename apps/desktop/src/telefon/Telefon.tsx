@@ -222,12 +222,18 @@ function TelefonSatiri({ telefon, bekliyor, onYetkiler, onKaldir }: TelefonSatir
   const ad = telefon.name || m.telefon;
   const zaman = new Intl.DateTimeFormat(dil, { dateStyle: "medium", timeStyle: "short" });
   const nerede = connected ? m.bagli : m.sonGorulme(zaman.format(last_seen_at_ms));
-  const yetkisi = m.yetkiOzeti[`${rights.writes}-${rights.answers}`];
+  const yetkisi = [
+    m.yetkiOzeti[`${rights.writes}-${rights.answers}`],
+    rights.used && m.kullanilir,
+    rights.reads_vault && m.vaultOkur,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <Satir
       ad={ad}
       aciklama={`${nerede} · ${yetkisi}`}
-      isaret={(rights.writes || rights.answers) && <GevsetildiIsareti />}
+      isaret={Object.values(rights).some(Boolean) && <GevsetildiIsareti />}
     >
       <button
         type="button"

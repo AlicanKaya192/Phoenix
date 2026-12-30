@@ -32,6 +32,13 @@ export const fr: TelefonMetinleri = {
     "Écrit dans les discussions visibles, change leur agent et leur modèle et les supprime ; en ouvre de nouvelles.",
   onaylar: "Peut approuver",
   onaylarAciklama: "Répond oui ou non depuis le téléphone aux commandes que l’agent soumet.",
+  kullanilsin: "Laisser les agents utiliser le téléphone",
+  kullanilsinAciklama:
+    "À votre demande, un agent ouvre des applications, touche et écrit sur le téléphone. À activer aussi dans Phoenix sur le téléphone.",
+  kullanilir: "utilisé par les agents",
+  vaultOkusun: "Lire les notes du vault",
+  vaultOkusunAciklama: "Affiche les notes de votre vault sur le téléphone et les y copie.",
+  vaultOkur: "lit le vault",
   yetkiler: "Régler les droits",
   yetkiNe: "Ces droits ne valent que pour ce téléphone. La lecture est toujours permise.",
   bitti: "Terminé",

@@ -3,13 +3,14 @@
 //! list of their own, so that nothing new is open to a phone by accident.
 
 use crate::event::{AgentKind, Event};
+use crate::phone_use::{PhoneStep, PhoneStepOutcome};
 use crate::rpc::{AgentModel, AgentQuota, MovePreview, SessionSummary, TurnSpend, UserDecision};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use ts_rs::TS;
 
 /// Told by a phone first: the two are updated apart from each other.
-pub const PHONE_PROTOCOL_VERSION: u32 = 2;
+pub const PHONE_PROTOCOL_VERSION: u32 = 3;
 /// The oldest one the computer still speaks.
 pub const OLDEST_PHONE_PROTOCOL_VERSION: u32 = 1;
 pub const MOST_PHONES: usize = 10;
@@ -82,6 +83,13 @@ pub struct PhoneRights {
     pub writes: bool,
     /// Answer the cards of those chats.
     pub answers: bool,
+    /// The agents may work on the phone itself, once it is switched on there
+    /// too.
+    #[serde(default)]
+    pub used: bool,
+    /// Read the notes of the user's vault.
+    #[serde(default)]
+    pub reads_vault: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -239,6 +247,16 @@ pub enum PhoneCall {
     AskQuotas {
         utc_offset_mins: i32,
     },
+    /// Which notes the user's vault has.
+    VaultNotes,
+    VaultNote {
+        path: String,
+    },
+    /// What became of the step with that number.
+    Used {
+        step: u32,
+        outcome: PhoneStepOutcome,
+    },
 }
 
 /// One call on the line.
@@ -269,6 +287,12 @@ pub enum PhoneMessage {
     /// The user has changed what the phone may do, or which chats it sees.
     Changed {
         rights: PhoneRights,
+    },
+    /// A step an agent wants done on the phone. Only one that speaks a
+    /// protocol with it is told.
+    Use {
+        id: u32,
+        step: PhoneStep,
     },
 }
 
@@ -304,7 +328,22 @@ pub enum PhoneAnswer {
     Quotas {
         quotas: Vec<AgentQuota>,
     },
+    VaultNotes {
+        notes: Vec<PhoneNote>,
+    },
+    VaultNote {
+        /// What is shaped like a key is hidden in it.
+        text: String,
+    },
     Done,
+}
+
+/// A note of the vault, by its place below the vault.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PhoneNote {
+    pub path: String,
+    pub modified_at_ms: u64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -324,5 +363,7 @@ pub enum PhoneDenial {
     MovingIsOff,
     /// The chat went on after the user saw what would go.
     ChatChanged,
+    /// The user has no vault, or the note is not there any more.
+    NoVault,
     Failed,
 }

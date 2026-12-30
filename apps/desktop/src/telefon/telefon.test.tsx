@@ -93,7 +93,11 @@ describe("phones in the settings", () => {
     const pencere = within(screen.getByRole("dialog", { name: "Tablet" }));
     await kullanici.click(pencere.getByRole("switch", { name: m.yazar }));
     expect(cekirdek.istekler).toEqual([
-      { do: "set_rights", id: "b", rights: { writes: true, answers: false } },
+      {
+        do: "set_rights",
+        id: "b",
+        rights: { writes: true, answers: false, used: false, reads_vault: false },
+      },
     ]);
   });
 
@@ -101,7 +105,7 @@ describe("phones in the settings", () => {
     ac(ORNEK_TELEFON);
     const satir = (ad: string) => screen.getByText(ad).closest(".srow2")?.textContent;
     await screen.findByText("Tablet");
-    expect(satir("Galaxy S24")).toContain(m.yetkiOzeti["true-true"]);
+    expect(satir("Galaxy S24")).toContain(`${m.yetkiOzeti["true-true"]} · ${m.kullanilir}`);
     expect(satir("Tablet")).toContain(m.yetkiOzeti["false-false"]);
     // The rights are not on the page itself, where they could be taken for another phone's.
     expect(screen.queryByRole("switch", { name: m.yazar })).toBeNull();

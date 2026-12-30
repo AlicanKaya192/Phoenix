@@ -25,6 +25,7 @@ import { UstDugme } from "./UstDugme";
 import { useBilgisayar } from "./useBilgisayar";
 import { useKlavye } from "./useKlavye";
 import { useKopma } from "./useKopma";
+import { useBildirimdenGelis } from "./uzakta";
 import { YanMenu } from "./YanMenu";
 import { type YeniBaslangic, YeniSohbet } from "./YeniSohbet";
 import { YerelAgSayfasi } from "./YerelAgSayfasi";
@@ -100,6 +101,12 @@ export function MobilUygulama({ kabuk, surum }: { kabuk: MobilKabuk; surum?: str
       void kabuk.uyandir();
     }
   }, [agIzinli, kabuk]);
+
+  useBildirimdenGelis((kimlik) => {
+    setMenusu(null);
+    setYandaki(null);
+    setUstteki({ tur: "sohbet", kimlik });
+  });
 
   useGeri(aranan !== null, () => setAranan(null));
   useGeri(ustteki !== null, () => setUstteki(null));

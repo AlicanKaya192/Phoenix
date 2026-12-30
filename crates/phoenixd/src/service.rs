@@ -308,6 +308,13 @@ impl<L: AgentLauncher> Service for CoreService<L> {
                     text: answer.text,
                 })
             }
+            (Role::Broker, Request::UsePhone { key, input }) => {
+                let answer = self.core.use_phone(&key, &input).await;
+                Ok(ResponseBody::PhoneAnswer {
+                    done: answer.done,
+                    text: answer.text,
+                })
+            }
             (Role::Broker, Request::Weather { key, input }) => {
                 let answer = self.core.weather(&key, &input).await;
                 Ok(ResponseBody::WeatherAnswer {
@@ -1257,6 +1264,7 @@ impl<L: AgentLauncher> CoreService<L> {
             | Request::ProposeSettings { .. }
             | Request::UseSkill { .. }
             | Request::Weather { .. }
+            | Request::UsePhone { .. }
             | Request::UseThread { .. }
             | Request::UseDocument { .. }
             | Request::SuggestSkill { .. }

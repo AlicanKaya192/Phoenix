@@ -474,6 +474,14 @@ pub enum Request {
         /// The tool's input as the agent gave it.
         input: Value,
     },
+    /// Sent by the helper: a step on the user's phone. Never sent by the
+    /// window.
+    UsePhone {
+        /// The key the helper received at launch; it stands for one session.
+        key: String,
+        /// The tool's input as the agent gave it.
+        input: Value,
+    },
     /// The agent makes a skill of what it has done and shows it to the user.
     SuggestSkill {
         /// The key the helper received at launch; it stands for one session.
@@ -1064,6 +1072,11 @@ pub enum ResponseBody {
     },
     /// The weather for the agent, or why it is not known.
     WeatherAnswer {
+        done: bool,
+        text: String,
+    },
+    /// The phone's screen after the step, or why it was not done.
+    PhoneAnswer {
         done: bool,
         text: String,
     },

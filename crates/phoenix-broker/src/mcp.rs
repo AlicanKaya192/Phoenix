@@ -11,11 +11,11 @@
 use crate::Decision;
 use phoenix_protocol::{
     DocumentTool, MemoryTool, PROPOSE_SETTINGS_TOOL, PlanTool, Request, ResponseBody, RoomTool,
-    SUGGEST_SKILL_TOOL, ThreadTool, USE_BROWSER_TOOL, USE_COMPUTER_TOOL, USE_SKILL_TOOL, VaultTool,
-    WEATHER_TOOL, propose_settings_description, propose_settings_schema, suggest_skill_description,
-    suggest_skill_schema, use_browser_description, use_browser_schema, use_computer_description,
-    use_computer_schema, use_skill_description, use_skill_schema, weather_description,
-    weather_schema,
+    SUGGEST_SKILL_TOOL, ThreadTool, USE_BROWSER_TOOL, USE_COMPUTER_TOOL, USE_PHONE_TOOL,
+    USE_SKILL_TOOL, VaultTool, WEATHER_TOOL, propose_settings_description, propose_settings_schema,
+    suggest_skill_description, suggest_skill_schema, use_browser_description, use_browser_schema,
+    use_computer_description, use_computer_schema, use_phone_description, use_phone_schema,
+    use_skill_description, use_skill_schema, weather_description, weather_schema,
 };
 use serde_json::{Value, json};
 
@@ -49,6 +49,8 @@ pub struct Session {
     pub is_spoken: bool,
     /// The agent may give pieces of its work to threads.
     pub starts_threads: bool,
+    /// A phone of the user's is there for the agent to work on.
+    pub uses_phone: bool,
     /// The agent runs in a container, and a command with secrets would not.
     pub is_contained: bool,
 }
@@ -114,6 +116,13 @@ fn tools(session: &Session) -> Vec<Value> {
         }
         if session.is_spoken {
             tools.push(weather_tool());
+        }
+        if session.uses_phone {
+            tools.push(json!({
+                "name": USE_PHONE_TOOL,
+                "description": use_phone_description(),
+                "inputSchema": use_phone_schema(),
+            }));
         }
         if session.starts_threads {
             tools.extend(ThreadTool::ALL.map(thread_tool));
@@ -340,6 +349,9 @@ fn call_tool(
             if let (Some(tool), Some(key)) = (thread_tool, &session.plan_key) {
                 return use_thread(tool, key, &params["arguments"], call);
             }
+            if let (Some(USE_PHONE_TOOL), Some(key)) = (name, &session.plan_key) {
+                return use_phone(key, &params["arguments"], call);
+            }
             let document_tool = DocumentTool::ALL
                 .into_iter()
                 .find(|tool| Some(tool.name()) == name);
@@ -467,6 +479,22 @@ fn use_browser(
             text,
             picture,
         }) => with_picture(tool_result(!done, &text), picture),
+        Ok(_) => tool_result(true, "The core sent an unexpected reply."),
+        Err(error) => tool_result(true, &format!("Phoenix could not do that: {error}")),
+    }
+}
+
+fn use_phone(
+    key: &str,
+    arguments: &Value,
+    call: impl FnOnce(Request) -> Result<ResponseBody, String>,
+) -> Value {
+    let request = Request::UsePhone {
+        key: key.to_owned(),
+        input: arguments.clone(),
+    };
+    match call(request) {
+        Ok(ResponseBody::PhoneAnswer { done, text }) => tool_result(!done, &text),
         Ok(_) => tool_result(true, "The core sent an unexpected reply."),
         Err(error) => tool_result(true, &format!("Phoenix could not do that: {error}")),
     }

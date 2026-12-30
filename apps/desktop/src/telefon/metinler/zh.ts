@@ -30,6 +30,13 @@ export const zh: TelefonMetinleri = {
   yazarAciklama: "在可见的对话中留言，更换其智能体和模型，并删除对话；也可新建对话。",
   onaylar: "允许批准",
   onaylarAciklama: "在手机上对智能体询问的命令回答是或否。",
+  kullanilsin: "允许智能体使用手机",
+  kullanilsinAciklama:
+    "你要求时，智能体会在手机上打开应用、点按和输入。手机上的 Phoenix 里也要打开。",
+  kullanilir: "由智能体使用",
+  vaultOkusun: "允许读取 vault 笔记",
+  vaultOkusunAciklama: "在手机上显示你 vault 里的笔记，并可复制到手机。",
+  vaultOkur: "读取 vault",
   yetkiler: "设置权限",
   yetkiNe: "这些权限仅适用于这部手机。始终可以阅读对话。",
   bitti: "完成",

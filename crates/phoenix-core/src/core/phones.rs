@@ -15,8 +15,9 @@ use phoenix_permission::{AnswerError, Resolution};
 use phoenix_protocol::{
     AgentKind, AgentPermissions, Decision, DecisionSource, Delivery, Event, EventKind,
     OLDEST_PHONE_PROTOCOL_VERSION, PHONE_PROTOCOL_VERSION, PhoneAnswer, PhoneCall, PhoneDenial,
-    PhoneRights, SessionSummary,
+    PhoneNote, PhoneRights, SessionSummary, VaultNoteEntry,
 };
+use phoenix_vault::{Vault, VaultError};
 use std::path::PathBuf;
 
 /// What a phone is told of the computer it has called.
@@ -61,7 +62,33 @@ impl<L: AgentLauncher> Core<L> {
     ) -> Result<PhoneAnswer, PhoneDenial> {
         let rights = self.phones.rights_of(id).ok_or(PhoneDenial::NotAllowed)?;
         match call {
-            PhoneCall::Hello { version, .. } => welcome(version, computer, rights),
+            PhoneCall::Hello { version, .. } => {
+                let answer = welcome(version, computer, rights)?;
+                self.phone_hands().heard(id, version);
+                Ok(answer)
+            }
+            PhoneCall::Used { step, outcome } => {
+                allowed(rights.used)?;
+                self.phone_hands().settle(step, outcome);
+                Ok(PhoneAnswer::Done)
+            }
+            PhoneCall::VaultNotes => {
+                allowed(rights.reads_vault)?;
+                let listing = self.at_vault(|vault| vault.list()).await?;
+                let told = |note: VaultNoteEntry| PhoneNote {
+                    path: note.path,
+                    modified_at_ms: note.modified_at_ms,
+                };
+                Ok(PhoneAnswer::VaultNotes {
+                    notes: listing.notes.into_iter().map(told).collect(),
+                })
+            }
+            PhoneCall::VaultNote { path } => {
+                allowed(rights.reads_vault)?;
+                let note = self.at_vault(move |vault| vault.read(&path)).await?;
+                let note = note.ok_or(PhoneDenial::NoVault)?;
+                Ok(PhoneAnswer::VaultNote { text: note.text })
+            }
             PhoneCall::Chats => Ok(PhoneAnswer::Chats {
                 sessions: self.chats_for_phones()?,
             }),
@@ -207,6 +234,17 @@ impl<L: AgentLauncher> Core<L> {
                 Ok(PhoneAnswer::Done)
             }
         }
+    }
+
+    /// The notes are files, so work on them runs beside the line.
+    async fn at_vault<T: Send + 'static>(
+        &self,
+        work: impl FnOnce(&Vault) -> Result<T, VaultError> + Send + 'static,
+    ) -> Result<T, PhoneDenial> {
+        let vault = self.vault().open().map_err(|_| PhoneDenial::NoVault)?;
+        let done = tokio::task::spawn_blocking(move || work(&vault)).await;
+        done.map_err(|_| PhoneDenial::Failed)?
+            .map_err(|_| PhoneDenial::NoVault)
     }
 
     fn chats_for_phones(&self) -> Result<Vec<SessionSummary>, CoreError> {

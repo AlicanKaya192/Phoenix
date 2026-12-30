@@ -9,6 +9,7 @@ import { telefonGuncellemesi } from "./guncelleme";
 import { mobilKabuk } from "./kabuk";
 import { MobilUygulama } from "./MobilUygulama";
 import { useMobilMetinleri } from "./metinler";
+import { useBildirimSozleri } from "./uzakta";
 
 const kok = document.getElementById("kok");
 if (!kok) {
@@ -17,6 +18,7 @@ if (!kok) {
 /** The app, with its own updates where a phone can install them. */
 function Uygulama() {
   const { telefonSorar } = useMobilMetinleri();
+  useBildirimSozleri();
   const [guncelleme] = useState(telefonGuncellemesi);
   const uygulama = <MobilUygulama kabuk={mobilKabuk} surum={guncelleme?.surum} />;
   return guncelleme ? (

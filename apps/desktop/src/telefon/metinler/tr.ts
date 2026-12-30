@@ -30,6 +30,13 @@ export const tr = {
     "Gördüğü sohbetlere yazar, ajanını ve modelini değiştirir, onları siler; yeni sohbet açar.",
   onaylar: "Onay verebilsin",
   onaylarAciklama: "Ajanın izin istediği komutlara telefondan evet ya da hayır der.",
+  kullanilsin: "Ajanlar telefonu kullansın",
+  kullanilsinAciklama:
+    "Sen isteyince ajan telefonda uygulama açar, dokunur, yazar. Telefondaki Phoenix'te de açman gerekir.",
+  kullanilir: "ajanlar kullanır",
+  vaultOkusun: "Vault notlarını okusun",
+  vaultOkusunAciklama: "Vault'undaki notları telefonda gösterir ve telefona kopyalar.",
+  vaultOkur: "vault'u okur",
   yetkiler: "Yetkileri ayarla",
   yetkiNe: "Bu yetkiler yalnızca bu telefon için geçerlidir. Sohbetleri okumak hep açıktır.",
   bitti: "Bitti",

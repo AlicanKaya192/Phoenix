@@ -32,6 +32,13 @@ export const en: TelefonMetinleri = {
     "Writes in the chats it sees, changes their agent and model and deletes them; starts new ones.",
   onaylar: "May approve",
   onaylarAciklama: "Says yes or no from the phone to commands the agent asks about.",
+  kullanilsin: "Let agents use the phone",
+  kullanilsinAciklama:
+    "When you ask, an agent opens apps, taps and writes on the phone. You switch it on in Phoenix on the phone, too.",
+  kullanilir: "used by agents",
+  vaultOkusun: "Let it read vault notes",
+  vaultOkusunAciklama: "Shows the notes of your vault on the phone and copies them there.",
+  vaultOkur: "reads the vault",
   yetkiler: "Set permissions",
   yetkiNe: "These hold for this phone only. Reading the chats is always on.",
   bitti: "Done",

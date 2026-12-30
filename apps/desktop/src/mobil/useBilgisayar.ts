@@ -12,11 +12,16 @@ import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
 import { type Hat, type MobilKabuk, telefonunAdi } from "./kabuk";
 import { kayitlariBirlestir, sonSira } from "./kayitlar";
 
-const YETKISIZ: PhoneRights = { writes: false, answers: false };
+const YETKISIZ: PhoneRights = {
+  writes: false,
+  answers: false,
+  used: false,
+  reads_vault: false,
+};
 /** Several events in a row change the list once. */
 const LISTE_BEKLER_MS = 400;
 /** As `PHONE_PROTOCOL_VERSION` of the core. */
-const SURUM = 2;
+const SURUM = 3;
 
 export interface Bilgisayar {
   /** `null` until the shell has told. */

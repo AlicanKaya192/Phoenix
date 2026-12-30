@@ -17,14 +17,15 @@ use phoenix_permission::{ANSWER_TIMEOUT, UNWATCHED_ANSWER_TIMEOUT};
 use phoenix_protocol::{
     AgentKind, AgentModel, AgentReport, AgentState, BROWSER_KEY_VARIABLE, COMPUTER_KEY_VARIABLE,
     CONTAINED_VARIABLE, CodexAccess, CodexApproval, CodexWriteScope, DocumentTool, EventKind,
-    MEMORY_KEY_VARIABLE, MemoryTool, NoteAnswer, PLAN_KEY_VARIABLE, PROPOSE_SETTINGS_TOOL,
-    PlanTool, QuotaWindow, ROOM_KEY_VARIABLE, RoomTool, SESSION_VARIABLE, SPOKEN_VARIABLE,
-    SUGGEST_SKILL_TOOL, SUGGEST_SKILLS_VARIABLE, SpokenChat, THREADS_VARIABLE, ThreadTool,
-    UNWATCHED_VARIABLE, USE_BROWSER_TOOL, USE_COMPUTER_TOOL, USE_SKILL_TOOL, VAULT_KEY_VARIABLE,
-    VAULT_WRITE_VARIABLE, WEATHER_TOOL, propose_settings_description, propose_settings_schema,
-    suggest_skill_description, suggest_skill_schema, use_browser_description, use_browser_schema,
-    use_computer_description, use_computer_schema, use_skill_description, use_skill_schema,
-    weather_description, weather_schema,
+    MEMORY_KEY_VARIABLE, MemoryTool, NoteAnswer, PHONE_VARIABLE, PLAN_KEY_VARIABLE,
+    PROPOSE_SETTINGS_TOOL, PlanTool, QuotaWindow, ROOM_KEY_VARIABLE, RoomTool, SESSION_VARIABLE,
+    SPOKEN_VARIABLE, SUGGEST_SKILL_TOOL, SUGGEST_SKILLS_VARIABLE, SpokenChat, THREADS_VARIABLE,
+    ThreadTool, UNWATCHED_VARIABLE, USE_BROWSER_TOOL, USE_COMPUTER_TOOL, USE_PHONE_TOOL,
+    USE_SKILL_TOOL, VAULT_KEY_VARIABLE, VAULT_WRITE_VARIABLE, WEATHER_TOOL,
+    propose_settings_description, propose_settings_schema, suggest_skill_description,
+    suggest_skill_schema, use_browser_description, use_browser_schema, use_computer_description,
+    use_computer_schema, use_phone_description, use_phone_schema, use_skill_description,
+    use_skill_schema, weather_description, weather_schema,
 };
 use serde_json::Value;
 use std::fmt;
@@ -94,6 +95,8 @@ pub struct LaunchRequest {
     pub suggest_skills: bool,
     /// Whether the agent gets the tools for threads.
     pub starts_threads: bool,
+    /// Whether a phone of the user's is there for the agent to work on.
+    pub uses_phone: bool,
     /// Set for a run of a routine, which nobody watches. It gets none of the
     /// tools above.
     pub unwatched: Option<Unwatched>,
@@ -504,6 +507,9 @@ fn broker_for(broker: &BrokerLink, request: &LaunchRequest) -> BrokerLink {
     if request.starts_threads {
         tell(THREADS_VARIABLE, "1");
     }
+    if request.uses_phone {
+        tell(PHONE_VARIABLE, "1");
+    }
     if request.unwatched.is_some() {
         tell(UNWATCHED_VARIABLE, "1");
     }
@@ -773,6 +779,11 @@ fn client_tools(request: &LaunchRequest) -> Vec<ClientTool> {
         description: use_browser_description(),
         input_schema: use_browser_schema(),
     });
+    let phone = request.uses_phone.then(|| ClientTool {
+        name: USE_PHONE_TOOL,
+        description: use_phone_description(),
+        input_schema: use_phone_schema(),
+    });
     let memory = request.memory_key.is_some().then_some(MemoryTool::ALL);
     let room = request.room_key.is_some().then_some(RoomTool::ALL);
     let threads = request.starts_threads.then_some(ThreadTool::ALL);
@@ -784,6 +795,7 @@ fn client_tools(request: &LaunchRequest) -> Vec<ClientTool> {
         .chain(weather)
         .chain(computer)
         .chain(browser)
+        .chain(phone)
         .chain(memory.into_iter().flatten().map(memory_client_tool))
         .chain(room.into_iter().flatten().map(room_client_tool))
         .chain(threads.into_iter().flatten().map(thread_client_tool))
@@ -1460,6 +1472,7 @@ mod tests {
             browser_key: None,
             suggest_skills: false,
             starts_threads: false,
+            uses_phone: false,
             unwatched: None,
             tool_servers: Vec::new(),
         }

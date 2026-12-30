@@ -1,4 +1,5 @@
 import type { JsonValue } from "../protokol/uretilen/serde_json/JsonValue";
+import { TELEFON_ARACI } from "../telefonIsi/adim";
 
 /** Phoenix's own tool for the browser of the agents. */
 export const TARAYICI_ARACI = "mcp__phoenix__use_browser";
@@ -61,7 +62,9 @@ function girisDoldurma(deger: JsonValue | undefined): GirisDoldurma | null {
 
 /** The call without what was to be written: a refused field may be one for a password. */
 export function yazilaniCikar(arac: string, girdi: JsonValue): JsonValue {
-  return arac === TARAYICI_ARACI ? { ...nesne(girdi), text: null } : girdi;
+  return arac === TARAYICI_ARACI || arac === TELEFON_ARACI
+    ? { ...nesne(girdi), text: null }
+    : girdi;
 }
 
 /** `null` for every other tool, and for a call that names no known action. */

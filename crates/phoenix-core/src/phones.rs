@@ -349,6 +349,7 @@ mod tests {
         let all = PhoneRights {
             writes: true,
             answers: true,
+            ..PhoneRights::default()
         };
         done(phones.set_rights("a", all));
         drop(phones);
@@ -371,7 +372,7 @@ mod tests {
         done(phones.add("a", "Android"));
         let writes = PhoneRights {
             writes: true,
-            answers: false,
+            ..PhoneRights::default()
         };
         done(phones.set_rights("a", writes));
         for (told, kept) in [("Galaxy S24", "Galaxy S24"), ("", "Galaxy S24")] {

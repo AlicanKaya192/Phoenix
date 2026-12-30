@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hands_label">Phoenix: агенты на этом телефоне</string>
+    <string name="hands_about">Агенты на подключённом компьютере по вашей просьбе читают этот экран, нажимают и пишут на нём. Пароли они не видят, а перед отправкой, покупкой или удалением Phoenix спросит вас.</string>
+</resources>

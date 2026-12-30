@@ -3,6 +3,7 @@ import { TARAYICI_ARACI, tarayiciAdimi } from "../ajanTarayicisi/adim";
 import { BILGISAYAR_ARACI } from "../bilgisayar/adim";
 import type { SimgeAdi } from "../ortak/Simge";
 import type { JsonValue } from "../protokol/uretilen/serde_json/JsonValue";
+import { TELEFON_ARACI, telefonAdimi } from "../telefonIsi/adim";
 
 /** The shell tools of Claude and Gemini, and Codex's command item. */
 const KOMUT_ARACLARI = new Set(["Bash", "PowerShell", "commandExecution"]);
@@ -60,6 +61,7 @@ const SIMGE: Record<string, SimgeAdi> = {
   [ODADA_BEKLEME]: "ekip",
   [BILGISAYAR_ARACI]: "monitor",
   [TARAYICI_ARACI]: "globe",
+  [TELEFON_ARACI]: "phone",
   [KOL_BASLATMA]: "branch",
   [KOLLARA_BAKMA]: "branch",
   [BELGE_YAZMA]: "file",
@@ -114,6 +116,11 @@ export function aracHedefi(arac: string, girdi: JsonValue): string {
   if (gezinme !== null && gezinme.adres === null) {
     const { site, oge, metin } = gezinme;
     return [site, oge, metin].filter((parca) => parca !== null).join(" · ") || arac;
+  }
+  const telefonda = telefonAdimi(arac, girdi);
+  if (telefonda !== null) {
+    const { uygulama, oge, metin } = telefonda;
+    return [uygulama, oge, metin].filter((parca) => parca !== null).join(" · ") || arac;
   }
   for (const alan of HEDEF_ALANLARI) {
     const deger = girdi[alan];

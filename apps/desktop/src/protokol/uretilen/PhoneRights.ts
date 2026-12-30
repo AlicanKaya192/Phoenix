@@ -11,4 +11,13 @@ writes: boolean,
 /**
  * Answer the cards of those chats.
  */
-answers: boolean, };
+answers: boolean, 
+/**
+ * The agents may work on the phone itself, once it is switched on there
+ * too.
+ */
+used: boolean, 
+/**
+ * Read the notes of the user's vault.
+ */
+reads_vault: boolean, };

@@ -1,11 +1,13 @@
 //! The phone's app: it draws the page and passes its calls on to
 //! `phoenix-phone`, which holds the line to the computer.
 
-use phoenix_phone::{CallTrouble, LineState, PairingTrouble, Phone};
-use phoenix_protocol::{PhoneAnswer, PhoneCall, PhoneDenial};
+mod shell;
+
+use phoenix_phone::{CallTrouble, LineState, PairingTrouble, Phone, Told};
+use phoenix_protocol::{PhoneAnswer, PhoneCall, PhoneDenial, PhoneStep};
 use serde::Serialize;
 use std::sync::Arc;
-use tauri::{Emitter, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 /// What happens on the line, for the page.
 const TOLD: &str = "phone-told";
@@ -94,12 +96,24 @@ fn forget_computer(phone: Held<'_>) -> Result<(), Trouble> {
     phone.forget().map_err(|_| Trouble::NotKept)
 }
 
+/// Does a step of an agent and tells the computer what became of it.
+fn work(app: &AppHandle, id: u32, step: PhoneStep) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let outcome = shell::step(&app, step).await;
+        if let Some(phone) = app.try_state::<Arc<Phone>>() {
+            // Without a line the computer has given up already.
+            let _ = phone.call(PhoneCall::Used { step: id, outcome }).await;
+        }
+    });
+}
+
 /// # Panics
 ///
 /// If the app cannot be opened at all: there is no page to say so on.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let builder = tauri::Builder::default();
+    let builder = tauri::Builder::default().plugin(shell::init());
     // Asks who holds the phone before a command is let through.
     #[cfg(mobile)]
     let builder = builder.plugin(tauri_plugin_biometric::init());
@@ -107,9 +121,13 @@ pub fn run() {
         .setup(|app| {
             let folder = app.path().app_data_dir()?;
             let page = app.handle().clone();
-            let tell = move |told| {
-                // Before the page is there it asks for the state itself.
-                let _ = page.emit(TOLD, told);
+            let tell = move |told| match told {
+                Told::Use { id, step } => work(&page, id, step),
+                told => {
+                    shell::notice(&page, &told);
+                    // Before the page is there it asks for the state itself.
+                    let _ = page.emit(TOLD, told);
+                }
             };
             let phone = tauri::async_runtime::block_on(Phone::open(&folder, tell))?;
             app.manage(phone);

@@ -57,6 +57,7 @@ const KNOWN_TOOLS: &[&str] = &[
     "mcp__phoenix__search_memory",
     "mcp__phoenix__show_app",
     "mcp__phoenix__suggest_skill",
+    "mcp__phoenix__use_phone",
     "mcp__phoenix__use_skill",
     "mcp__phoenix__vault_read",
     "mcp__phoenix__vault_search",

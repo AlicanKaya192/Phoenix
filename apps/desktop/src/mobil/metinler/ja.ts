@@ -134,6 +134,43 @@ export const ja: MobilMetinleri = {
   dinlemeyiBitir: "聞き取りを終える",
   mikrofonKapali: "マイクが許可されていません。スマートフォンの設定で Phoenix に許可してください。",
   duyulmadi: "話した内容を文字にできませんでした。もう一度試してください。",
+  buTelefon: {
+    baslik: "このスマートフォン",
+    bildirim: "通知",
+    bildirimNe:
+      "アプリが裏にあるとき、エージェントの完了や回答待ちを知らせます。チャットの内容は表示しません。",
+    bildirimKapali: "スマートフォンの設定で Phoenix の通知がオフです。",
+    eller: "エージェントにこのスマートフォンを使わせる",
+    ellerNe:
+      "頼んだときに、エージェントがアプリを開き、タップし、入力します。パスワードは入力せず、送信・購入・削除の前に確認します。",
+    ellerYetki: "パソコンでもオンにしてください: 設定 › スマートフォンとペアリング › 権限を設定。",
+    ellerAndroid:
+      "あと 1 つ: Android のユーザー補助の設定で「Phoenix: このスマホで働くエージェント」をオンにしてください。",
+    ellerKisit: "Android に「制限付き設定」と出たら: アプリ情報 › ⋮ › 制限付き設定を許可。",
+    ayarAc: "設定を開く",
+  },
+  /** What `Away.kt` writes in the notices; the names are its own. */
+  bildirimSozleri: {
+    lineChannel: "接続",
+    newsChannel: "エージェント",
+    stays: "パソコンに接続中",
+    asks: "エージェントが回答を待っています",
+    done: "エージェントの作業が終わりました",
+  },
+  vault: {
+    baslik: "Vault",
+    yetkiYok:
+      "Vault の閲覧はオフです。パソコンでオンにしてください: 設定 › スマートフォンとペアリング › 権限を設定。",
+    yok: "Vault がオフか、ノートがありません。",
+    notYok: "ノートを読めませんでした。",
+    ara: "ノートを検索",
+    kopyala: "スマートフォンにコピー",
+    kopyalaNe: "選んだフォルダーに書き込みます。スマートフォンで変更したノートは上書きしません。",
+    kopyalaniyor: (biten: number, hepsi: number) => `${biten} / ${hepsi} 件`,
+    kopyalandi: (sayi: number) => `${sayi} 件のノートを書き込みました。`,
+    kopyalanamadi: (sayi: number) =>
+      `${sayi} 件のノートを書き込めませんでした。もう一度お試しください。`,
+  },
   surum: "バージョン",
   yardim: "ヘルプ",
   github: "GitHub の Phoenix",

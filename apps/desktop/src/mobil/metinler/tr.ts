@@ -130,6 +130,43 @@ export const tr = {
   dinlemeyiBitir: "Dinlemeyi bitir",
   mikrofonKapali: "Mikrofon izni kapalı. Telefonun ayarlarından Phoenix'e izin ver.",
   duyulmadi: "Söylediğin yazıya çevrilemedi. Yeniden dene.",
+  buTelefon: {
+    baslik: "Bu telefon",
+    bildirim: "Bildirimler",
+    bildirimNe:
+      "Uygulama arkadayken bir ajan bitince ya da cevabını bekleyince haber verir. Yazışma metni bildirimde görünmez.",
+    bildirimKapali: "Telefonun ayarlarında Phoenix'in bildirimleri kapalı.",
+    eller: "Ajanlar bu telefonu kullansın",
+    ellerNe:
+      "Sen isteyince ajan uygulama açar, dokunur, yazar. Şifre yazmaz; göndermeden, satın almadan, silmeden önce sorar.",
+    ellerYetki: "Bilgisayarda da aç: Ayarlar › Telefon ve eşleşme › Yetkileri ayarla.",
+    ellerAndroid:
+      "Bir adım kaldı: Android'in erişilebilirlik ayarlarında “Phoenix: ajanlar bu telefonda” seçeneğini aç.",
+    ellerKisit:
+      "Android “kısıtlanmış ayar” derse: Uygulama bilgisi › ⋮ › Kısıtlanmış ayarlara izin ver.",
+    ayarAc: "Ayarları aç",
+  },
+  /** What `Away.kt` writes in the notices; the names are its own. */
+  bildirimSozleri: {
+    lineChannel: "Bağlantı",
+    newsChannel: "Ajanlar",
+    stays: "Bilgisayarına bağlı",
+    asks: "Bir ajan cevabını bekliyor",
+    done: "Bir ajan işini bitirdi",
+  },
+  vault: {
+    baslik: "Vault",
+    yetkiYok:
+      "Vault okuma yetkisi kapalı. Bilgisayarda aç: Ayarlar › Telefon ve eşleşme › Yetkileri ayarla.",
+    yok: "Vault kapalı ya da içinde not yok.",
+    notYok: "Not okunamadı.",
+    ara: "Notlarda ara",
+    kopyala: "Telefona kopyala",
+    kopyalaNe: "Seçtiğin klasöre yazılır. Telefonda değiştirdiğin notun üstüne yazılmaz.",
+    kopyalaniyor: (biten: number, hepsi: number) => `${biten} / ${hepsi} not`,
+    kopyalandi: (sayi: number) => `${sayi} not telefona yazıldı.`,
+    kopyalanamadi: (sayi: number) => `${sayi} not yazılamadı. Yeniden dene.`,
+  },
   surum: "Sürüm",
   yardim: "Yardım",
   github: "Phoenix'in GitHub sayfası",

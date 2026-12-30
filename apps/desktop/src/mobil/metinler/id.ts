@@ -133,6 +133,43 @@ export const id: MobilMetinleri = {
   dinlemeyiBitir: "Berhenti mendengarkan",
   mikrofonKapali: "Mikrofon tidak diizinkan. Izinkan untuk Phoenix di pengaturan ponsel.",
   duyulmadi: "Ucapan Anda tidak bisa diubah menjadi teks. Coba lagi.",
+  buTelefon: {
+    baslik: "Ponsel ini",
+    bildirim: "Notifikasi",
+    bildirimNe:
+      "Memberi tahu saat agen selesai atau menunggu jawaban Anda ketika aplikasi di latar belakang. Isi obrolan tidak ditampilkan.",
+    bildirimKapali: "Notifikasi Phoenix dimatikan di pengaturan ponsel.",
+    eller: "Izinkan agen memakai ponsel ini",
+    ellerNe:
+      "Saat Anda minta, agen membuka aplikasi, mengetuk, dan menulis. Agen tidak menulis kata sandi dan bertanya sebelum mengirim, membeli, atau menghapus.",
+    ellerYetki: "Aktifkan juga di komputer: Pengaturan › Ponsel dan pemasangan › Atur izin.",
+    ellerAndroid:
+      "Tinggal satu langkah: aktifkan “Phoenix: agen di ponsel ini” di pengaturan aksesibilitas Android.",
+    ellerKisit:
+      "Jika Android menyebut “setelan terbatas”: Info aplikasi › ⋮ › Izinkan setelan terbatas.",
+    ayarAc: "Buka pengaturan",
+  },
+  /** What `Away.kt` writes in the notices; the names are its own. */
+  bildirimSozleri: {
+    lineChannel: "Koneksi",
+    newsChannel: "Agen",
+    stays: "Terhubung ke komputer Anda",
+    asks: "Seorang agen menunggu jawaban Anda",
+    done: "Seorang agen telah selesai",
+  },
+  vault: {
+    baslik: "Vault",
+    yetkiYok:
+      "Membaca vault dimatikan. Aktifkan di komputer: Pengaturan › Ponsel dan pemasangan › Atur izin.",
+    yok: "Vault mati atau tidak berisi catatan.",
+    notYok: "Catatan tidak dapat dibaca.",
+    ara: "Cari catatan",
+    kopyala: "Salin ke ponsel",
+    kopyalaNe: "Ditulis ke folder yang Anda pilih. Catatan yang Anda ubah di ponsel tidak ditimpa.",
+    kopyalaniyor: (biten: number, hepsi: number) => `${biten} / ${hepsi} catatan`,
+    kopyalandi: (sayi: number) => `${sayi} catatan ditulis ke ponsel.`,
+    kopyalanamadi: (sayi: number) => `${sayi} catatan gagal ditulis. Coba lagi.`,
+  },
   surum: "Versi",
   yardim: "Bantuan",
   github: "Phoenix di GitHub",

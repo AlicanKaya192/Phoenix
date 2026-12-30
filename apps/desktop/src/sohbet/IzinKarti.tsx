@@ -11,6 +11,9 @@ import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
 import { OnaysizRozeti } from "../plan/PlanSatirlari";
 import type { Decision } from "../protokol/uretilen/Decision";
+import { telefonAdimi } from "../telefonIsi/adim";
+import { useTelefonIsiMetinleri } from "../telefonIsi/metinler";
+import { TelefonIzni } from "../telefonIsi/TelefonIzni";
 import { useVaultMetinleri } from "../vault/metinler";
 import { aracHedefi, komutMu, odaMesaji, yazilacakNot } from "./arac";
 import { useSohbetMetinleri } from "./metinler";
@@ -41,6 +44,8 @@ export function IzinKarti({ izin, ajan, etkin, onYanit }: IzinKartiProps) {
   const adim = bilgisayarAdimi(izin.arac, izin.girdi);
   const { kart: tarayiciMetni } = useTarayiciMetinleri();
   const gezinme = tarayiciAdimi(izin.arac, izin.girdi);
+  const telefonMetni = useTelefonIsiMetinleri();
+  const telefonda = telefonAdimi(izin.arac, izin.girdi);
   const ekranIsi = adim !== null || gezinme !== null;
   const komut = komutMu(izin.arac);
   const yikici = izin.risk === "destructive";
@@ -91,15 +96,20 @@ export function IzinKarti({ izin, ajan, etkin, onYanit }: IzinKartiProps) {
   const baslik =
     adim !== null && adim.eylem in bilgisayarMetni
       ? bilgisayarMetni[adim.eylem as keyof typeof bilgisayarMetni](ajanAdi, adim.uygulama)
-      : gezinme !== null && gezinme.eylem in tarayiciMetni
-        ? tarayiciMetni[gezinme.eylem as keyof typeof tarayiciMetni](ajanAdi, gezinme.site ?? "?")
-        : oda !== null
-          ? odaMetni.baslik(ajanAdi, oda.kime)
-          : not !== null
-            ? vaultMetni.yazmak(ajanAdi)
-            : komut
-              ? m.komutIstiyor(ajanAdi)
-              : m.aracIstiyor(ajanAdi, izin.arac);
+      : telefonda !== null && telefonda.eylem in telefonMetni.kart
+        ? telefonMetni.kart[telefonda.eylem as keyof typeof telefonMetni.kart](
+            ajanAdi,
+            telefonda.uygulama ?? telefonMetni.bilinmeyenUygulama,
+          )
+        : gezinme !== null && gezinme.eylem in tarayiciMetni
+          ? tarayiciMetni[gezinme.eylem as keyof typeof tarayiciMetni](ajanAdi, gezinme.site ?? "?")
+          : oda !== null
+            ? odaMetni.baslik(ajanAdi, oda.kime)
+            : not !== null
+              ? vaultMetni.yazmak(ajanAdi)
+              : komut
+                ? m.komutIstiyor(ajanAdi)
+                : m.aracIstiyor(ajanAdi, izin.arac);
   const cevaplandi = izin.karar !== null;
   // Its own word: the usual one speaks of a command.
   const riskli = useBilgisayarMetinleri().riskli;
@@ -127,6 +137,8 @@ export function IzinKarti({ izin, ajan, etkin, onYanit }: IzinKartiProps) {
       </div>
       {adim !== null ? (
         <BilgisayarIzni adim={adim} />
+      ) : telefonda !== null ? (
+        <TelefonIzni adim={telefonda} />
       ) : gezinme !== null ? (
         <TarayiciIzni adim={gezinme} />
       ) : oda === null ? (

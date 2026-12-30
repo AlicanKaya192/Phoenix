@@ -1,4 +1,6 @@
 <resources>
     <string name="app_name">"Phoenix"</string>
     <string name="main_activity_title">"Phoenix"</string>
+    <string name="hands_label">Phoenix: agents on this phone</string>
+    <string name="hands_about">The agents on your paired computer can read this screen, tap and write here when you ask them to. They never see passwords, and Phoenix asks you before they send, buy or delete something.</string>
 </resources>

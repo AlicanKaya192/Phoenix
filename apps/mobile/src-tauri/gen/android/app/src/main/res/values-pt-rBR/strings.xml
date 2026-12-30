@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hands_label">Phoenix: agentes neste celular</string>
+    <string name="hands_about">Os agentes do computador pareado podem ler esta tela, tocar e escrever aqui quando você pedir. Eles nunca veem senhas, e o Phoenix pergunta antes de enviar, comprar ou excluir algo.</string>
+</resources>

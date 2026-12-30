@@ -24,3 +24,6 @@
 -keepclassmembers class app.phoenix.mobile.** {
     @android.webkit.JavascriptInterface <methods>;
 }
+
+# The app's Rust side makes it and calls its commands by their names.
+-keep class app.phoenix.mobile.ShellPlugin { *; }

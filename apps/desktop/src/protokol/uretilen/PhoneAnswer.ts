@@ -3,6 +3,7 @@ import type { AgentModel } from "./AgentModel";
 import type { AgentQuota } from "./AgentQuota";
 import type { Event } from "./Event";
 import type { MovePreview } from "./MovePreview";
+import type { PhoneNote } from "./PhoneNote";
 import type { PhoneRights } from "./PhoneRights";
 import type { SessionSummary } from "./SessionSummary";
 import type { TurnSpend } from "./TurnSpend";
@@ -12,4 +13,8 @@ export type PhoneAnswer = { "kind": "welcome", computer: string, rights: PhoneRi
 /**
  * Where the computer listens now, for the next call.
  */
-addresses: Array<string>, } | { "kind": "chats", sessions: Array<SessionSummary>, } | { "kind": "record", events: Array<Event>, } | { "kind": "begun", session_id: string, } | { "kind": "models", models: Array<AgentModel>, } | { "kind": "move_preview", preview: MovePreview, } | { "kind": "statistics", turns: Array<TurnSpend>, decisions: Array<UserDecision>, } | { "kind": "quotas", quotas: Array<AgentQuota>, } | { "kind": "done" };
+addresses: Array<string>, } | { "kind": "chats", sessions: Array<SessionSummary>, } | { "kind": "record", events: Array<Event>, } | { "kind": "begun", session_id: string, } | { "kind": "models", models: Array<AgentModel>, } | { "kind": "move_preview", preview: MovePreview, } | { "kind": "statistics", turns: Array<TurnSpend>, decisions: Array<UserDecision>, } | { "kind": "quotas", quotas: Array<AgentQuota>, } | { "kind": "vault_notes", notes: Array<PhoneNote>, } | { "kind": "vault_note", 
+/**
+ * What is shaped like a key is hidden in it.
+ */
+text: string, } | { "kind": "done" };

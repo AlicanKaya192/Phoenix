@@ -33,6 +33,13 @@ export const ja: TelefonMetinleri = {
   onaylar: "承認を許可",
   onaylarAciklama:
     "エージェントが確認を求めるコマンドに、スマートフォンから「はい」か「いいえ」で答えます。",
+  kullanilsin: "エージェントにスマートフォンを使わせる",
+  kullanilsinAciklama:
+    "頼んだときに、エージェントがスマートフォンでアプリを開き、タップし、入力します。スマートフォンの Phoenix でもオンにしてください。",
+  kullanilir: "エージェントが使用",
+  vaultOkusun: "Vault のノートを読む",
+  vaultOkusunAciklama: "Vault のノートをスマートフォンに表示し、コピーします。",
+  vaultOkur: "Vault を閲覧",
   yetkiler: "権限を設定",
   yetkiNe: "この権限はこのスマートフォンだけに適用されます。チャットの閲覧は常に可能です。",
   bitti: "完了",

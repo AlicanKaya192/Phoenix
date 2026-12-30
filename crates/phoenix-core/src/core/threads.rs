@@ -174,6 +174,7 @@ impl<L: AgentLauncher> Core<L> {
             browser_key: None,
             suggest_skills: false,
             starts_threads: false,
+            uses_phone: false,
             unwatched: None,
             tool_servers: Vec::new(),
         };

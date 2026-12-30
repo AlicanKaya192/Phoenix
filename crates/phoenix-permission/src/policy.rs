@@ -133,6 +133,8 @@ const FORMS_TO_FILL_IN: &[&str] = &[".example", ".sample", ".template", ".dist"]
 const ENVIRONMENT_IN_CODE: &[&str] = &["process.env", "meta.env"];
 /// Phoenix's tool for a browser of the agent's own.
 pub const BROWSER_TOOL: &str = "mcp__phoenix__use_browser";
+/// Phoenix's tool for the user's phone.
+pub const PHONE_TOOL: &str = "mcp__phoenix__use_phone";
 /// Input fields that name a file or folder.
 const PATH_FIELDS: &[&str] = &["file_path", "notebook_path", "path"];
 
@@ -165,6 +167,8 @@ pub enum DenyReason {
     Browser,
     /// Only the user writes in a field for a password, a code or a payment.
     SecretField,
+    /// No phone of the user's is there that agents may work on.
+    Phone,
     /// The call leads out of the one folder the session may use.
     Outside,
     /// The user wants a plan first, and none is approved.
@@ -236,6 +240,18 @@ pub enum BrowserGate {
     Asks(Risk),
 }
 
+/// What a step on the user's phone needs now.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum PhoneGate {
+    /// None is there, or the user has not opened it to the agents.
+    #[default]
+    Closed,
+    /// What is written there is a password.
+    SecretField,
+    Free,
+    Asks(Risk),
+}
+
 /// How far the user has opened the vault to one agent.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct VaultAccess {
@@ -278,6 +294,7 @@ pub struct Policy {
     pub room: RoomGate,
     pub computer: ComputerGate,
     pub browser: BrowserGate,
+    pub phone: PhoneGate,
     /// Another agent asked for the turn: what the user has allowed for
     /// longer than one call was for their own work.
     pub for_an_agent: bool,
@@ -318,6 +335,7 @@ impl Policy {
             room: RoomGate::Closed,
             computer: ComputerGate::Closed,
             browser: BrowserGate::Closed,
+            phone: PhoneGate::Closed,
             for_an_agent: false,
             grants: Vec::new(),
             saved: Vec::new(),
@@ -359,6 +377,7 @@ impl Policy {
             room: RoomGate::Closed,
             computer: ComputerGate::Closed,
             browser: BrowserGate::Closed,
+            phone: PhoneGate::Closed,
             grants: Vec::new(),
             saved: if beyond { self.saved } else { Vec::new() },
             unwatched: Some(rules),
@@ -465,6 +484,7 @@ impl Policy {
             || room_tool(call.tool).is_some()
             || call.tool == COMPUTER_TOOL
             || call.tool == BROWSER_TOOL
+            || call.tool == PHONE_TOOL
             || self.touches_what_was_opened(call)
         {
             return None;
@@ -615,6 +635,14 @@ impl Policy {
                 BrowserGate::SecretField => Verdict::Deny(DenyReason::SecretField),
                 BrowserGate::Free => Verdict::Allow,
                 BrowserGate::Asks(risk) => Verdict::Ask(risk),
+            };
+        }
+        if call.tool == PHONE_TOOL {
+            return match self.phone {
+                PhoneGate::Closed => Verdict::Deny(DenyReason::Phone),
+                PhoneGate::SecretField => Verdict::Deny(DenyReason::SecretField),
+                PhoneGate::Free => Verdict::Allow,
+                PhoneGate::Asks(risk) => Verdict::Ask(risk),
             };
         }
         let verdict = match &self.unwatched {
@@ -1275,7 +1303,7 @@ fn need_of(call: ToolCall<'_>) -> Need {
             MemoryTool::Propose => Need::Nothing,
             MemoryTool::Search | MemoryTool::AskPast => Need::ReadFiles,
         }
-    } else if tool == COMPUTER_TOOL {
+    } else if tool == COMPUTER_TOOL || tool == PHONE_TOOL {
         // Another program can do whatever a command can.
         Need::RunCommands
     } else if writes_files(tool) {

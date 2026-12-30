@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hands_label">Phoenix : agents sur ce téléphone</string>
+    <string name="hands_about">Les agents de votre ordinateur associé peuvent lire cet écran, toucher et écrire ici quand vous le leur demandez. Ils ne voient jamais les mots de passe, et Phoenix vous demande avant tout envoi, achat ou suppression.</string>
+</resources>

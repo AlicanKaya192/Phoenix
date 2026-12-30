@@ -584,6 +584,7 @@ fn takes_long(call: &PhoneCall) -> bool {
             | PhoneCall::AskQuotas { .. }
             | PhoneCall::Begin { .. }
             | PhoneCall::Move { .. }
+            | PhoneCall::VaultNotes
     )
 }
 
@@ -651,6 +652,8 @@ async fn tell<L: AgentLauncher>(
     let mut events = room.core.subscribe();
     let mut changes = room.phones().changes();
     changes.mark_unchanged();
+    let is_open = |room: &Room<L>| room.phones().rights_of(id).is_some_and(|it| it.used);
+    let mut steps = room.core.phone_hands().attach(id, is_open(room));
     loop {
         let message = tokio::select! {
             answer = answers.recv() => match answer {
@@ -665,9 +668,14 @@ async fn tell<L: AgentLauncher>(
                 Err(_) => return,
             },
             changed = changes.changed() => match (changed, room.phones().rights_of(id)) {
-                (Ok(()), Some(rights)) => PhoneMessage::Changed { rights },
+                (Ok(()), Some(rights)) => {
+                    room.core.phone_hands().set_open(id, rights.used);
+                    PhoneMessage::Changed { rights }
+                }
                 _ => return,
             },
+            // The other end is kept for as long as nobody else attaches.
+            Some((id, step)) = steps.recv() => PhoneMessage::Use { id, step },
         };
         if write_frame(&mut send, &message).await.is_err() {
             return;
