@@ -34,7 +34,8 @@ const BASILAN = [
 ].join(",");
 
 function erisilebilirAd(oge: Element): string {
-  return (oge.getAttribute("aria-label") ?? oge.textContent ?? "").trim();
+  const etiket = oge instanceof HTMLInputElement ? oge.labels?.[0]?.textContent : oge.textContent;
+  return (oge.getAttribute("aria-label") ?? etiket ?? "").trim();
 }
 
 function radyoGrubu(oge: Element): string | null {

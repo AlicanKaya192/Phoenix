@@ -717,7 +717,7 @@ describe("TasarimKipi", () => {
     expect(screen.queryByRole("img", { name: "Gevşetildi" })).toBeNull();
   });
 
-  it("draws the command rules", () => {
+  it("draws the command rules", async () => {
     render(<TasarimKipi ekran="ayarlar-komut-kurallari" />);
 
     ayarKabugu("Güvenlik ve izinler");
@@ -738,10 +738,10 @@ describe("TasarimKipi", () => {
       "npm run *",
       "Kuralı dene",
       "Komut",
-      "git push origin main",
-      "Eşleşen kural:",
       'Yasak kuralları her moddan önce uygulanır; "Sorma" bile aşamaz. Her şeye izin veren bir kural kaydedilmez.',
     );
+    expect(screen.getByLabelText<HTMLInputElement>("Komut").value).toBe("git push origin main");
+    expect(await screen.findByText("Eşleşen kural:")).toBeTruthy();
     expect(screen.getAllByRole("row")).toHaveLength(6);
   });
 
