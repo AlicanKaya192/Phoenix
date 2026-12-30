@@ -18,6 +18,7 @@ import { HataSiniri } from "./hata/HataSiniri";
 import { IsaretUygulama } from "./isaret/IsaretUygulama";
 import { KayitSaglayici } from "./kayit/KayitSaglayici";
 import { kayitliTercih, tercihiKaydet } from "./kayit/kayitTercihi";
+import { KlasorGuveni } from "./klasorGuveni/KlasorGuveni";
 import { tarayiciMenusunuKapat } from "./ortak/sagTik";
 import { Istemci } from "./protokol/istemci";
 import { rehberGoruldu } from "./rehber/goruldu";
@@ -137,6 +138,7 @@ async function sekmeyiAc(): Promise<void> {
             <KayitSaglayici ilkTercih={kayitliTercih()} kaydet={tercihiKaydet}>
               <SekmeUygulama kok={sekme}>
                 <CanliUygulama cekirdek={sekme.cekirdek} kabuk={sekme.kabuk} />
+                <KlasorGuveni cekirdek={sekme.cekirdek} />
               </SekmeUygulama>
             </KayitSaglayici>
           </GorunumSaglayici>
@@ -186,6 +188,7 @@ async function canliUygulamayiAc(): Promise<void> {
                           kabuk={kabuk}
                           rehberleAcilir={!rehberGoruldu()}
                         />
+                        <KlasorGuveni cekirdek={cekirdek} />
                       </GuncellemeSaglayici>
                     </KayitSaglayici>
                   </SesSaglayici>

@@ -18,6 +18,7 @@ mod context;
 mod document;
 mod effort;
 mod event;
+mod folder_trust;
 mod later;
 mod library;
 mod local;
@@ -92,6 +93,7 @@ pub use event::{
     EndReason, Event, EventKind, ModelSpend, MovedMessage, QuestionOption, QuotaWindow, Risk,
     Speaker, TurnTiming, WaitReason, read_event_line,
 };
+pub use folder_trust::UntrustedFolder;
 pub use later::{
     LATEST_MESSAGE_MS, LONGEST_LATER_MESSAGE, LaterHeld, LaterMessage, LaterRefusal, LaterReply,
     LaterRequest, MOST_LATER_MESSAGES, QuotaWait,

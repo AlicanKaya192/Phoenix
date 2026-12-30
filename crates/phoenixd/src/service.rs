@@ -422,6 +422,24 @@ impl<L: AgentLauncher> CoreService<L> {
                 };
                 self.start_session(new, effort, choices, routing).await
             }
+            Request::TrustFolder {
+                folder,
+                fingerprint,
+            } => self
+                .core
+                .folder_trust()
+                .trust(Path::new(&folder), &fingerprint)
+                .map(|()| ResponseBody::Accepted)
+                .map_err(|fault| core_error(fault.into())),
+            Request::DistrustFolder { folder } => self
+                .core
+                .folder_trust()
+                .distrust(&folder)
+                .map(|()| ResponseBody::Accepted)
+                .map_err(|failure| core_error(failure.into())),
+            Request::ListTrustedFolders => Ok(ResponseBody::TrustedFolders {
+                folders: self.core.folder_trust().folders(),
+            }),
             Request::ListModels { agent } => {
                 let models = self.core.models(agent).await.map_err(core_error)?;
                 Ok(ResponseBody::Models { models })
@@ -1630,6 +1648,7 @@ pub(crate) fn error(code: ErrorCode, message: &str) -> RpcError {
         code,
         message: message.to_owned(),
         agent_state: None,
+        untrusted_folder: None,
     }
 }
 
@@ -1663,6 +1682,14 @@ pub(crate) fn core_error(failure: CoreError) -> RpcError {
             code: ErrorCode::AgentNotReady,
             message: "the agent cannot be started".to_owned(),
             agent_state: Some(state),
+            untrusted_folder: None,
+        },
+        CoreError::FolderNotTrusted(folder) => RpcError {
+            untrusted_folder: Some(folder),
+            ..error(
+                ErrorCode::FolderNotTrusted,
+                "the user does not trust the folder yet",
+            )
         },
         CoreError::InvalidRule(reason) => error(ErrorCode::InvalidRequest, &reason.to_string()),
         CoreError::InvalidAgentSessionId => error(ErrorCode::InvalidRequest, "not a session id"),
@@ -1693,6 +1720,7 @@ pub(crate) fn core_error(failure: CoreError) -> RpcError {
         | CoreError::NothingInterrupted
         | CoreError::NotCompactable
         | CoreError::UnknownPicture
+        | CoreError::NothingToTrust
         | CoreError::MissingFolder => error(ErrorCode::InvalidRequest, &failure.to_string()),
         CoreError::NoSummary | CoreError::NoScratchFolder(_) => {
             error(ErrorCode::Internal, &failure.to_string())

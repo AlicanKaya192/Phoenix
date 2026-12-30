@@ -563,6 +563,8 @@ mod tests {
         ("web_page", Held::WhereUsed),
         // By `Phones::rights_of`, for every call and event.
         ("phones", Held::WhereUsed),
+        // An agent may start there; what it does is held like anywhere else.
+        ("trusted_folders", Held::OpensNothing),
         // By `Bridge::is_on`, before anybody is heard or answered.
         ("bridge", Held::WhereUsed),
         // By `FinishNotices::is_on`, before each one.

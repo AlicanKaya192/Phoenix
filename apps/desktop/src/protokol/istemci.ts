@@ -6,6 +6,7 @@ import type { Request } from "./uretilen/Request";
 import type { ResponseBody } from "./uretilen/ResponseBody";
 import type { RpcError } from "./uretilen/RpcError";
 import type { ServerMessage } from "./uretilen/ServerMessage";
+import type { UntrustedFolder } from "./uretilen/UntrustedFolder";
 
 /** The core accepts only this sub-protocol, followed by the window's token. */
 const ALT_PROTOKOL = "phoenix.v1";
@@ -46,14 +47,20 @@ export class IstekHatasi extends Error {
   readonly kod: ErrorCode;
   /** Why the agent cannot start, with `agent_not_ready`. */
   readonly ajanDurumu: AgentState | null;
+  /** What the user has to trust first, with `folder_not_trusted`. */
+  readonly guvenilmeyen: UntrustedFolder | null;
 
   constructor(hata: RpcError) {
     super(hata.message);
     this.name = "IstekHatasi";
     this.kod = hata.code;
     this.ajanDurumu = hata.agent_state;
+    this.guvenilmeyen = hata.untrusted_folder ?? null;
   }
 }
+
+/** Asks the user about a folder; whether they trust it now. */
+export type GuvenSoran = (klasor: UntrustedFolder) => Promise<boolean>;
 
 /** The connection dropped before the answer came. */
 export class BaglantiKoptu extends Error {
@@ -127,6 +134,7 @@ export class Istemci {
   readonly #bekleyenler = new Map<number, Bekleyen>();
   readonly #sonSeq = new Map<string, number>();
   readonly #tamamlanan = new Set<string>();
+  #guvenSoran: GuvenSoran | null = null;
   #soket: SoketBaglantisi | null = null;
   #hazirlik = yeniHazirlik();
   #sonrakiKimlik = 1;
@@ -150,10 +158,30 @@ export class Istemci {
     return this.#hazirlik.promise;
   }
 
-  /** Sends a request once connected; rejects with the core's error. */
+  /**
+   * Sends a request once connected; rejects with the core's error. One that waits for the user's
+   * trust in a folder is sent again when they give it.
+   */
   async istek(istek: Request): Promise<ResponseBody> {
     await this.#hazirlik.promise;
-    return this.#gonder(istek);
+    try {
+      return await this.#gonder(istek);
+    } catch (hata) {
+      const klasor = hata instanceof IstekHatasi ? hata.guvenilmeyen : null;
+      // Whoever asks the user hears themselves why their yes was not taken.
+      if (klasor && istek.method !== "trust_folder" && (await this.#guvenSoran?.(klasor))) {
+        return this.istek(istek);
+      }
+      throw hata;
+    }
+  }
+
+  /** Has `soran` ask the user about folders they do not trust yet; returns the way to end that. */
+  guveniSor(soran: GuvenSoran): () => void {
+    this.#guvenSoran = soran;
+    return () => {
+      this.#guvenSoran = null;
+    };
   }
 
   /** Calls `dinleyici` for every event, in order; returns the unsubscribe. */

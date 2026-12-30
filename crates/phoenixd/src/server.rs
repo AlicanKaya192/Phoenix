@@ -166,7 +166,8 @@ const LANES: usize = Slow::Backups as usize + 1;
 /// `None` for what the core answers at once, and in its turn.
 fn slow(request: &Request) -> Option<Slow> {
     match request {
-        Request::ProjectChanges { .. }
+        Request::TrustFolder { .. }
+        | Request::ProjectChanges { .. }
         | Request::FileDifference { .. }
         | Request::ListWorktrees { .. }
         | Request::ListCheckpoints { .. }
@@ -290,6 +291,7 @@ fn invalid(message: String) -> RpcError {
         code: ErrorCode::InvalidRequest,
         message,
         agent_state: None,
+        untrusted_folder: None,
     }
 }
 

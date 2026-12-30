@@ -286,4 +286,4 @@ fingerprint: string, hide_secrets: boolean, } } | { "method": "export_backup_key
 /**
  * `folder` in it is the name of the new one.
  */
-style: NoteStyle, } };
+style: NoteStyle, } } | { "method": "trust_folder", "params": { folder: string, fingerprint: string, } } | { "method": "distrust_folder", "params": { folder: string, } } | { "method": "list_trusted_folders" };

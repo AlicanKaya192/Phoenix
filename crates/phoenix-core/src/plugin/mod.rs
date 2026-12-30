@@ -15,6 +15,7 @@ use crate::mcp::{NoVault, plugin_server, value_name};
 use crate::recorder::{Recorder, each_readable};
 use crate::session::{lock, new_id};
 use files::Listing;
+pub(crate) use files::digest;
 pub(crate) use listener::{Said, listen};
 use manifest::{Manifest, ready};
 use phoenix_adapter_acp::AcpProgram;

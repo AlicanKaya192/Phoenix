@@ -104,7 +104,7 @@ impl Listing {
     }
 }
 
-fn digest(path: &Path) -> io::Result<String> {
+pub(crate) fn digest(path: &Path) -> io::Result<String> {
     let mut file = File::open(path)?;
     let mut whole = Sha256::new();
     let mut piece = vec![0; PIECE];

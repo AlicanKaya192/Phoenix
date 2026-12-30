@@ -1,4 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { GuvenilenKlasorler } from "../../klasorGuveni/GuvenilenKlasorler";
 import { useSimdi } from "../../kullanim/Kullanim";
 import type { SavedRule } from "../../protokol/uretilen/SavedRule";
 import type { SecurityAudit } from "../../protokol/uretilen/SecurityAudit";
@@ -110,6 +111,7 @@ export function GuvenlikEkleri({
         bekliyor={bekliyor || suren === "izinler"}
         hata={hatasi("izinler")}
       />
+      <GuvenilenKlasorler cekirdek={cekirdek} />
       <GuvenlikDenetimi
         denetim={denetim}
         simdi={an}

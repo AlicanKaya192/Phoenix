@@ -92,6 +92,7 @@ export const ISTEK_SINIFI = {
   list_backups: "okur",
   preview_backup: "okur",
   get_policy: "okur",
+  list_trusted_folders: "okur",
   get_routing: "okur",
   try_routing: "okur",
   try_command: "okur",
@@ -172,6 +173,8 @@ export const ISTEK_SINIFI = {
   local_api: "onay",
   // It says where agents run and where they may go from there, and takes keys.
   container: "onay",
+  // What it opens runs before any card is shown.
+  trust_folder: "onay",
   // Lets a tab of the browser in.
   web_page: "onay",
   // Lets a phone in, and says what it may do.
@@ -217,6 +220,7 @@ export const ISTEK_SINIFI = {
   remove_worktree: "yerinde",
   restore_checkpoint: "yerinde",
   remove_saved_rule: "yerinde",
+  distrust_folder: "yerinde",
   save_library_file: "yerinde",
   change_skills: "yerinde",
   write_vault_note: "yerinde",

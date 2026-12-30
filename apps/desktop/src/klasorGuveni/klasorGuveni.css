@@ -1,0 +1,15 @@
+.kgv-dosyalar {
+  display: grid;
+  gap: 4px;
+  max-height: 200px;
+  margin: 0;
+  padding: 10px 12px;
+  overflow: hidden auto;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--fg);
+  list-style: none;
+}

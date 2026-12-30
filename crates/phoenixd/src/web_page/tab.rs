@@ -71,6 +71,10 @@ pub(crate) fn is_the_windows_alone(request: &Request) -> bool {
         Request::WebPage { .. }
             | Request::Phones { .. }
             | Request::Bridge { .. }
+            // What it opens runs before any card is shown.
+            | Request::TrustFolder { .. }
+            | Request::DistrustFolder { .. }
+            | Request::ListTrustedFolders
             | Request::LocalApi { .. }
             // It takes keys, and opens a terminal of this computer.
             | Request::Container { .. }

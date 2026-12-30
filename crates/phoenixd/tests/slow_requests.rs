@@ -49,6 +49,7 @@ impl Service for SlowGit {
                 code: ErrorCode::InvalidRequest,
                 message: name.clone(),
                 agent_state: None,
+                untrusted_folder: None,
             });
         }
         Ok(ResponseBody::Accepted)

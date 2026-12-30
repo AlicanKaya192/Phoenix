@@ -17,6 +17,7 @@ use crate::core::{
     LISTED_AGENT_SESSIONS, PERMISSION_SETTINGS, REMOVED_SESSIONS, USAGE_WARNING_SHOWN,
     WORKSPACE_SETTINGS,
 };
+use crate::folder_trust::TRUSTED_FOLDERS;
 use crate::later::LATER_MESSAGES;
 use crate::local::LOCAL_MODELS;
 use crate::local_api::LOCAL_API;
@@ -286,6 +287,13 @@ const SETTINGS: &[Setting] = &[
     // Another computer is another one to a phone.
     Setting {
         name: PHONES,
+        part: None,
+        comes: Comes::StaysHere,
+        unsaved: || Value::Null,
+    },
+    // The folders are here, and so is whoever looked at their files.
+    Setting {
+        name: TRUSTED_FOLDERS,
         part: None,
         comes: Comes::StaysHere,
         unsaved: || Value::Null,

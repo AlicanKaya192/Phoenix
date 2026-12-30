@@ -293,6 +293,9 @@ struct Turn {
     cut_off: Vec<CutOffCall>,
     /// Since when "pause all" keeps the agent suspended.
     suspended_since: Option<Instant>,
+    /// Whoever sent the message the session ended over instead of taking it.
+    /// Dropped only with the session: they start it anew then.
+    given_back: Option<Taken>,
 }
 
 impl Turn {
@@ -325,6 +328,7 @@ impl Turn {
             suspended_since: None,
             was_lost: false,
             cut_off: Vec::new(),
+            given_back: None,
         }
     }
 
@@ -389,6 +393,7 @@ pub(crate) async fn run_session<L: AgentLauncher>(
         Ok(()) => drive(&context, &mut agent, &mut turn, &mut commands).await,
         Err(reason) => reason,
     };
+    let _given_back = turn.given_back.take();
     // Before the process ends: its id may then pass to another one.
     note_process(&context, None);
     // Like the last event below: a store that cannot take it has already
@@ -548,6 +553,14 @@ async fn drive<L: AgentLauncher>(
         }
         let step = match input {
             Input::Command(None | Some(Command::Stop)) => Err(EndReason::Stopped),
+            Input::Command(Some(Command::Send {
+                message,
+                delivery,
+                taken,
+            })) if keeps_from_starting(context, turn, &message, delivery) => {
+                turn.given_back = Some(taken);
+                Err(EndReason::Stopped)
+            }
             Input::Command(Some(Command::Send {
                 mut message,
                 delivery,
@@ -853,6 +866,21 @@ fn question_first<L: AgentLauncher>(
     route.question(&context.shared.routing, place, &message.text, &runs)
 }
 
+/// What a rule makes of `message`, if one has a say in it.
+fn settled_route<L: AgentLauncher>(
+    context: &SessionContext<L>,
+    turn: &Turn,
+    message: &Message,
+) -> Option<(EventKind, RoutingStanding)> {
+    let route = message
+        .route
+        .as_ref()
+        .filter(|_| context.shared.routing.is_on())?;
+    let settled = route.settled(Place::Open(&context.session_id), &turn.runs);
+    let settled = settled.ok()?;
+    Some((route.event(&settled), settled.standing))
+}
+
 /// Settles which model the turn of `message` runs on: whether that is another
 /// one than now, and what to put on record. A yes that is missing by now, as
 /// when the rules were changed while the message waited, moves nothing up.
@@ -861,17 +889,7 @@ fn take_route<L: AgentLauncher>(
     turn: &mut Turn,
     message: &Message,
 ) -> (bool, Option<EventKind>) {
-    let route = message
-        .route
-        .as_ref()
-        .filter(|_| context.shared.routing.is_on());
-    let settled = route.and_then(|route| {
-        let settled = route.settled(Place::Open(&context.session_id), &turn.runs);
-        settled
-            .ok()
-            .map(|settled| (route.event(&settled), settled.standing))
-    });
-    let Some((event, standing)) = settled else {
+    let Some((event, standing)) = settled_route(context, turn, message) else {
         return (false, None);
     };
     let is_another = standing.model != turn.runs.model;
@@ -891,27 +909,57 @@ async fn deliver_as_new_turn<L: AgentLauncher>(
     // One that only goes on is still the turn the agent was lost in.
     turn.was_lost &= message.goes_on;
     context.shared.hold_turn(&context.session_id, message);
-    let is_watched = context.unwatched.is_none();
-    let reaches_out = is_watched && !context.contained;
-    let has_room_tools = is_watched
-        && context
-            .shared
-            .has_room_tools(context.agent, &context.cwd, context.confined);
     let (is_another_model, routed) = take_route(context, turn, message);
-    if is_another_model
-        || turn.changed_by_user
-        || turn.compact_at != context.shared.compact_at()
-        || turn.codex != codex_access(context)
-        || turn.has_room_tools != has_room_tools
-        || (reaches_out && (context.shared).computer_changed(context.agent, turn.has_computer))
-        || (reaches_out && (context.shared).browser_changed(context.agent, turn.has_browser))
-    {
+    if is_another_model || is_outdated(context, turn) {
         restart(context, agent, turn).await?;
     }
     if let Some(routed) = routed {
         record(context, &routed)?;
     }
     deliver(context, agent, turn, message).await
+}
+
+/// Whether the agent was started with other access, other tools or another
+/// model of the user's choice than it has now.
+fn is_outdated<L: AgentLauncher>(context: &SessionContext<L>, turn: &Turn) -> bool {
+    let is_watched = context.unwatched.is_none();
+    let reaches_out = is_watched && !context.contained;
+    let has_room_tools = is_watched
+        && context
+            .shared
+            .has_room_tools(context.agent, &context.cwd, context.confined);
+    turn.changed_by_user
+        || turn.compact_at != context.shared.compact_at()
+        || turn.codex != codex_access(context)
+        || turn.has_room_tools != has_room_tools
+        || (reaches_out && (context.shared).computer_changed(context.agent, turn.has_computer))
+        || (reaches_out && (context.shared).browser_changed(context.agent, turn.has_browser))
+}
+
+/// Whether `message` needs the agent started again in a folder the user does
+/// not trust as it is now. Taken all the same, it would be lost with the
+/// session; so whoever sent it asks the user first.
+fn keeps_from_starting<L: AgentLauncher>(
+    context: &SessionContext<L>,
+    turn: &Turn,
+    message: &Message,
+    delivery: Delivery,
+) -> bool {
+    let starts_anew = if turn.pending.is_some() {
+        false
+    } else if turn.running {
+        delivery == Delivery::Interrupt
+    } else {
+        is_outdated(context, turn)
+            || settled_route(context, turn, message)
+                .is_some_and(|(_, standing)| standing.model != turn.runs.model)
+    };
+    starts_anew
+        && context
+            .shared
+            .folder_trust
+            .missing_for(&context.cwd)
+            .is_some()
 }
 
 /// Ends the session of a provider the policy file has shut out since the
@@ -1064,11 +1112,8 @@ async fn restart<L: AgentLauncher>(
                 .give_to(&context.session_id, context.agent)
         },
     };
-    *agent = context
-        .launcher
-        .launch(&request)
-        .await
-        .map_err(|_| EndReason::AgentExited)?;
+    let started = context.shared.start_agent(&*context.launcher, &request);
+    *agent = started.await.map_err(|_| EndReason::AgentExited)?;
     note_process(context, agent.process_id());
     context
         .shared

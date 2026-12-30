@@ -14,6 +14,7 @@ use crate::event::{
     AgentKind, AgentState, Decision, Event, EventKind, ModelSpend, MovedMessage, QuotaWindow,
     TurnTiming,
 };
+use crate::folder_trust::UntrustedFolder;
 use crate::later::{LaterReply, LaterRequest};
 use crate::library::{LibraryListing, LibraryOpening, LibraryPreview, LibrarySave};
 use crate::local::LocalModels;
@@ -902,6 +903,17 @@ pub enum Request {
         /// `folder` in it is the name of the new one.
         style: NoteStyle,
     },
+    /// The user trusts the files they were shown in the folder. Refused when
+    /// they are no longer what `fingerprint` stands for.
+    TrustFolder {
+        folder: String,
+        fingerprint: String,
+    },
+    /// Agents that run go on; the next one asks again.
+    DistrustFolder {
+        folder: String,
+    },
+    ListTrustedFolders,
 }
 
 /// What happens to a message sent while a turn is still running.
@@ -1150,6 +1162,9 @@ pub enum ResponseBody {
     },
     WebPage {
         reply: WebPageReply,
+    },
+    TrustedFolders {
+        folders: Vec<String>,
     },
     Bridge {
         reply: BridgeReply,
@@ -1666,6 +1681,10 @@ pub struct RpcError {
     pub message: String,
     /// Why the agent cannot be started, with `ErrorCode::AgentNotReady`.
     pub agent_state: Option<AgentState>,
+    /// What the user has to trust first, with `ErrorCode::FolderNotTrusted`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub untrusted_folder: Option<Box<UntrustedFolder>>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -1679,6 +1698,9 @@ pub enum ErrorCode {
     /// The connection's role does not allow this request.
     Forbidden,
     AgentNotReady,
+    /// The folder has files an agent obeys as it starts, and the user has not
+    /// said that they trust them; nothing was started.
+    FolderNotTrusted,
     /// The CLI would run some calls Phoenix never sees, so what the
     /// definition closes could not be kept closed; nothing was started.
     PermissionNotEnforceable,

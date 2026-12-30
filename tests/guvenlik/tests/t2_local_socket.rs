@@ -32,6 +32,7 @@ impl Service for RoleEcho {
                 code: ErrorCode::InvalidRequest,
                 message: "broker".to_owned(),
                 agent_state: None,
+                untrusted_folder: None,
             }),
         }
     }

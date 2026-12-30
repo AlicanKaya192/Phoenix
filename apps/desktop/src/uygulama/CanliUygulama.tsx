@@ -78,6 +78,7 @@ import { KayitBaglami } from "../kayit/KayitSaglayici";
 import { KayitSorusu } from "../kayit/KayitSorusu";
 import { useKayitMetinleri } from "../kayit/metinler";
 import { notCevabi } from "../kayit/notCevabi";
+import { useKlasorGuveniMetinleri } from "../klasorGuveni/metinler";
 import { KolPaneli } from "../kollar/KolPaneli";
 import { type Kol, KolBaglami, type KolIslevleri, kolHali, kollar } from "../kollar/kollar";
 import { KolSeridi } from "../kollar/parcalar";
@@ -380,6 +381,7 @@ function CanliEkranlar({
   const eklentiMetni = useEklentiMetinleri();
   const resimMetni = useResimMetinleri();
   const politikaMetni = usePolitikaMetinleri();
+  const guvenMetni = useKlasorGuveniMetinleri();
   const yonlendirmeMetni = useYonlendirmeMetinleri();
   const ekipMetni = useEkipMetinleri();
   const tutulanlar = useTutulanlar();
@@ -1314,6 +1316,8 @@ function CanliEkranlar({
         gitmeyeniYaz(oturumKimligi, eklentiMetni.ajan.kapali);
       } else if (kod === "locked_by_policy") {
         gitmeyeniYaz(oturumKimligi, politikaMetni.reddedildi);
+      } else if (kod === "folder_not_trusted") {
+        gitmeyeniYaz(oturumKimligi, guvenMetni.baslatilmadi);
       } else if (
         kod === "invalid_request" &&
         (taslaklar.get(oturumKimligi)?.resimler.length ?? 0) > 0
@@ -3449,6 +3453,7 @@ function BaslatmaHatasi({ ajan, hata, onYeniden, onGiris, onSayfaAc }: BaslatmaH
   const m = useSohbetMetinleri();
   const yerelMetni = useYerelMetinleri();
   const eklentiMetni = useEklentiMetinleri();
+  const guvenMetni = useKlasorGuveniMetinleri();
   const ajanDurumu: AgentState | null =
     hata.kod === "locked_by_policy" ? { status: "not_allowed" } : hata.ajanDurumu;
   return (
@@ -3474,7 +3479,9 @@ function BaslatmaHatasi({ ajan, hata, onYeniden, onGiris, onSayfaAc }: BaslatmaH
                 ? yerelMetni.kullanilamiyor
                 : hata.kod === "plugin_agent_unavailable"
                   ? eklentiMetni.ajan.kapali
-                  : hata.message}
+                  : hata.kod === "folder_not_trusted"
+                    ? guvenMetni.baslatilmadi
+                    : hata.message}
             </span>
           </div>
         </div>

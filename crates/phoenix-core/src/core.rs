@@ -16,6 +16,7 @@ mod rooms;
 mod routed;
 mod routines;
 mod scripts;
+mod starting;
 mod threads;
 mod waiting;
 
@@ -37,6 +38,7 @@ use crate::container::{self, Contained, Containers, is_contained};
 use crate::cut_off;
 use crate::diagnostics;
 use crate::draft::{DraftError, DraftReply, Drafts};
+use crate::folder_trust::FolderTrust;
 use crate::fork;
 use crate::guidelines;
 use crate::handoff;
@@ -102,8 +104,8 @@ use phoenix_protocol::{
     MemoryReply, MemoryRequest, MemorySettings, MemoryTool, ModelSpend, MovePreview,
     PermissionConfig, PlanTool, PolicyReport, QuotaWait, Risk, RoutingHeld, RoutingQuestion,
     SavedRule, SearchResult, SessionMark, SessionSummary, SessionTree, SkillChanged, SpokenChat,
-    StartAccess, SuggestedSession, TurnSpend, UserDecision, VaultTool, WatcherReply,
-    WatcherRequest, WorkspaceSettings, is_effort,
+    StartAccess, SuggestedSession, TurnSpend, UntrustedFolder, UserDecision, VaultTool,
+    WatcherReply, WatcherRequest, WorkspaceSettings, is_effort,
 };
 use phoenix_protocol::{PictureWindow, TakenPicture};
 use phoenix_store::{DatabaseKey, SearchWords, SecretVault, StoreError, StoredCard};
@@ -195,6 +197,10 @@ pub enum CoreError {
     NothingInterrupted,
     #[error("the project folder does not exist")]
     MissingFolder,
+    #[error("the user has not said that they trust the files an agent obeys in the folder")]
+    FolderNotTrusted(Box<UntrustedFolder>),
+    #[error("the folder has none of the files the user was shown")]
+    NothingToTrust,
     #[error("every agent needs an id of its own and a name")]
     InvalidDefinition,
     #[error("the recipe cannot run")]
@@ -699,6 +705,7 @@ pub(crate) struct Shared {
     limits: Arc<Limits>,
     settings: Mutex<Chosen<PermissionSettings>>,
     saved_rules: SavedRules,
+    pub(crate) folder_trust: FolderTrust,
     pub(crate) routing: Routing,
     pub(crate) routines: Routines,
     later: LaterMessages,
@@ -804,6 +811,7 @@ impl<L: AgentLauncher> Core<L> {
             awake: Arc::new(AwakeCounter::new(keep_awake)),
             shared: Arc::new(Shared {
                 saved_rules: SavedRules::new(Arc::clone(&recorder)),
+                folder_trust: FolderTrust::new(Arc::clone(&recorder)),
                 routing: Routing::new(Arc::clone(&recorder)),
                 routines: Routines::new(Arc::clone(&recorder), Arc::clone(&policy)),
                 later: LaterMessages::new(Arc::clone(&recorder), Arc::clone(&policy)),
@@ -2043,15 +2051,14 @@ impl<L: AgentLauncher> Core<L> {
                 request.tool_servers = self.shared.mcp.give_to(&request.session_id, agent);
             }
         }
-        let launched = self.launcher.launch(&request).await;
-        let process = launched.map_err(|state| {
+        let started = self.shared.start_agent(&*self.launcher, &request).await;
+        let process = started.inspect_err(|_| {
             self.shared.mcp.forget_session(&request.session_id);
             self.shared.plans.forget_session(&request.session_id);
             self.shared.memory.forget_session(&request.session_id);
             self.shared.rooms.forget_session(&request.session_id);
             self.shared.computers.forget_session(&request.session_id);
             self.shared.browsers.forget_session(&request.session_id);
-            CoreError::AgentNotReady(state)
         })?;
         // On record before the agent hears anything: a continued session
         // reads its choices back from here. A branch has them already.
