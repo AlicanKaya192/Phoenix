@@ -73,6 +73,8 @@ export const id: MobilMetinleri = {
   okunuyor: "Membaca…",
   donem: "Periode",
   donemler: { hepsi: "Semua", otuzGun: "30 hari", yediGun: "7 hari" },
+  ilkKayit: (tarih: string) =>
+    `Catatan pertama: ${tarih}. Karena itu, periode yang lebih panjang menampilkan angka yang sama.`,
   yeniSohbet: "Obrolan baru",
   hangiKlasor: "Folder",
   projesiz: "Tanpa proyek",

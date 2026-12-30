@@ -76,6 +76,8 @@ export const fr: MobilMetinleri = {
   okunuyor: "Lecture…",
   donem: "Période",
   donemler: { hepsi: "Tout", otuzGun: "30 jours", yediGun: "7 jours" },
+  ilkKayit: (tarih: string) =>
+    `Premier enregistrement : ${tarih}. C’est pourquoi les périodes plus longues affichent les mêmes chiffres.`,
   yeniSohbet: "Nouvelle discussion",
   hangiKlasor: "Dossier",
   projesiz: "Sans projet",

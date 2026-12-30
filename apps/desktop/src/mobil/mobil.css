@@ -1293,6 +1293,14 @@ input.mbl-kutu {
   color: var(--faint);
 }
 
+.mbl-ilk-kayit {
+  flex: none;
+  padding: 0 14px;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--muted);
+}
+
 .mbl-ozet {
   display: grid;
   flex: none;

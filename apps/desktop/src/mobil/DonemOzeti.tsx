@@ -23,11 +23,13 @@ const YOK = "–";
 interface DonemOzetiProps {
   kayitlar: Kayitlar;
   bugun: number;
+  /** The day of the first record. */
+  ilk: number;
   ajaniBul: AjaniBul;
 }
 
 /** A period in eight numbers, and the models it was done with. */
-export function DonemOzeti({ kayitlar, bugun, ajaniBul }: DonemOzetiProps) {
+export function DonemOzeti({ kayitlar, bugun, ilk, ajaniBul }: DonemOzetiProps) {
   const m = useMobilMetinleri();
   const dil = useContext(DilBaglami);
   const [donem, setDonem] = useState<Donem>("hepsi");
@@ -46,6 +48,9 @@ export function DonemOzeti({ kayitlar, bugun, ajaniBul }: DonemOzetiProps) {
     new Date(bugun).setHours(saat),
   );
   const enCok = ozet.modeller[0];
+  // Where a period reaches back before the first record, it counts the same as a shorter one.
+  const ayniKalan = kayitlar.turlar.length > 0 && ilk > gunBasi(bugun, 1 - DONEMLER.otuzGun);
+  const ilkGun = new Intl.DateTimeFormat(dil, { dateStyle: "long" }).format(ilk);
   return (
     <>
       <fieldset className="mbl-secim" aria-label={m.donem}>
@@ -60,6 +65,7 @@ export function DonemOzeti({ kayitlar, bugun, ajaniBul }: DonemOzetiProps) {
           </button>
         ))}
       </fieldset>
+      {ayniKalan && <p className="mbl-ilk-kayit">{m.ilkKayit(ilkGun)}</p>}
       <dl className="mbl-ozet">
         {(
           [

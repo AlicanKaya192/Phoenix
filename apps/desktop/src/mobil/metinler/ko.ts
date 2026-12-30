@@ -73,6 +73,7 @@ export const ko: MobilMetinleri = {
   okunuyor: "읽는 중…",
   donem: "기간",
   donemler: { hepsi: "전체", otuzGun: "30일", yediGun: "7일" },
+  ilkKayit: (tarih: string) => `첫 기록: ${tarih}. 그래서 더 긴 기간의 숫자가 같습니다.`,
   yeniSohbet: "새 대화",
   hangiKlasor: "폴더",
   projesiz: "프로젝트 없음",

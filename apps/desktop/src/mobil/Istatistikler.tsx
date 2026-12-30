@@ -73,7 +73,7 @@ export function Istatistikler({ bilgisayar, onAc }: IstatistiklerProps) {
           onAc={onAc}
         />
       </section>
-      <DonemOzeti kayitlar={kayitlar} bugun={bugun} ajaniBul={ajaniBul} />
+      <DonemOzeti kayitlar={kayitlar} bugun={bugun} ilk={ilk} ajaniBul={ajaniBul} />
     </>
   );
 }

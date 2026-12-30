@@ -73,6 +73,8 @@ export const ptBR: MobilMetinleri = {
   okunuyor: "Lendo…",
   donem: "Período",
   donemler: { hepsi: "Tudo", otuzGun: "30 dias", yediGun: "7 dias" },
+  ilkKayit: (tarih: string) =>
+    `Primeiro registro: ${tarih}. Por isso, períodos mais longos mostram os mesmos números.`,
   yeniSohbet: "Nova conversa",
   hangiKlasor: "Pasta",
   projesiz: "Sem projeto",
