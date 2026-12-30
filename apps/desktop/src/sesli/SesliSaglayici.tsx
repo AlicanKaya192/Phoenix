@@ -141,6 +141,7 @@ export function SesliSaglayici({ kabuk, ilkAyar, kaydet, children }: SesliSaglay
 
   const dil = ayar.acik && !ayar.mikrofonKapali && adaAcik ? ayar.dil : null;
   const dinlemeHazir = dosyalar?.hearing.is_there ?? false;
+  const kartHazir = dosyalar?.on_card?.is_there ?? false;
   // biome-ignore lint/correctness/useExhaustiveDependencies: once its files are there, the ear is started anew
   useEffect(() => {
     let gecerli = true;
@@ -153,7 +154,7 @@ export function SesliSaglayici({ kabuk, ilkAyar, kaydet, children }: SesliSaglay
     return () => {
       gecerli = false;
     };
-  }, [kabuk, dil, dinlemeHazir]);
+  }, [kabuk, dil, dinlemeHazir, kartHazir]);
 
   const indir = async (parca: SesParcasi) => {
     if (iniyor.current) {

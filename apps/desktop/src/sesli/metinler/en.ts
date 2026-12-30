@@ -46,6 +46,9 @@ export const en: SesliMetinleri = {
     hazirlaniyor: "Getting ready…",
     dinlemeDosyasi: (boyut: string) =>
       `The listening model has to be downloaded first: ${boyut}, once, from huggingface.co.`,
+    kart: "Listen with the graphics card",
+    kartDosyasi: (boyut: string) =>
+      `Your graphics card can hear you faster and with fewer mistakes. Its model is ${boyut}, downloaded once from huggingface.co.`,
     sesDosyasi: (boyut: string) =>
       `The voice model has to be downloaded first: ${boyut}, once, from huggingface.co. Until then answers are shown on the screen.`,
     indir: "Download",

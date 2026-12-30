@@ -46,6 +46,9 @@ export const ru: SesliMetinleri = {
     hazirlaniyor: "Подготовка…",
     dinlemeDosyasi: (boyut: string) =>
       `Сначала нужно загрузить модель слуха: ${boyut}, один раз, с huggingface.co.`,
+    kart: "Слушать с видеокартой",
+    kartDosyasi: (boyut: string) =>
+      `Видеокарта может слышать вас быстрее и с меньшим числом ошибок. Её модель занимает ${boyut} и загружается один раз с huggingface.co.`,
     sesDosyasi: (boyut: string) =>
       `Сначала нужно загрузить модель голоса: ${boyut}, один раз, с huggingface.co. До этого ответы видны на экране.`,
     indir: "Загрузить",

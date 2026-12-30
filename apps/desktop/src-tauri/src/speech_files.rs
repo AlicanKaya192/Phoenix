@@ -1,6 +1,6 @@
-//! The models that hear and speak. They are too large to come with Phoenix,
-//! so it fetches them once the user wants them: from one place, each file by
-//! the hash it has to have.
+//! The models that hear and speak. One of Phoenix's installers brings them;
+//! else it fetches them once the user wants them: from one place, each file by
+//! the hash it has to have. `tools/voices.mjs` reads the lists below.
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -29,6 +29,8 @@ const SLOWEST: [&str; 4] = ["--speed-limit", "1000", "--speed-time", "30"];
 #[serde(rename_all = "snake_case")]
 pub enum Part {
     Hearing,
+    /// Hearing on the graphics card. It works without.
+    OnCard,
     Speaking,
 }
 
@@ -177,29 +179,29 @@ pub fn has_card() -> bool {
 impl Part {
     fn folder(self) -> &'static str {
         match self {
-            Self::Hearing => "hearing",
+            Self::Hearing | Self::OnCard => "hearing",
             Self::Speaking => "speaking",
         }
     }
 
-    fn models(self, has_card: bool) -> impl Iterator<Item = &'static Model> {
+    fn models(self) -> impl Iterator<Item = &'static Model> {
         const HEARD: &[Model] = &[SMALL, LARGE];
         let (models, more) = match self {
-            Self::Hearing if has_card => (HEARD, ON_CARD),
             Self::Hearing => (HEARD, [].as_slice()),
+            Self::OnCard => (ON_CARD, [].as_slice()),
             Self::Speaking => (SPOKEN, SPOKEN_IN_TURKISH),
         };
         models.iter().chain(more)
     }
 
-    fn bytes(self, has_card: bool) -> u64 {
-        self.models(has_card).map(|it| it.bytes).sum()
+    fn bytes(self) -> u64 {
+        self.models().map(|it| it.bytes).sum()
     }
 
     /// Whether every file is there. Its hash was looked at when it came.
-    fn is_there(self, data_dir: &Path, has_card: bool) -> bool {
+    fn is_there(self, data_dir: &Path) -> bool {
         let folder = self.place(data_dir);
-        self.models(has_card)
+        self.models()
             .all(|it| length(&folder.join(it.name)) == Some(it.bytes))
     }
 
@@ -217,16 +219,14 @@ pub struct EarModels {
     pub card: Option<PathBuf>,
 }
 
-/// `None` until all are there.
+/// `None` until all are there. Those for the card are named once they are.
 pub fn ear_models(data_dir: &Path, has_card: bool) -> Option<EarModels> {
     let folder = Part::Hearing.place(data_dir);
-    Part::Hearing
-        .is_there(data_dir, has_card)
-        .then(|| EarModels {
-            small: folder.join(SMALL.name),
-            large: folder.join(LARGE.name),
-            card: has_card.then_some(folder),
-        })
+    Part::Hearing.is_there(data_dir).then(|| EarModels {
+        small: folder.join(SMALL.name),
+        large: folder.join(LARGE.name),
+        card: (has_card && Part::OnCard.is_there(data_dir)).then_some(folder),
+    })
 }
 
 /// The folder of the models that speak, the file of one voice, and for the
@@ -236,7 +236,7 @@ pub fn voice_models(data_dir: &Path, style: &str) -> Option<Vec<PathBuf>> {
     let is_woman = style.starts_with('F');
     let style = format!("voice_styles/{style}.json");
     let is_known = SPOKEN.iter().any(|it| it.name == style);
-    (is_known && Part::Speaking.is_there(data_dir, false)).then(|| {
+    (is_known && Part::Speaking.is_there(data_dir)).then(|| {
         let mut models = vec![folder.join("onnx"), folder.join(style)];
         models.extend(is_woman.then_some(folder));
         models
@@ -261,18 +261,21 @@ pub struct PartState {
 pub struct States {
     hearing: PartState,
     speaking: PartState,
+    /// `None` without a card worth it.
+    on_card: Option<PartState>,
 }
 
 #[tauri::command]
 pub async fn speech_files(app: AppHandle) -> Result<States, String> {
     let data_dir = crate::data_dir(&app)?;
     let state = |part: Part| PartState {
-        is_there: part.is_there(&data_dir, has_card()),
-        bytes: part.bytes(has_card()),
+        is_there: part.is_there(&data_dir),
+        bytes: part.bytes(),
     };
     Ok(States {
         hearing: state(Part::Hearing),
         speaking: state(Part::Speaking),
+        on_card: has_card().then(|| state(Part::OnCard)),
     })
 }
 
@@ -356,7 +359,7 @@ pub fn stop_fetching_speech_files(fetching: tauri::State<'_, Fetching>) {
 fn fetch(part: Part, data_dir: &Path, fetching: &Fetching, tell: impl Fn(u64)) -> Fetched {
     let folder = part.place(data_dir);
     let mut there = 0;
-    for model in part.models(has_card()) {
+    for model in part.models() {
         let file = folder.join(model.name);
         if length(&file) != Some(model.bytes) {
             let came = fetch_one(model, &file, fetching, |bytes| {
@@ -444,7 +447,7 @@ pub fn throw_out_broken(part: Part, data_dir: &Path) {
         looked.push(part);
         drop(looked);
         let folder = part.place(data_dir);
-        for model in part.models(has_card()) {
+        for model in part.models() {
             throw_out_if_broken(model, &folder.join(model.name));
         }
     }
@@ -613,24 +616,29 @@ mod tests {
         assert!(!file.exists());
     }
 
+    fn pretend(part: Part, data_dir: &Path) {
+        for model in part.models() {
+            let file = part.place(data_dir).join(model.name);
+            fs::create_dir_all(file.parent().expect("a folder")).expect("made");
+            File::create(file)
+                .and_then(|file| file.set_len(model.bytes))
+                .expect("as long as it should be");
+        }
+    }
+
     #[test]
     fn models_are_named_once_all_are_there_and_no_other_file_is() {
         let folder = folder("models");
         assert_eq!(ear_models(&folder, false), None);
         for part in [Part::Hearing, Part::Speaking] {
             // Those of the card would take two gigabytes to pretend.
-            for model in part.models(false) {
-                let file = part.place(&folder).join(model.name);
-                fs::create_dir_all(file.parent().expect("a folder")).expect("made");
-                File::create(file)
-                    .and_then(|file| file.set_len(model.bytes))
-                    .expect("as long as it should be");
-            }
+            pretend(part, &folder);
         }
 
         let models = ear_models(&folder, false).expect("they are there");
         assert!(models.large.ends_with(LARGE.name) && models.card.is_none());
-        assert_eq!(ear_models(&folder, true), None);
+        // It listens without the card until those have come too.
+        assert_eq!(ear_models(&folder, true), Some(models));
         let speaking = Part::Speaking.place(&folder);
         let woman = voice_models(&folder, "F1").expect("it is there");
         assert!(woman[1].ends_with("voice_styles/F1.json"));

@@ -46,6 +46,9 @@ export const tr = {
     hazirlaniyor: "Hazırlanıyor…",
     dinlemeDosyasi: (boyut: string) =>
       `Önce dinleme modeli inmeli: ${boyut}, bir kez, huggingface.co adresinden.`,
+    kart: "Ekran kartıyla dinle",
+    kartDosyasi: (boyut: string) =>
+      `Ekran kartın seni daha hızlı ve daha az hatayla duyabilir. Modeli ${boyut}, bir kez, huggingface.co adresinden iner.`,
     sesDosyasi: (boyut: string) =>
       `Önce ses modeli inmeli: ${boyut}, bir kez, huggingface.co adresinden. İnene kadar cevaplar ekranda yazar.`,
     indir: "İndir",

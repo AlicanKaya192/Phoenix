@@ -46,6 +46,9 @@ export const ko: SesliMetinleri = {
     hazirlaniyor: "준비 중…",
     dinlemeDosyasi: (boyut: string) =>
       `먼저 듣기 모델을 받아야 합니다: ${boyut}, 한 번만, huggingface.co에서.`,
+    kart: "그래픽 카드로 듣기",
+    kartDosyasi: (boyut: string) =>
+      `그래픽 카드를 쓰면 더 빠르고 정확하게 듣습니다. 모델은 ${boyut}이며 huggingface.co에서 한 번만 받습니다.`,
     sesDosyasi: (boyut: string) =>
       `먼저 음성 모델을 받아야 합니다: ${boyut}, 한 번만, huggingface.co에서. 그때까지 답은 화면에 표시됩니다.`,
     indir: "받기",

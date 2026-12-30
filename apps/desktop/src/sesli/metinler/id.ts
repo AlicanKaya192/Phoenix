@@ -46,6 +46,9 @@ export const id: SesliMetinleri = {
     hazirlaniyor: "Menyiapkan…",
     dinlemeDosyasi: (boyut: string) =>
       `Model pendengar harus diunduh dulu: ${boyut}, sekali saja, dari huggingface.co.`,
+    kart: "Mendengar dengan kartu grafis",
+    kartDosyasi: (boyut: string) =>
+      `Kartu grafismu bisa mendengarmu lebih cepat dan lebih jarang salah. Modelnya ${boyut}, diunduh sekali saja dari huggingface.co.`,
     sesDosyasi: (boyut: string) =>
       `Model suara harus diunduh dulu: ${boyut}, sekali saja, dari huggingface.co. Sampai itu selesai, jawaban tampil di layar.`,
     indir: "Unduh",

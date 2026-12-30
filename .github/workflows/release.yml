@@ -1,0 +1,133 @@
+name: Release
+
+# Builds every package of one version and puts them into a draft. Nobody but
+# the maintainers sees a draft; publishing it is a click of theirs.
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  GH_TOKEN: ${{ github.token }}
+  TAG: ${{ github.ref_name }}
+
+jobs:
+  draft:
+    name: Draft
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Phoenix compares versions to know whether one is newer.
+      - run: |
+          for app in desktop mobile; do
+            version=$(jq -r .version "apps/$app/src-tauri/tauri.conf.json")
+            test "v$version" = "$TAG" || { echo "apps/$app is $version"; exit 1; }
+          done
+      - run: gh release create "$TAG" --draft --verify-tag --title "Phoenix ${TAG#v}" --generate-notes
+
+  desktop:
+    name: Desktop (${{ matrix.os }})
+    needs: draft
+    runs-on: ${{ matrix.os }}
+    # Holds the keys; whoever may run it is set there.
+    environment: release
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # Nothing is taken from a cache, which other runs can write to.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - if: runner.os == 'Windows'
+        run: echo "OPENSSL_SRC_PERL=C:/Strawberry/perl/bin/perl.exe" >> "$GITHUB_ENV"
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libasound2-dev
+      - run: npm ci --ignore-scripts
+        working-directory: apps/desktop
+      - run: node tools/installer.mjs --voices "$RUNNER_TEMP/voices"
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.UPDATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.UPDATE_KEY_PASSWORD }}
+      - run: |
+          cd apps/desktop/src-tauri/target/release/bundle
+          shopt -s nullglob
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" \
+            nsis/*-setup.exe nsis/*.sig appimage/*.AppImage appimage/*.sig \
+            dmg/*.dmg macos/*.app.tar.gz macos/*.sig
+
+  phone:
+    name: Phone
+    needs: draft
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+        working-directory: apps/desktop
+      - run: |
+          rustup target add aarch64-linux-android
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "ndk;28.2.13676358"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+      - run: |
+          (umask 077; base64 --decode <<< "$KEYSTORE" > "$RUNNER_TEMP/phone.jks")
+          (cd apps/desktop && node node_modules/vite/bin/vite.js build --config vite.mobil.config.ts)
+          cd apps/mobile
+          node ../desktop/node_modules/@tauri-apps/cli/tauri.js android build --apk --ci --target aarch64
+          rm "$PHOENIX_KEYSTORE"
+        env:
+          KEYSTORE: ${{ secrets.PHONE_KEYSTORE }}
+          PHOENIX_KEYSTORE: ${{ runner.temp }}/phone.jks
+          PHOENIX_KEYSTORE_PASSWORD: ${{ secrets.PHONE_KEYSTORE_PASSWORD }}
+      - run: |
+          package="$RUNNER_TEMP/Phoenix_${TAG#v}_android.apk"
+          cp apps/mobile/src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk "$package"
+          gh release upload "$TAG" "$package" --repo "$GITHUB_REPOSITORY"
+
+  # Last, so that no Phoenix hears of a version whose packages are not there.
+  newest:
+    name: What the updater reads
+    needs: [desktop, phone]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          gh release download "$TAG" --dir packages
+          gh release view "$TAG" --json body --jq .body > notes.md
+          node tools/release.mjs "${TAG#v}" packages notes.md
+          (cd packages && sha256sum -- *.exe *.AppImage *.dmg *.apk > SHA256SUMS)
+          gh release upload "$TAG" packages/latest.json packages/SHA256SUMS

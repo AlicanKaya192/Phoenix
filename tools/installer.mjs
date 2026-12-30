@@ -1,14 +1,27 @@
 // Builds what a user installs: every program of Phoenix's for release, then
 // the system's own package around them.
 //
-//   node tools/installer.mjs
+//   node tools/installer.mjs [--voices <folder>]
 //
 // The package lands in apps/desktop/src-tauri/target/release/bundle. On
-// Windows, Tauri fetches NSIS from github.com the first time.
+// Windows, Tauri fetches NSIS from github.com the first time. With `--voices`
+// there is a second installer on Windows that brings what Phoenix hears and
+// speaks with; the folder holds those files, and what is missing is fetched
+// into it. With TAURI_SIGNING_PRIVATE_KEY set, what an update consists of is
+// signed too.
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync } from "node:fs";
+import {
+  copyFileSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+} from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import { collect, voiceHooks, voices } from "./voices.mjs";
 
 /** Beside the window; the core and the shell look for them there. */
 const PROGRAMS = ["phoenixd", "phoenix-broker", "phoenix-ear", "phoenix-voice"];
@@ -35,11 +48,16 @@ function said(program, args) {
   return stdout;
 }
 
+const { values: asked } = parseArgs({ options: { voices: { type: "string" } } });
 const packages = PACKAGES[process.platform];
 if (!packages) {
   console.error(`Phoenix has no package for ${process.platform}.`);
   process.exit(1);
 }
+
+const models = asked.voices && process.platform === "win32" ? voices(shell) : [];
+const voiceFolder = resolve(asked.voices ?? ".");
+await collect(models, voiceFolder);
 
 const cargo = PROGRAMS.flatMap((name) => ["-p", name]);
 run("cargo", ["build", "--release", "--locked", "--bins", ...cargo], { cwd: root });
@@ -61,8 +79,33 @@ for (const name of PROGRAMS) {
 // The shell is a workspace of its own and builds into its own folder.
 const { CARGO_TARGET_DIR: _, ...environment } = process.env;
 const tauri = join(desktop, "node_modules/@tauri-apps/cli/tauri.js");
-const config = join(shell, "tauri.bundle.conf.json");
-run(process.execPath, [tauri, "build", "--ci", "--config", config, "--bundles", packages], {
-  cwd: desktop,
-  env: environment,
-});
+function build(command, bundle) {
+  const configs = [join(shell, "tauri.bundle.conf.json"), JSON.stringify({ bundle })];
+  const given = configs.flatMap((config) => ["--config", config]);
+  run(process.execPath, [tauri, command, "--ci", ...given, "--bundles", packages], {
+    cwd: desktop,
+    env: environment,
+  });
+}
+
+const isSigned = Boolean(process.env.TAURI_SIGNING_PRIVATE_KEY);
+build("build", { createUpdaterArtifacts: isSigned });
+
+if (models.length > 0) {
+  // Both have the same name to Tauri, so the first one steps aside meanwhile.
+  const folder = join(shell, "target/release/bundle/nsis");
+  const { version } = JSON.parse(readFileSync(join(shell, "tauri.conf.json"), "utf8"));
+  const name = readdirSync(folder).find(
+    (it) => it.includes(`_${version}_`) && it.endsWith("-setup.exe") && !it.includes("voices"),
+  );
+  const whole = join(folder, name);
+  renameSync(whole, `${whole}.first`);
+  const hooks = join(shell, "target/installer-voices.nsh");
+  const own = readFileSync(join(shell, "installer.nsh"), "utf8");
+  writeFileSync(hooks, voiceHooks(own, models, voiceFolder));
+  // The models do not get smaller, and packing them takes minutes.
+  const nsis = { installerHooks: hooks, compression: "none" };
+  build("bundle", { createUpdaterArtifacts: false, windows: { nsis } });
+  renameSync(whole, join(folder, name.replace("-setup.exe", "-with-voices-setup.exe")));
+  renameSync(`${whole}.first`, whole);
+}

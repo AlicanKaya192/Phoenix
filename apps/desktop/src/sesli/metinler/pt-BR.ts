@@ -46,6 +46,9 @@ export const ptBR: SesliMetinleri = {
     hazirlaniyor: "Preparando…",
     dinlemeDosyasi: (boyut: string) =>
       `Primeiro é preciso baixar o modelo de escuta: ${boyut}, uma única vez, de huggingface.co.`,
+    kart: "Ouvir com a placa de vídeo",
+    kartDosyasi: (boyut: string) =>
+      `Sua placa de vídeo pode ouvir você mais rápido e com menos erros. O modelo tem ${boyut} e é baixado uma única vez de huggingface.co.`,
     sesDosyasi: (boyut: string) =>
       `Primeiro é preciso baixar o modelo de voz: ${boyut}, uma única vez, de huggingface.co. Até lá, as respostas aparecem na tela.`,
     indir: "Baixar",

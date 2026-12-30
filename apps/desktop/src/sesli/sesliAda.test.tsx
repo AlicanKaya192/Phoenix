@@ -39,7 +39,7 @@ const ACIK: SesliAyari = {
 let duy: (haber: KulakHaberi) => void;
 let ses: (haber: SesHaberi) => void;
 let goster: (cevap: EkranCevabi) => void;
-let dosyaVar: { hearing: boolean; speaking: boolean };
+let dosyaVar: { hearing: boolean; speaking: boolean; on_card?: boolean };
 const sesli = {
   kulakAyarla: vi.fn(
     async (dil: string | null): Promise<KulakDurumu> =>
@@ -65,6 +65,8 @@ const sesli = {
   sesDosyalari: vi.fn(async () => ({
     hearing: { is_there: dosyaVar.hearing, bytes: 600_000_000 },
     speaking: { is_there: dosyaVar.speaking, bytes: 400_000_000 },
+    on_card:
+      dosyaVar.on_card === undefined ? null : { is_there: dosyaVar.on_card, bytes: 1_900_000_000 },
   })),
   sesDosyalariniIndir: vi.fn<SesliKabuk["sesDosyalariniIndir"]>(),
   indirmeyiDurdur: vi.fn(async () => {}),
@@ -1113,6 +1115,24 @@ describe("the settings of speaking", () => {
     await act(async () => bitir("done"));
     expect(sesli.kulakAyarla.mock.calls).toEqual([["tr"]]);
     expect(screen.queryByRole("button", { name: "İndir" })).toBeNull();
+  });
+
+  it("listens at once, and with the graphics card once the user has fetched what that needs", async () => {
+    dosyaVar.on_card = false;
+    sesli.sesDosyalariniIndir.mockImplementation(async () => {
+      dosyaVar.on_card = true;
+      return "done";
+    });
+    await ayarlar(ACIK);
+    expect(sesli.kulakAyarla.mock.lastCall).toEqual(["tr"]);
+    sesli.kulakAyarla.mockClear();
+
+    await userEvent.click(screen.getByRole("button", { name: "İndir" }));
+
+    expect(sesli.sesDosyalariniIndir.mock.lastCall?.[0]).toBe("on_card");
+    // The ear is started anew, and takes the card then.
+    expect(sesli.kulakAyarla.mock.calls).toEqual([["tr"]]);
+    expect(screen.queryByText("Ekran kartıyla dinle")).toBeNull();
   });
 
   it("offers the models again when what is there cannot be used", async () => {

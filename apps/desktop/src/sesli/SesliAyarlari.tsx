@@ -24,16 +24,16 @@ export function SesliAyarlari({ adaAcik }: { adaAcik: boolean }) {
   const { ayar, onDegistir, dosyalar, inen, indirmeSorunu } = sesli;
   const boyut = (parca: SesParcasi) =>
     new Intl.NumberFormat(dil, { style: "unit", unit: "megabyte" }).format(
-      Math.round((dosyalar?.[parca].bytes ?? 0) / MEGABAYT),
+      Math.round((dosyalar?.[parca]?.bytes ?? 0) / MEGABAYT),
     );
-  const eksik = (parca: SesParcasi) => dosyalar !== null && !dosyalar[parca].is_there;
+  const eksik = (parca: SesParcasi) => dosyalar?.[parca]?.is_there === false;
   /** What the row says about its files; `null` when they are there. */
   const dosyaYazisi = (parca: SesParcasi, yok: (boyut: string) => string) => {
     if (!eksik(parca)) {
       return null;
     }
     if (inen?.parca === parca) {
-      const toplam = dosyalar?.[parca].bytes ?? 1;
+      const toplam = dosyalar?.[parca]?.bytes ?? 1;
       return m.iniyor(Math.min(99, Math.floor((inen.bayt / toplam) * 100)));
     }
     return indirmeSorunu?.parca === parca ? m.indirilemedi[indirmeSorunu.neden] : yok(boyut(parca));
@@ -65,6 +65,11 @@ export function SesliAyarlari({ adaAcik }: { adaAcik: boolean }) {
       </Satir>
       {ayar.acik && (
         <>
+          {adaAcik && !eksik("hearing") && eksik("on_card") && (
+            <Satir ad={m.kart} aciklama={dosyaYazisi("on_card", m.kartDosyasi)}>
+              {indirme("on_card")}
+            </Satir>
+          )}
           <Satir ad={m.mikrofon} aciklama={m.mikrofonAciklama}>
             <Anahtar
               acik={!ayar.mikrofonKapali}

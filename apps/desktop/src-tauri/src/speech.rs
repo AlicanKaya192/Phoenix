@@ -330,6 +330,7 @@ fn start_ear(
             && let Ok(data_dir) = crate::data_dir(&handle)
         {
             throw_out_broken(Part::Hearing, &data_dir);
+            throw_out_broken(Part::OnCard, &data_dir);
         }
         // Whoever speaks over Phoenix is not kept waiting for the page.
         if line["told"] == "over" {

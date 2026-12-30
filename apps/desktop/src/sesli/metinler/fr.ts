@@ -46,6 +46,9 @@ export const fr: SesliMetinleri = {
     hazirlaniyor: "Préparation…",
     dinlemeDosyasi: (boyut: string) =>
       `Il faut d’abord télécharger le modèle d’écoute : ${boyut}, une seule fois, depuis huggingface.co.`,
+    kart: "Écouter avec la carte graphique",
+    kartDosyasi: (boyut: string) =>
+      `Votre carte graphique peut vous entendre plus vite et avec moins d’erreurs. Son modèle fait ${boyut}, téléchargé une seule fois depuis huggingface.co.`,
     sesDosyasi: (boyut: string) =>
       `Il faut d’abord télécharger le modèle de voix : ${boyut}, une seule fois, depuis huggingface.co. D’ici là, les réponses s’affichent à l’écran.`,
     indir: "Télécharger",

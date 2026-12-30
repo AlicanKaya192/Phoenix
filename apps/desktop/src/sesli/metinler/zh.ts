@@ -46,6 +46,9 @@ export const zh: SesliMetinleri = {
     hazirlaniyor: "正在准备…",
     dinlemeDosyasi: (boyut: string) =>
       `需要先下载聆听模型：${boyut}，只需一次，来自 huggingface.co。`,
+    kart: "用显卡聆听",
+    kartDosyasi: (boyut: string) =>
+      `显卡可以听得更快、错误更少。模型大小为 ${boyut}，只需从 huggingface.co 下载一次。`,
     sesDosyasi: (boyut: string) =>
       `需要先下载语音模型：${boyut}，只需一次，来自 huggingface.co。下载完成前，回答会显示在屏幕上。`,
     indir: "下载",

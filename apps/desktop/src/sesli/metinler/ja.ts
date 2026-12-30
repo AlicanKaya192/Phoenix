@@ -46,6 +46,9 @@ export const ja: SesliMetinleri = {
     hazirlaniyor: "準備中…",
     dinlemeDosyasi: (boyut: string) =>
       `先に聞き取りモデルのダウンロードが必要です：${boyut}、一度だけ、huggingface.co から。`,
+    kart: "グラフィックカードで聞き取る",
+    kartDosyasi: (boyut: string) =>
+      `グラフィックカードを使うと、聞き取りが速くなり、間違いも減ります。モデルは ${boyut}、huggingface.co から一度だけダウンロードします。`,
     sesDosyasi: (boyut: string) =>
       `先に音声モデルのダウンロードが必要です：${boyut}、一度だけ、huggingface.co から。それまで回答は画面に表示されます。`,
     indir: "ダウンロード",

@@ -287,6 +287,7 @@ describe("what stands in the way of dictation", () => {
     dosyalar: {
       ...ORNEK_SESLI.dosyalar,
       hearing: { is_there: false, bytes: 634_000_000 },
+      on_card: null,
     } as never,
   };
 

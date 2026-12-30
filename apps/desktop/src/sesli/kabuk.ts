@@ -47,8 +47,18 @@ export type SesHaberi = { told: "speaking" | "quiet" | "mute" };
 /** What became of the wish to be heard; whether it listens, the ear itself tells. */
 export type KulakDurumu = "off" | "started" | "no_files" | "unsupported";
 
-export type SesParcasi = "hearing" | "speaking";
-export type SesDosyalari = Record<SesParcasi, { is_there: boolean; bytes: number }>;
+/** What is fetched at once. `on_card` listens on the graphics card, and is not needed. */
+export type SesParcasi = "hearing" | "speaking" | "on_card";
+export interface SesDosyasi {
+  is_there: boolean;
+  bytes: number;
+}
+export interface SesDosyalari {
+  hearing: SesDosyasi;
+  speaking: SesDosyasi;
+  /** `null` without a card worth it. */
+  on_card: SesDosyasi | null;
+}
 export type IndirmeSonu = "done" | "stopped" | "unreachable" | "wrong" | "not_kept";
 
 /** What was said to Phoenix and its answer, as far as it goes. */

@@ -14,7 +14,21 @@ val tauriProperties = Properties().apply {
     }
 }
 
+// The key a release is signed with is kept outside of the repository. Android
+// takes a newer version only when it is signed with the same one.
+val releaseKey: String? = System.getenv("PHOENIX_KEYSTORE")
+
 android {
+    signingConfigs {
+        if (releaseKey != null) {
+            create("release") {
+                storeFile = file(releaseKey)
+                storePassword = System.getenv("PHOENIX_KEYSTORE_PASSWORD")
+                keyAlias = "phoenix"
+                keyPassword = System.getenv("PHOENIX_KEYSTORE_PASSWORD")
+            }
+        }
+    }
     compileSdk = 37
     namespace = "app.phoenix.mobile"
     defaultConfig {
@@ -39,6 +53,7 @@ android {
             }
         }
         getByName("release") {
+            signingConfig = signingConfigs.findByName("release")
             optimization {
                enable = true
             }
