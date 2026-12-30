@@ -69,7 +69,7 @@ impl<L: AgentLauncher> Core<L> {
             }
             PhoneCall::Used { step, outcome } => {
                 allowed(rights.used)?;
-                self.phone_hands().settle(step, outcome);
+                self.phone_hands().settle(id, step, outcome);
                 Ok(PhoneAnswer::Done)
             }
             PhoneCall::VaultNotes => {

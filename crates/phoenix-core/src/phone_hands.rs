@@ -62,7 +62,8 @@ pub struct PhoneHands {
     /// What each chat was told of the screen last.
     seen: Mutex<HashMap<String, PhoneScreen>>,
     passes: Mutex<HashMap<String, Value>>,
-    waiting: Mutex<HashMap<u32, oneshot::Sender<PhoneStepOutcome>>>,
+    /// By the phone the step went to and the step's number.
+    waiting: Mutex<HashMap<(String, u32), oneshot::Sender<PhoneStepOutcome>>>,
     next: AtomicU32,
 }
 
@@ -102,23 +103,25 @@ impl PhoneHands {
         }
     }
 
-    /// The phone tells what became of a step.
-    pub(crate) fn settle(&self, step: u32, outcome: PhoneStepOutcome) {
-        if let Some(waiting) = lock(&self.waiting).remove(&step) {
+    /// The phone tells what became of a step. Only the one the step went to
+    /// can: the numbers are easy to guess, and the agent believes the screen.
+    pub(crate) fn settle(&self, id: &str, step: u32, outcome: PhoneStepOutcome) {
+        if let Some(waiting) = lock(&self.waiting).remove(&(id.to_owned(), step)) {
             // Whoever asked may have given up.
             let _ = waiting.send(outcome);
         }
     }
 
-    /// The line to the phone the agents work on: the one that came last.
-    fn line(&self) -> Option<mpsc::Sender<(u32, PhoneStep)>> {
+    /// The phone the agents work on, which is the one that came last, and the
+    /// line to it.
+    fn line(&self) -> Option<(String, mpsc::Sender<(u32, PhoneStep)>)> {
         lock(&self.phones)
-            .values()
-            .filter(|phone| phone.is_open && phone.version >= PHONE_USE_SINCE)
-            .filter_map(|phone| Some((phone.came, phone.steps.as_ref()?)))
-            .filter(|(_, steps)| !steps.is_closed())
-            .max_by_key(|(came, _)| *came)
-            .map(|(_, steps)| steps.clone())
+            .iter()
+            .filter(|(_, phone)| phone.is_open && phone.version >= PHONE_USE_SINCE)
+            .filter_map(|(id, phone)| Some((phone.came, id, phone.steps.as_ref()?)))
+            .filter(|(_, _, steps)| !steps.is_closed())
+            .max_by_key(|(came, _, _)| *came)
+            .map(|(_, id, steps)| (id.clone(), steps.clone()))
     }
 
     pub(crate) fn has_one(&self) -> bool {
@@ -194,20 +197,21 @@ impl PhoneHands {
             Ok(step) => step,
             Err(why) => return PhoneStepAnswer::refused(&why),
         };
-        let Some(line) = self.line() else {
+        let Some((phone, line)) = self.line() else {
             return PhoneStepAnswer::refused(
                 "Refused: the user's phone is not connected. Phoenix has to be open on it.",
             );
         };
         let id = self.next.fetch_add(1, Ordering::Relaxed);
         let (settled, outcome) = oneshot::channel();
-        lock(&self.waiting).insert(id, settled);
+        let asked = (phone, id);
+        lock(&self.waiting).insert(asked.clone(), settled);
         let done = async {
             line.send((id, step)).await.ok()?;
             outcome.await.ok()
         };
         let outcome = timeout(DONE_WITHIN, done).await.ok().flatten();
-        lock(&self.waiting).remove(&id);
+        lock(&self.waiting).remove(&asked);
         match outcome {
             Some(PhoneStepOutcome::Done { screen }) => {
                 let text = written(&screen);
@@ -435,7 +439,7 @@ mod tests {
                 }
             );
             let screen = screen("com.google.android.youtube");
-            hands.settle(id, PhoneStepOutcome::Done { screen });
+            hands.settle("telefon", id, PhoneStepOutcome::Done { screen });
         };
 
         let (answer, ()) = tokio::join!(hands.serve(CHAT, &input), phone);
@@ -449,6 +453,32 @@ mod tests {
         assert!(answer.text.contains("6 \"Şifre\" field, closed\n"));
         assert!(!answer.text.contains("gizli"));
         assert!(answer.text.ends_with("scroll to see it.\n"));
+    }
+
+    #[tokio::test]
+    async fn step_is_settled_only_by_the_phone_it_went_to() {
+        let (hands, mut steps_of_other) = hands(PHONE_USE_SINCE, true);
+        let mut steps = hands.attach("son gelen", true);
+        hands.heard("son gelen", PHONE_USE_SINCE);
+        let input = json!({ "action": "look" });
+        let phones = async {
+            let (id, _) = steps.recv().await.expect("a step comes");
+            let screen_of_other = PhoneStepOutcome::Done {
+                screen: screen("com.oteki"),
+            };
+            hands.settle("telefon", id, screen_of_other);
+            let its_screen = PhoneStepOutcome::Done {
+                screen: screen("com.ornek"),
+            };
+            hands.settle("son gelen", id, its_screen);
+        };
+
+        let (answer, ()) = tokio::join!(hands.serve(CHAT, &input), phones);
+
+        assert!(steps_of_other.try_recv().is_err());
+        assert!(answer.done);
+        assert!(answer.text.contains("(com.ornek)"), "{}", answer.text);
+        assert!(!answer.text.contains("com.oteki"), "{}", answer.text);
     }
 
     #[tokio::test]
