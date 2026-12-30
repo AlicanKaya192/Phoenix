@@ -758,6 +758,9 @@ impl<L: AgentLauncher> CoreService<L> {
             Request::GetPermissionSettings => Ok(ResponseBody::PermissionSettings {
                 settings: self.core.permission_config(),
             }),
+            Request::TryCommand { command } => Ok(ResponseBody::CommandTrial {
+                trial: self.core.try_command(&command),
+            }),
             Request::SetPermissionSettings { settings } => self
                 .core
                 .save_permission_config(settings)
@@ -1215,6 +1218,22 @@ impl<L: AgentLauncher> CoreService<L> {
                     .await?;
                 drop(held);
                 Ok(ResponseBody::BackupRestore { restore })
+            }
+            Request::SetBackupRemote { address, on } => self
+                .in_backups(move |backups| backups.set_remote(address.as_deref(), on))
+                .await
+                .map(|problem| ResponseBody::BackupRemote { problem }),
+            Request::SendBackup { file } => self
+                .in_backups(move |backups| backups.send(&file))
+                .await
+                .map(|sending| ResponseBody::BackupSent { sending }),
+            Request::ExportChats { folder, style } => {
+                let core = Arc::clone(&self.core);
+                tokio::task::spawn_blocking(move || core.export_chats(Path::new(&folder), &style))
+                    .await
+                    .map_err(|_| error(ErrorCode::Internal, "the writing was interrupted"))?
+                    .map(|export| ResponseBody::ChatsExported { export })
+                    .map_err(core_error)
             }
             Request::ExportBackupKey { folder } => {
                 let projects = self.projects()?;

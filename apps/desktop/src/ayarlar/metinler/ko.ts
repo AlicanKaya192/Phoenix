@@ -65,6 +65,13 @@ export const ko: AyarMetinleri = {
   oturumGecmisi: "세션 기록",
   oturumGecmisiAciklama: "이 컴퓨터에 암호화해 저장합니다.",
   disaAktar: "내보내기",
+  aktarAciklama:
+    "목록의 대화가 선택한 폴더에 각각 Markdown 파일로 저장됩니다. 키처럼 보이는 텍스트는 가려지며, 파일은 암호화되지 않습니다.",
+  aktariliyor: "대화를 쓰는 중…",
+  aktarildi: (sayi: number, klasor: string) =>
+    `대화 ${sayi.toLocaleString("ko")}개를 저장했습니다: ${klasor}`,
+  aktarilacakYok: "내보낼 대화가 없습니다.",
+  aktarilamadi: "대화를 내보내지 못했습니다",
   temizle: "기록 삭제",
   gizlilik: "개인정보",
   kullanimVerisi: "사용 데이터 보내기",
@@ -177,6 +184,7 @@ export const ko: AyarMetinleri = {
   kuraliDene: "규칙 시험하기",
   komut: "명령",
   eslesenKural: "일치하는 규칙:",
+  kuralYok: "일치하는 규칙이 없습니다. 설정에 따른 결정:",
   kuralNotu:
     '금지 규칙은 어떤 모드보다 먼저 적용되며 "묻지 않기" 모드도 넘을 수 없습니다. 모든 것을 허용하는 규칙은 저장되지 않습니다.',
 

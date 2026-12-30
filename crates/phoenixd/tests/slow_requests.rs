@@ -59,7 +59,7 @@ impl Service for SlowGit {
     }
 }
 
-fn about_backups() -> [Request; 6] {
+fn about_backups() -> [Request; 8] {
     let text = String::new;
     [
         Request::ListBackups,
@@ -78,6 +78,11 @@ fn about_backups() -> [Request; 6] {
             hide_secrets: false,
         },
         Request::ExportBackupKey { folder: text() },
+        Request::SetBackupRemote {
+            address: None,
+            on: false,
+        },
+        Request::SendBackup { file: text() },
     ]
 }
 

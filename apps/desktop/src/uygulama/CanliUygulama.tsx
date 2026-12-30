@@ -53,6 +53,7 @@ import { useBildirimler } from "../bildirim/useBildirimler";
 import { AcikProgramlar } from "../bilgisayar/AcikProgramlar";
 import { CanliDevir } from "../devir/CanliDevir";
 import { BekleyenDevirler } from "../devir/DevirSatirlari";
+import { useDevirMetinleri } from "../devir/metinler";
 import { DISCORD_KIMLIGI, useDiscordDurumu } from "../discord/useDiscordDurumu";
 import { DosyaAcBaglami } from "../dosyalar/DosyaBaglantisi";
 import { calisanSayisi } from "../durum/calisanlar";
@@ -135,6 +136,8 @@ import { CanliRutinler } from "../rutin/CanliRutinler";
 import { useRutinMetinleri } from "../rutin/metinler";
 import { bekleyenSayisi } from "../rutin/rutinDurumu";
 import { useRutinler } from "../rutin/useRutinler";
+import { useSeslenmeMetinleri } from "../seslenme/metinler";
+import { type Seslenis, seslenis } from "../seslenme/seslen";
 import { SormazSeridi } from "../sesli/SormazSeridi";
 import { AjanDurumuKarti, hazirDegilMi } from "../sohbet/AjanDurumuKarti";
 import { BaglantiAcBaglami } from "../sohbet/AjanMesaji";
@@ -372,6 +375,8 @@ function CanliEkranlar({
   const baglamMetni = useBaglamMetinleri();
   const baglantiMetni = useBaglantiMetinleri();
   const yerelMetni = useYerelMetinleri();
+  const devirMetni = useDevirMetinleri();
+  const seslenmeMetni = useSeslenmeMetinleri();
   const eklentiMetni = useEklentiMetinleri();
   const resimMetni = useResimMetinleri();
   const politikaMetni = usePolitikaMetinleri();
@@ -1193,7 +1198,66 @@ function CanliEkranlar({
       await mesajiZamanla(secili, gidenMetin(taslak), taslak.zaman);
       return;
     }
-    await mesajYolla(secili, { metin: gidenMetin(taslak), gonderim: taslak.gonderim });
+    const cagri = seslenis(taslak.metin);
+    if (cagri && cagri.ajan !== seciliAjan) {
+      await seslen(secili, cagri);
+      return;
+    }
+    const metin = gidenMetin(cagri ? { ...taslak, metin: cagri.not } : taslak);
+    if (metin.trim() !== "") {
+      await mesajYolla(secili, { metin, gonderim: taslak.gonderim });
+    }
+  };
+
+  /**
+   * Hands what was written, with the chat's last reply, to the agent it calls: to the session this
+   * chat handed work to before, or to a new one.
+   */
+  const seslen = async (kimlik: string, { ajan, not }: Seslenis) => {
+    const ozeti = oturumOzeti(kimlik);
+    if (!hazirAjanlar.includes(ajan) || !yanindaCalisir(ozeti)(ajan)) {
+      gitmeyeniYaz(kimlik, seslenmeMetni.hazirDegil(AJAN_ADLARI[ajan].ad));
+      return;
+    }
+    if (!acik || !devredilebilirMi(acik)) {
+      gitmeyeniYaz(kimlik, seslenmeMetni.turSuruyor);
+      return;
+    }
+    if (taslak.resimler.length > 0 || (dosyaEkleme?.sayi(kimlik) ?? 0) > 0) {
+      gitmeyeniYaz(kimlik, seslenmeMetni.eklerGitmez);
+      return;
+    }
+    const note = gidenMetin({ ...taslak, metin: not });
+    const oncekiler = (durum?.ogeler ?? []).flatMap((oge) => {
+      const hedef = oge.tur === "gidenDevir" && oge.kime === ajan && oturumOzeti(oge.alici);
+      return hedef && !hedef.removed ? [hedef.session_id] : [];
+    });
+    const alici = oncekiler.at(-1);
+    try {
+      const cevap = await cekirdek.istek(
+        alici
+          ? {
+              method: "hand_off",
+              params: { from_session_id: kimlik, to_session_id: alici, note },
+            }
+          : { method: "hand_off_to_new", params: { from_session_id: kimlik, agent: ajan, note } },
+      );
+      if (!alici && cevap.type === "handed_off") {
+        setBaslatilanlar((onceki) => new Map(onceki).set(cevap.to_session_id, ajan));
+      }
+    } catch (hata) {
+      if (!(hata instanceof IstekHatasi)) {
+        throw hata;
+      }
+      if (!alici || !hata.ajanDurumu) {
+        gitmeyeniYaz(kimlik, devirMetni.gonderilemedi);
+        return;
+      }
+      // Already on record: the chat shows it as not delivered, with a way to try again.
+    }
+    gitmeyeniYaz(kimlik, null);
+    taslagiYaz(kimlik, BOS_TASLAK);
+    void listeyiYenile();
   };
 
   const siradakiniSimdiGonder = (message_id: string) => {
@@ -2036,6 +2100,12 @@ function CanliEkranlar({
   // The core refuses an agent it cannot keep in the folder of a session without a project.
   const yanindaCalisir = (kaynak: SessionSummary | null) => (ajan: AjanTuru) =>
     !kaynak?.scratch || projesizCalisirMi(ajan);
+  const seslenilenler =
+    secili === null
+      ? hazirAjanlar.filter((ajan) => !projesiz.acik || projesizCalisirMi(ajan))
+      : hazirAjanlar.filter(
+          (ajan) => ajan !== seciliAjan && yanindaCalisir(oturumOzeti(secili))(ajan),
+        );
   const catal = durum && catalBasi(durum);
   const catalBandi = (bas: NonNullable<typeof catal>) => (
     <CatalBandi
@@ -2933,7 +3003,32 @@ function CanliEkranlar({
                           )
                         }
                         metin={taslak.metin}
-                        onMetin={(metin) => taslagiYaz(taslakAnahtari(odak), { metin })}
+                        onMetin={(metin) => {
+                          const cagri = secili === null ? seslenis(metin) : null;
+                          // A chat that has not begun begins with the agent it calls.
+                          if (
+                            cagri &&
+                            /\s/.test(metin.trimStart()) &&
+                            seslenilenler.includes(cagri.ajan)
+                          ) {
+                            modelSec(cagri.ajan, null);
+                            taslagiYaz(taslakAnahtari(odak), { metin: cagri.not });
+                          } else {
+                            taslagiYaz(taslakAnahtari(odak), { metin });
+                          }
+                        }}
+                        seslenme={{
+                          ajanlar: seslenilenler,
+                          yeni: secili === null,
+                          onSec: (ajan) => {
+                            if (secili === null) {
+                              modelSec(ajan, null);
+                            }
+                            taslagiYaz(taslakAnahtari(odak), {
+                              metin: secili === null ? "" : `@${ajan} `,
+                            });
+                          },
+                        }}
                         dikte={{ taslak: taslakAnahtari(odak), sonradan: taslagaEkle }}
                         onGonder={
                           yazilabilir &&

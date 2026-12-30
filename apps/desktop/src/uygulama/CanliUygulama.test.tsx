@@ -2705,6 +2705,48 @@ describe("CanliUygulama: handing work over", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
+  it("hands the last reply to the agent a message calls, and goes on with the same session", async () => {
+    ac();
+    await oturumuAc(GONDEREN);
+    const kutu = await screen.findByRole("textbox", { name: "Mesaj" });
+
+    await userEvent.type(kutu, "@codex şuna bak{Enter}");
+
+    await waitFor(() =>
+      expect(cekirdek.gonderilen("hand_off_to_new")).toEqual([
+        {
+          method: "hand_off_to_new",
+          params: { from_session_id: "s-1", agent: "codex", note: "şuna bak" },
+        },
+      ]),
+    );
+    expect(cekirdek.gonderilen("send_message")).toEqual([]);
+    await waitFor(() => expect((kutu as HTMLTextAreaElement).value).toBe(""));
+
+    cekirdek.yayinla(giden());
+    await userEvent.type(kutu, "@codex bir daha{Enter}");
+
+    await waitFor(() =>
+      expect(cekirdek.gonderilen("hand_off")).toMatchObject([
+        { params: { from_session_id: "s-1", to_session_id: "s-2", note: "bir daha" } },
+      ]),
+    );
+  });
+
+  it("sends a message that calls the chat's own agent without the call", async () => {
+    ac();
+    await oturumuAc(GONDEREN);
+
+    await userEvent.type(
+      await screen.findByRole("textbox", { name: "Mesaj" }),
+      "@claude devam{Enter}",
+    );
+
+    await waitFor(() =>
+      expect(cekirdek.gonderilen("send_message")).toMatchObject([{ params: { text: "devam" } }]),
+    );
+  });
+
   it("opens a session for the work and lists it with its agent", async () => {
     ac();
     await oturumuAc(GONDEREN);

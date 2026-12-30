@@ -50,6 +50,15 @@ pub struct CommandRuleConfig {
     pub decision: RuleDecision,
 }
 
+/// What would happen to a command in a project of the user's.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct CommandTrial {
+    pub decision: RuleDecision,
+    /// The pattern of the row that settles it; `None` where the settings do.
+    pub rule: Option<String>,
+}
+
 /// When Codex asks before it acts, from the strictest on. Phoenix never sees
 /// a call Codex does not ask about, so its rules cannot hold for that call.
 #[derive(

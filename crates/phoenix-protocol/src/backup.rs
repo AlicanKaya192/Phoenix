@@ -16,6 +16,59 @@ pub struct BackupSettings {
     pub key_exported_at_ms: Option<u64>,
     #[serde(flatten)]
     pub care: BackupCare,
+    pub remote: BackupRemote,
+}
+
+/// The repository on the network the user wants copies of the backups in.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(default)]
+#[ts(export)]
+pub struct BackupRemote {
+    pub address: Option<String>,
+    /// Nothing leaves the computer until the user has switched it on.
+    pub on: bool,
+    /// When the last one arrived there.
+    pub sent_at_ms: Option<u64>,
+}
+
+/// Why an address is not taken.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum BackupRemoteProblem {
+    /// Neither `https://` nor SSH, or no repository.
+    NotAnAddress,
+    /// It has a name or a password in it, which git keeps better.
+    HoldsSignIn,
+}
+
+/// What became of a backup that was to be sent.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "outcome", rename_all = "snake_case")]
+#[ts(export)]
+pub enum BackupSending {
+    /// The branch of its own it stands in.
+    Sent {
+        branch: String,
+    },
+    Refused {
+        problem: BackupSendProblem,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum BackupSendProblem {
+    /// The user has it switched off, or named no repository.
+    Off,
+    /// The backup is not there any more, or is none.
+    Gone,
+    /// Whoever sees the repository could read it.
+    Unencrypted,
+    NoGit,
+    /// The repository did not answer or did not take it.
+    NotTaken,
 }
 
 /// What the user wants less of than there is at first.
@@ -42,6 +95,7 @@ pub struct BackupListing {
     pub restore_waits: bool,
     pub key_exported_at_ms: Option<u64>,
     pub care: BackupCare,
+    pub remote: BackupRemote,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

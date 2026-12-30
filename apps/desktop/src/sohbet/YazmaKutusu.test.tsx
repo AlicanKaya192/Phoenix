@@ -116,3 +116,54 @@ describe("YazmaKutusu", () => {
     );
   });
 });
+
+function Seslenen({ onSec, onGonder }: { onSec: () => void; onGonder: () => void }) {
+  const [metin, setMetin] = useState("");
+  return (
+    <YazmaKutusu
+      metin={metin}
+      onMetin={setMetin}
+      onGonder={onGonder}
+      ipucu="ipucu"
+      baglam={null}
+      model="Claude"
+      cip={null}
+      seslenme={{ ajanlar: ["codex", "gemini"], yeni: false, onSec }}
+    />
+  );
+}
+
+describe("YazmaKutusu: calling an agent by its name", () => {
+  const onSec = vi.fn();
+  const onGonder = vi.fn();
+
+  const kutu = () => screen.getByRole("textbox", { name: "Mesaj" });
+
+  it("lists them for an @, and Enter takes the one the arrows lead to", async () => {
+    onGonder.mockClear();
+    render(<Seslenen onSec={onSec} onGonder={onGonder} />);
+    expect(screen.queryByRole("listbox")).toBeNull();
+
+    await userEvent.type(kutu(), "@");
+    const liste = screen.getByRole("listbox", { name: "Kime seslenilsin" });
+    expect(liste.textContent).toContain("Codex");
+    await userEvent.keyboard("{ArrowDown}");
+    const secili = screen.getByRole("option", { selected: true });
+    expect(secili.textContent).toContain("Gemini");
+    expect(kutu().getAttribute("aria-activedescendant")).toBe(secili.id);
+    await userEvent.keyboard("{Enter}");
+
+    expect(onSec).toHaveBeenLastCalledWith("gemini");
+    expect(onGonder).not.toHaveBeenCalled();
+  });
+
+  it("goes away with Escape and comes back with the next letter", async () => {
+    render(<Seslenen onSec={onSec} onGonder={onGonder} />);
+    await userEvent.type(kutu(), "@{Escape}");
+    expect(screen.queryByRole("listbox")).toBeNull();
+
+    await userEvent.type(kutu(), "c");
+
+    expect(screen.getAllByRole("option")).toHaveLength(1);
+  });
+});

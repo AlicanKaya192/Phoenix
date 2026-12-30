@@ -27,17 +27,36 @@ export const en: YedekMetinleri = {
   geriYukle: "Restore",
 
   hedefGrubu: "Backup destination",
-  hedef: "Destination",
-  yerelKlasor: "Local folder",
-  sectiginDepo: "A repository you choose",
   klasor: "Folder",
   klasorAciklama: "Backups are written only here. Phoenix never deletes old ones.",
   klasorYok: "Not chosen. Nothing is written until you choose a folder.",
   klasorSec: "Choose folder",
   klasoruDegistir: (yol) => `Change folder: ${yol}`,
   uzakGonder: "Send to a remote repository",
-  uzakAciklama: "The backup is also sent to the remote repository you choose.",
+  uzakAciklama:
+    "Every new encrypted backup also goes to the git repository you choose. Nothing is ever overwritten.",
   uzakUyari: "When on, the encrypted backup leaves this computer every time one is made.",
+  depoAdresi: "Repository address",
+  depoAciklama:
+    "An https:// or SSH address. The git on this computer signs in; do not write a password here.",
+  adresiKaydet: "Save address",
+  sonGonderim: (zaman: string) => `Last sent: ${zaman}.`,
+  adresSorunu: {
+    not_an_address: "This is not a repository address. Write it as https://… or git@…:….",
+    holds_sign_in: "The address has a user name or a password in it. Take it out; git signs in.",
+  },
+  gonderimSorunu: {
+    off: "Sending is off, or there is no repository address.",
+    gone: "The backup is no longer there.",
+    unencrypted: "An unencrypted backup is not sent out. Turn encryption on and back up again.",
+    no_git: "No git was found on this computer.",
+    not_taken:
+      "The repository did not answer or did not take the backup. Check the address, git's sign-in and the repository's file size limit.",
+  },
+  gonderiliyor: "Sending to the repository…",
+  gonderildi: (dal: string) => `Backup written and sent to the repository: ${dal}`,
+  gonderilemedi: "The backup was written but not sent",
+  adresKaydedilemedi: "The repository address was not saved",
 
   koruma: "Protection",
   sirTaramasi: "Secret scan",

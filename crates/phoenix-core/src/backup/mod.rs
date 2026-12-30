@@ -12,6 +12,7 @@
 mod arrival;
 mod memories;
 mod place;
+mod remote;
 mod restart;
 mod search;
 
@@ -122,6 +123,7 @@ impl Backups {
             restore_waits: waiting_beside(&self.database).is_file(),
             key_exported_at_ms: settings.key_exported_at_ms,
             care: settings.care,
+            remote: settings.remote,
         }
     }
 

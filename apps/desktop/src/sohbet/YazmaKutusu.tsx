@@ -4,9 +4,11 @@ import {
   type ReactNode,
   type Ref,
   useContext,
+  useId,
   useImperativeHandle,
   useLayoutEffect,
   useRef,
+  useState,
 } from "react";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
 import { BaglamPenceresi, type EsikSecimi } from "../baglam/BaglamPenceresi";
@@ -22,6 +24,8 @@ import { SimgeDugmesi } from "../ortak/Dugme";
 import { Halka } from "../ortak/Halka";
 import { Simge } from "../ortak/Simge";
 import { kisaSayi } from "../ortak/sayi";
+import { SeslenmeListesi, satirKimligi } from "../seslenme/SeslenmeListesi";
+import { adaylar, type Seslenilen } from "../seslenme/seslen";
 import { SesliBaglami } from "../sesli/SesliSaglayici";
 import { useSohbetMetinleri } from "./metinler";
 
@@ -59,6 +63,15 @@ interface YazmaKutusuProps {
   onEkle?: () => void;
   /** The draft that is written here, for whoever dictates it. */
   dikte?: DikteYeri;
+  /** The agents a message may call by "@" at its beginning. */
+  seslenme?: Seslenme;
+}
+
+export interface Seslenme {
+  ajanlar: readonly AjanTuru[];
+  /** The chat has not begun: it begins with the one that is picked. */
+  yeni: boolean;
+  onSec: (ajan: Seslenilen) => void;
 }
 
 export interface BaglamIsleri {
@@ -100,6 +113,7 @@ export function YazmaKutusu({
   onDurdur,
   onEkle,
   dikte: dikteYeri,
+  seslenme,
 }: YazmaKutusuProps) {
   const m = useSohbetMetinleri();
   const secim = useSecimMetinleri();
@@ -150,7 +164,50 @@ export function YazmaKutusu({
     }
   };
 
+  const seslenmeKimligi = useId();
+  /** Put away with Escape while this was written. */
+  const [birakilan, setBirakilan] = useState<string | null>(null);
+  const [gezilen, setGezilen] = useState<Seslenilen | null>(null);
+  const seslenilebilir =
+    seslenme && onGonder && birakilan !== metin ? adaylar(metin, seslenme.ajanlar) : [];
+  const siradaki = seslenilebilir.find((ajan) => ajan === gezilen) ?? seslenilebilir[0];
+
+  /** Whether the key was for the list of agents. */
+  const listedeTus = (olay: KeyboardEvent<HTMLTextAreaElement>): boolean => {
+    if (!siradaki || olay.nativeEvent.isComposing) {
+      return false;
+    }
+    const kac = seslenilebilir.length;
+    const sira = seslenilebilir.indexOf(siradaki);
+    switch (olay.key) {
+      case "ArrowDown":
+        setGezilen(seslenilebilir[(sira + 1) % kac] ?? null);
+        return true;
+      case "ArrowUp":
+        setGezilen(seslenilebilir[(sira + kac - 1) % kac] ?? null);
+        return true;
+      case "Enter":
+      case "Tab":
+        if (olay.shiftKey) {
+          return false;
+        }
+        seslenme?.onSec(siradaki);
+        return true;
+      case "Escape":
+        setBirakilan(metin);
+        return true;
+      default:
+        return false;
+    }
+  };
+
   const tusaBas = (olay: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (listedeTus(olay)) {
+      olay.preventDefault();
+      // Escape would stop the turn, or close what is around the composer.
+      olay.stopPropagation();
+      return;
+    }
     // While a word is being composed, as in Japanese, Enter only accepts it.
     if (olay.key === "Enter" && !olay.shiftKey && !olay.nativeEvent.isComposing) {
       gonder(olay);
@@ -192,6 +249,15 @@ export function YazmaKutusu({
           />
         </div>
       )}
+      {siradaki && (
+        <SeslenmeListesi
+          kimlik={seslenmeKimligi}
+          ajanlar={seslenilebilir}
+          secili={siradaki}
+          yeni={seslenme?.yeni === true}
+          onSec={(ajan) => seslenme?.onSec(ajan)}
+        />
+      )}
       {hedef}
       <form className="comp" onSubmit={gonder}>
         {ekler}
@@ -203,6 +269,8 @@ export function YazmaKutusu({
           placeholder={yerTutucu ?? m.yerTutucu}
           value={metin}
           disabled={!onGonder}
+          aria-controls={siradaki && seslenmeKimligi}
+          aria-activedescendant={siradaki && satirKimligi(seslenmeKimligi, siradaki)}
           onChange={(olay) => onMetin(olay.target.value)}
           onKeyDown={tusaBas}
           onCompositionStart={() => dikte.birlesiyor(true)}

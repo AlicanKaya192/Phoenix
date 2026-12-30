@@ -66,6 +66,13 @@ export const ru: AyarMetinleri = {
   oturumGecmisi: "История сеансов",
   oturumGecmisiAciklama: "Хранится на этом компьютере в зашифрованном виде.",
   disaAktar: "Экспорт",
+  aktarAciklama:
+    "Каждый чат из списка станет отдельным файлом Markdown в выбранной папке. Текст, похожий на ключ, скрывается; файлы не шифруются.",
+  aktariliyor: "Чаты записываются…",
+  aktarildi: (sayi: number, klasor: string) =>
+    `Записано чатов: ${sayi.toLocaleString("ru")}. Папка: ${klasor}`,
+  aktarilacakYok: "Нет чатов для экспорта.",
+  aktarilamadi: "Не удалось экспортировать чаты",
   temizle: "Удалить историю",
   gizlilik: "Конфиденциальность",
   kullanimVerisi: "Отправлять данные об использовании",
@@ -179,6 +186,7 @@ export const ru: AyarMetinleri = {
   kuraliDene: "Проверить правило",
   komut: "Команда",
   eslesenKural: "Подходящее правило:",
+  kuralYok: "Подходящего правила нет; решают настройки:",
   kuralNotu:
     "Запрещающие правила действуют раньше любого режима; даже «Не спрашивать» их не обходит. Правило, разрешающее всё, не сохраняется.",
 

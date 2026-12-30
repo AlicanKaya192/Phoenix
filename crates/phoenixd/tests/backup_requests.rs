@@ -9,10 +9,12 @@ use phoenix_core::{
 use phoenix_protocol::{
     AgentKind, AgentLimits, AgentModel, AgentReport, AgentState, AuditCheck, AuditState,
     BackupCare, BackupClosed, BackupKeyExport, BackupListing, BackupOpening, BackupPart,
-    BackupPlaceProblem, BackupPreview, BackupProblem, BackupRestore, BackupSecret, BackupState,
-    BackupWrite, BoardCard, BoardLane, BoardReply, BoardRequest, CardDraft, CommandRuleConfig,
-    ErrorCode, EventKind, PermissionConfig, Request, ResponseBody, RoomReply, RoomRequest,
-    RoomView, RuleDecision, SessionChoices, ShellMode, VaultSettings, WorkspaceSettings,
+    BackupPlaceProblem, BackupPreview, BackupProblem, BackupRemote, BackupRemoteProblem,
+    BackupRestore, BackupSecret, BackupSendProblem, BackupSending, BackupState, BackupWrite,
+    BoardCard, BoardLane, BoardReply, BoardRequest, CardDraft, ChatExport, CommandRuleConfig,
+    ErrorCode, EventKind, NoteStyle, PermissionConfig, Request, ResponseBody, RoomReply,
+    RoomRequest, RoomView, RuleDecision, SessionChoices, ShellMode, VaultSettings,
+    WorkspaceSettings,
 };
 use phoenix_store::{
     AboutCopy, DatabaseKey, KEY_LEN, MASK, Store, StoreReader, StoreWriter, StoredCard, StoredEvent,
@@ -282,7 +284,7 @@ fn refused(problem: BackupPlaceProblem) -> BackupWrite {
     }
 }
 
-fn about_backups() -> [Request; 7] {
+fn about_backups() -> [Request; 10] {
     let file = || "x.phoenix-backup".to_owned();
     [
         Request::ListBackups,
@@ -306,7 +308,155 @@ fn about_backups() -> [Request; 7] {
         Request::ExportBackupKey {
             folder: "C:/".to_owned(),
         },
+        Request::SetBackupRemote {
+            address: Some("https://example.org/ben/yedek.git".to_owned()),
+            on: true,
+        },
+        Request::SendBackup { file: file() },
+        Request::ExportChats {
+            folder: "C:/".to_owned(),
+            style: note_style(),
+        },
     ]
+}
+
+fn note_style() -> NoteStyle {
+    NoteStyle {
+        folder: "Phoenix Sohbetleri".to_owned(),
+        user: "Sen".to_owned(),
+        files: "Değişen dosyalar".to_owned(),
+        utc_offset_minutes: 180,
+    }
+}
+
+async fn export(bench: &Bench, folder: &Path) -> ChatExport {
+    let request = Request::ExportChats {
+        folder: folder.display().to_string(),
+        style: note_style(),
+    };
+    match bench.ask(request).await {
+        ResponseBody::ChatsExported { export } => export,
+        other => panic!("unexpected answer: {other:?}"),
+    }
+}
+
+#[tokio::test]
+async fn chats_are_written_out_as_notes_in_a_folder_of_their_own() {
+    let dir = place("disa-aktar");
+    say(&dir, SESSION, "Merhaba: ilk/sohbet");
+    say(&dir, "s-2", "Merhaba: ilk/sohbet");
+    say(&dir, "s-3", "Listeden kaldırılan");
+    let bench = start(&dir, KEY_BYTES);
+    bench
+        .ask(Request::RemoveSession {
+            session_id: "s-3".to_owned(),
+        })
+        .await;
+    let folder = dir.join("usb");
+
+    let ChatExport::Written {
+        folder: made,
+        chats,
+    } = export(&bench, &folder).await
+    else {
+        panic!("the chats are written");
+    };
+
+    assert_eq!(chats, 2);
+    let made = PathBuf::from(made);
+    assert_eq!(made.parent(), Some(folder.as_path()));
+    let names = names_in(&made);
+    assert_eq!(names.len(), 2, "{names:?}");
+    assert!(
+        names.iter().all(|name| name.contains("Merhaba ilk sohbet")),
+        "{names:?}"
+    );
+    let text = fs::read_to_string(made.join(&names[0])).expect("the note is read");
+    assert!(text.starts_with("---\ndate: "), "{text}");
+    assert!(text.contains(" · Sen\n\nMerhaba: ilk/sohbet\n"), "{text}");
+
+    // A second time goes beside the first.
+    let again = export(&bench, &folder).await;
+    assert!(matches!(&again, ChatExport::Written { folder, .. } if Path::new(folder) != made));
+}
+
+#[tokio::test]
+async fn chats_are_not_written_where_they_must_not_be() {
+    let bench = bench("disa-aktar-olmaz");
+    for (folder, problem) in [
+        (bench.dir.join("yok"), BackupPlaceProblem::Missing),
+        (bench.dir.join("veri"), BackupPlaceProblem::PhoenixData),
+        (PathBuf::from("usb"), BackupPlaceProblem::Missing),
+    ] {
+        assert_eq!(
+            export(&bench, &folder).await,
+            ChatExport::Refused { problem },
+            "{folder:?}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn backup_goes_to_a_repository_only_encrypted_and_switched_on() {
+    let bench = bench("uzak");
+    let set_remote = async |address: &str, on: bool| {
+        let request = Request::SetBackupRemote {
+            address: Some(address.to_owned()),
+            on,
+        };
+        match bench.ask(request).await {
+            ResponseBody::BackupRemote { problem } => problem,
+            other => panic!("unexpected answer: {other:?}"),
+        }
+    };
+    let send = async |file: &str| {
+        let file = file.to_owned();
+        match bench.ask(Request::SendBackup { file }).await {
+            ResponseBody::BackupSent {
+                sending: BackupSending::Refused { problem },
+            } => problem,
+            other => panic!("unexpected answer: {other:?}"),
+        }
+    };
+    let file = bench.first_backup().await;
+    assert_eq!(send(&file).await, BackupSendProblem::Off);
+    assert_eq!(
+        set_remote("C:/yedek", true).await,
+        Some(BackupRemoteProblem::NotAnAddress)
+    );
+    assert_eq!(bench.list().await.remote, BackupRemote::default());
+
+    // Nobody listens there.
+    let nowhere = "https://127.0.0.1:9/ben/yedek.git";
+    assert_eq!(set_remote(nowhere, true).await, None);
+    assert_eq!(
+        bench.list().await.remote,
+        BackupRemote {
+            address: Some(nowhere.to_owned()),
+            on: true,
+            sent_at_ms: None
+        }
+    );
+    assert_eq!(send(&file).await, BackupSendProblem::NotTaken);
+    assert_eq!(bench.list().await.remote.sent_at_ms, None);
+    assert_eq!(
+        send("../veri/phoenix.db").await,
+        BackupSendProblem::Gone,
+        "only what is on the list"
+    );
+    let left = names_in(&bench.dir.join("veri"));
+    assert!(
+        !left.iter().any(|name| name.contains("sending")),
+        "{left:?}"
+    );
+
+    let care = BackupCare {
+        unencrypted: true,
+        ..BackupCare::default()
+    };
+    bench.ask(Request::SetBackupCare { care }).await;
+    let plain = bench.another_backup().await;
+    assert_eq!(send(&plain).await, BackupSendProblem::Unencrypted);
 }
 
 /// The helper's token is readable by the agent's own tools.

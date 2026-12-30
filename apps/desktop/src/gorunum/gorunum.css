@@ -30,6 +30,7 @@
 [data-gecis="akici"]
   :is(
     .sec-menu,
+    .ssl-liste,
     .rsm-menu,
     .bag,
     .acilir-kutu,
@@ -66,7 +67,7 @@
 }
 
 /* These two stand over their buttons. */
-[data-gecis="akici"] :is(.sec-menu, .rsm-menu, .bag) {
+[data-gecis="akici"] :is(.sec-menu, .ssl-liste, .rsm-menu, .bag) {
   animation-name: yay-menu;
   transform-origin: bottom;
 }

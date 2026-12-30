@@ -8,7 +8,7 @@ const ETKISIZ = () => {};
 export function YedekTasarimi({ onizleme = false }: { onizleme?: boolean }) {
   return (
     <>
-      <YedekSayfasi liste={LISTE} yazilmayan={YAZILMAYAN} simdi={SIMDI} tumu />
+      <YedekSayfasi liste={LISTE} yazilmayan={YAZILMAYAN} simdi={SIMDI} onUzak={ETKISIZ} tumu />
       {onizleme && (
         <GeriYukle
           onizleme={ONIZLEME}

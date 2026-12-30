@@ -66,6 +66,13 @@ export const id: AyarMetinleri = {
   oturumGecmisi: "Riwayat sesi",
   oturumGecmisiAciklama: "Disimpan terenkripsi di komputer ini.",
   disaAktar: "Ekspor",
+  aktarAciklama:
+    "Setiap obrolan di daftar menjadi satu berkas Markdown di folder yang dipilih. Teks yang mirip kunci disembunyikan; berkasnya tidak dienkripsi.",
+  aktariliyor: "Menulis obrolan…",
+  aktarildi: (sayi: number, klasor: string) =>
+    `${sayi.toLocaleString("id")} obrolan ditulis: ${klasor}`,
+  aktarilacakYok: "Tidak ada obrolan untuk diekspor.",
+  aktarilamadi: "Obrolan tidak dapat diekspor",
   temizle: "Hapus riwayat",
   gizlilik: "Privasi",
   kullanimVerisi: "Kirim data penggunaan",
@@ -180,6 +187,7 @@ export const id: AyarMetinleri = {
   kuraliDene: "Coba aturan",
   komut: "Perintah",
   eslesenKural: "Aturan yang cocok:",
+  kuralYok: "Tidak ada aturan yang cocok; pengaturan yang menentukan:",
   kuralNotu:
     'Aturan larangan berlaku sebelum mode apa pun; bahkan "Jangan tanya" tidak bisa melewatinya. Aturan yang mengizinkan semuanya tidak disimpan.',
 

@@ -75,6 +75,10 @@ pub(crate) fn is_the_windows_alone(request: &Request) -> bool {
             // It takes keys, and opens a terminal of this computer.
             | Request::Container { .. }
             | Request::ExportBackupKey { .. }
+            // They take everything that was said out of Phoenix.
+            | Request::SetBackupRemote { .. }
+            | Request::SendBackup { .. }
+            | Request::ExportChats { .. }
             // Nobody speaks to a tab.
             | Request::AskNothing { .. }
     )

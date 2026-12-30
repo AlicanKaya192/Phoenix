@@ -68,6 +68,13 @@ export const ja: AyarMetinleri = {
   oturumGecmisi: "セッション履歴",
   oturumGecmisiAciklama: "このコンピューターに暗号化して保存します。",
   disaAktar: "書き出す",
+  aktarAciklama:
+    "一覧のチャットを、選んだフォルダーに 1 つずつ Markdown ファイルとして書き出します。鍵のような文字列は隠します。ファイルは暗号化されません。",
+  aktariliyor: "チャットを書き出し中…",
+  aktarildi: (sayi: number, klasor: string) =>
+    `${sayi.toLocaleString("ja")} 件のチャットを書き出しました: ${klasor}`,
+  aktarilacakYok: "書き出すチャットはありません。",
+  aktarilamadi: "チャットを書き出せませんでした",
   temizle: "履歴を削除",
   gizlilik: "プライバシー",
   kullanimVerisi: "使用状況データを送信",
@@ -180,6 +187,7 @@ export const ja: AyarMetinleri = {
   kuraliDene: "ルールを試す",
   komut: "コマンド",
   eslesenKural: "一致したルール:",
+  kuralYok: "一致するルールはありません。設定による判断:",
   kuralNotu:
     "禁止ルールはどのモードよりも先に適用され、「確認しない」モードでも越えられません。すべてを許可するルールは保存されません。",
 

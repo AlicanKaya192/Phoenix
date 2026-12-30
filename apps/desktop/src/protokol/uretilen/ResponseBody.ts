@@ -11,15 +11,19 @@ import type { BackupKeyExport } from "./BackupKeyExport";
 import type { BackupListing } from "./BackupListing";
 import type { BackupOpening } from "./BackupOpening";
 import type { BackupPlaceProblem } from "./BackupPlaceProblem";
+import type { BackupRemoteProblem } from "./BackupRemoteProblem";
 import type { BackupRestore } from "./BackupRestore";
+import type { BackupSending } from "./BackupSending";
 import type { BackupWrite } from "./BackupWrite";
 import type { BoardReply } from "./BoardReply";
 import type { BranchSummary } from "./BranchSummary";
 import type { BridgeReply } from "./BridgeReply";
 import type { BrowserReply } from "./BrowserReply";
 import type { ChangedFile } from "./ChangedFile";
+import type { ChatExport } from "./ChatExport";
 import type { CheckpointInfo } from "./CheckpointInfo";
 import type { CheckpointRestore } from "./CheckpointRestore";
+import type { CommandTrial } from "./CommandTrial";
 import type { ComputerUsage } from "./ComputerUsage";
 import type { ContainerReply } from "./ContainerReply";
 import type { Event } from "./Event";
@@ -107,7 +111,7 @@ count: number, } | { "type": "picture_windows", windows: Array<PictureWindow> | 
 /**
  * One for each definition, in their order.
  */
-standings: Array<AgentStanding>, } | { "type": "guidelines", guidelines: Array<Guideline>, } | { "type": "guideline_file", candidates: Array<GuidelineCandidate>, } | { "type": "instructions", text: string, } | { "type": "permission_settings", settings: PermissionConfig, } | { "type": "policy", policy: PolicyReport, } | { "type": "agent_limits", limits: AgentLimits, 
+standings: Array<AgentStanding>, } | { "type": "guidelines", guidelines: Array<Guideline>, } | { "type": "guideline_file", candidates: Array<GuidelineCandidate>, } | { "type": "instructions", text: string, } | { "type": "permission_settings", settings: PermissionConfig, } | { "type": "command_trial", trial: CommandTrial, } | { "type": "policy", policy: PolicyReport, } | { "type": "agent_limits", limits: AgentLimits, 
 /**
  * Whether new turns are held back by `PauseAll`.
  */
@@ -140,4 +144,8 @@ path: string | null, } | { "type": "vault_carry", carry: VaultCarry, } | { "type
 /**
  * Why the folder was not taken; `None` when it was.
  */
-problem: BackupPlaceProblem | null, } | { "type": "backup_write", write: BackupWrite, } | { "type": "backup_preview", opening: BackupOpening, } | { "type": "backup_restore", restore: BackupRestore, } | { "type": "backup_key_export", export: BackupKeyExport, };
+problem: BackupPlaceProblem | null, } | { "type": "backup_write", write: BackupWrite, } | { "type": "backup_preview", opening: BackupOpening, } | { "type": "backup_restore", restore: BackupRestore, } | { "type": "backup_key_export", export: BackupKeyExport, } | { "type": "backup_remote", 
+/**
+ * Why the address was not taken; `None` when it was.
+ */
+problem: BackupRemoteProblem | null, } | { "type": "backup_sent", sending: BackupSending, } | { "type": "chats_exported", export: ChatExport, };

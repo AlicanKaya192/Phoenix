@@ -27,9 +27,6 @@ export const fr: YedekMetinleri = {
   geriYukle: "Restaurer",
 
   hedefGrubu: "Destination de la sauvegarde",
-  hedef: "Destination",
-  yerelKlasor: "Dossier local",
-  sectiginDepo: "Dépôt de ton choix",
   klasor: "Dossier",
   klasorAciklama:
     "Les sauvegardes ne sont écrites qu’ici. Phoenix ne supprime jamais les anciennes.",
@@ -37,8 +34,32 @@ export const fr: YedekMetinleri = {
   klasorSec: "Choisir un dossier",
   klasoruDegistir: (yol) => `Changer de dossier : ${yol}`,
   uzakGonder: "Envoyer vers un dépôt distant",
-  uzakAciklama: "La sauvegarde est aussi envoyée au dépôt distant de ton choix.",
+  uzakAciklama:
+    "Chaque nouvelle sauvegarde chiffrée part aussi vers le dépôt git choisi. Rien n’est jamais écrasé.",
   uzakUyari: "Si c’est activé, la sauvegarde chiffrée quitte cet ordinateur à chaque exécution.",
+  depoAdresi: "Adresse du dépôt",
+  depoAciklama:
+    "Une adresse https:// ou SSH. Le git de cet ordinateur se connecte lui-même ; aucun mot de passe ne doit figurer ici.",
+  adresiKaydet: "Enregistrer l’adresse",
+  sonGonderim: (zaman: string) => `Dernier envoi : ${zaman}.`,
+  adresSorunu: {
+    not_an_address: "Ce n’est pas une adresse de dépôt. Format attendu : https://… ou git@…:….",
+    holds_sign_in:
+      "L’adresse contient un nom d’utilisateur ou un mot de passe à retirer ; git se connecte lui-même.",
+  },
+  gonderimSorunu: {
+    off: "L’envoi est désactivé ou aucune adresse de dépôt n’est définie.",
+    gone: "La sauvegarde n’est plus là.",
+    unencrypted:
+      "Une sauvegarde non chiffrée n’est pas envoyée. Il faut activer le chiffrement, puis sauvegarder à nouveau.",
+    no_git: "Aucun git trouvé sur cet ordinateur.",
+    not_taken:
+      "Le dépôt n’a pas répondu ou a refusé la sauvegarde. À vérifier : l’adresse, la connexion de git et la taille maximale des fichiers du dépôt.",
+  },
+  gonderiliyor: "Envoi vers le dépôt…",
+  gonderildi: (dal: string) => `Sauvegarde écrite et envoyée au dépôt : ${dal}`,
+  gonderilemedi: "La sauvegarde est écrite mais n’a pas été envoyée",
+  adresKaydedilemedi: "L’adresse du dépôt n’a pas été enregistrée",
 
   koruma: "Protection",
   sirTaramasi: "Recherche de secrets",

@@ -386,3 +386,15 @@
     gap: 12px;
   }
 }
+
+.yed-depo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.yed-depo .inp {
+  width: 300px;
+  max-width: 100%;
+}

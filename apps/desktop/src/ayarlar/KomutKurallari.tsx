@@ -1,12 +1,12 @@
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useState } from "react";
 import { SimgeDugmesi } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
 import { KilitNedeni } from "../politika/KilitNedeni";
 import { useKilitler } from "../politika/kilitler";
 import type { CommandRuleConfig } from "../protokol/uretilen/CommandRuleConfig";
+import type { CommandTrial } from "../protokol/uretilen/CommandTrial";
 import type { RuleDecision } from "../protokol/uretilen/RuleDecision";
 import { useAyarMetinleri } from "./metinler";
-import * as ornek from "./ornekVeri";
 import { Grup, Secim } from "./parcalar";
 
 const KARARLAR: readonly RuleDecision[] = ["allow", "ask", "deny"];
@@ -31,8 +31,10 @@ interface KomutKurallariProps {
   bekliyor?: boolean;
   /** Why the last change was not saved. */
   hata?: ReactNode;
-  /** Trying a rule needs the core's matcher, which the window cannot ask yet. */
-  tumu: boolean;
+  /** Asks the core what would become of a command; it runs nothing. */
+  onDene?: (komut: string) => Promise<CommandTrial | null>;
+  /** The command that is tried from the start; the design's sample shows one. */
+  ilkKomut?: string;
 }
 
 /** The command rule table (v4b.py `komut_kurallari`). */
@@ -41,7 +43,8 @@ export function KomutKurallari({
   onKaydet,
   bekliyor = false,
   hata,
-  tumu,
+  onDene,
+  ilkKomut = "",
 }: KomutKurallariProps) {
   const m = useAyarMetinleri();
   const [taslak, setTaslak] = useState<CommandRuleConfig | null>(null);
@@ -172,19 +175,9 @@ export function KomutKurallari({
           </div>
         </div>
       )}
-      {tumu && (
+      {onDene && (
         <Grup baslik={m.kuraliDene}>
-          <div className="x4b-try">
-            <span className="flbl">{m.komut}</span>
-            <div className="inp mono">{ornek.DENENEN_KOMUT}</div>
-            <div className="x4b-res">
-              <Simge ad="check" boyut={14} />
-              <span>{m.eslesenKural}</span>
-              <span className="mono">{ornek.ESLESEN_KALIP}</span>
-              <span className="faint">·</span>
-              <span className={`pill ${KARAR_SINIFI.ask}`}>{m.kararlar.ask}</span>
-            </div>
-          </div>
+          <Deneme kurallar={kurallar} onDene={onDene} ilkKomut={ilkKomut} />
         </Grup>
       )}
       <div className="note2">
@@ -192,6 +185,65 @@ export function KomutKurallari({
         {m.kuralNotu}
       </div>
     </>
+  );
+}
+
+type DenemeProps = Required<Pick<KomutKurallariProps, "kurallar" | "onDene" | "ilkKomut">>;
+
+/** What the saved rules and settings make of a command, while it is written. */
+function Deneme({ kurallar, onDene, ilkKomut }: DenemeProps) {
+  const m = useAyarMetinleri();
+  const kimlik = useId();
+  const [komut, setKomut] = useState(ilkKomut);
+  const [sonuc, setSonuc] = useState<CommandTrial | null>(null);
+
+  // Once more for each change of the rules, which may decide otherwise.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the rules stand for the core's answer
+  useEffect(() => {
+    if (komut.trim() === "") {
+      setSonuc(null);
+      return;
+    }
+    let gecerli = true;
+    onDene(komut).then(
+      (yeni) => gecerli && setSonuc(yeni),
+      (sorun: unknown) => console.error("phoenix: the command could not be tried", sorun),
+    );
+    return () => {
+      gecerli = false;
+    };
+  }, [komut, kurallar]);
+
+  return (
+    <div className="x4b-try">
+      <label className="flbl" htmlFor={kimlik}>
+        {m.komut}
+      </label>
+      <input
+        id={kimlik}
+        className="inp mono"
+        spellCheck={false}
+        value={komut}
+        onChange={(olay) => setKomut(olay.target.value)}
+      />
+      <div className="x4b-res" role="status">
+        {sonuc && (
+          <>
+            <Simge ad={sonuc.rule === null ? "info" : "check"} boyut={14} />
+            <span>{sonuc.rule === null ? m.kuralYok : m.eslesenKural}</span>
+            {sonuc.rule !== null && (
+              <>
+                <span className="mono">{sonuc.rule}</span>
+                <span className="faint">·</span>
+              </>
+            )}
+            <span className={`pill ${KARAR_SINIFI[sonuc.decision]}`}>
+              {m.kararlar[sonuc.decision]}
+            </span>
+          </>
+        )}
+      </div>
+    </div>
   );
 }
 

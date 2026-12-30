@@ -2,6 +2,7 @@
 import type { BackupCare } from "./BackupCare";
 import type { BackupEntry } from "./BackupEntry";
 import type { BackupPlaceProblem } from "./BackupPlaceProblem";
+import type { BackupRemote } from "./BackupRemote";
 
 /**
  * What the page shows.
@@ -18,4 +19,4 @@ backups: Array<BackupEntry>,
 /**
  * A restore is prepared and takes effect when Phoenix starts again.
  */
-restore_waits: boolean, key_exported_at_ms: number | null, care: BackupCare, };
+restore_waits: boolean, key_exported_at_ms: number | null, care: BackupCare, remote: BackupRemote, };

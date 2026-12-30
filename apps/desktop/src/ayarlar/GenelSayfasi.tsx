@@ -24,6 +24,8 @@ interface GenelSayfasiProps {
   /** Asked for after the design, which has no row for either. */
   bildirim?: BildirimAyari | null;
   discord?: DiscordAyari | null;
+  /** The row that writes every chat out. */
+  aktarma?: ReactNode;
   /** A change is being saved; the switch waits for the shell's answer. */
   bekliyor?: boolean;
   /** Why the last change was not saved, shown above the settings. */
@@ -41,6 +43,7 @@ export function GenelSayfasi({
   tasima,
   bildirim,
   discord,
+  aktarma,
   bekliyor = false,
   hata,
   tumu,
@@ -113,6 +116,7 @@ export function GenelSayfasi({
           </Satir>
           {tasima && <TasimaAyari {...tasima} bekliyor={bekliyor} />}
           {!tumu && <WebAyari />}
+          {aktarma}
           {tumu && (
             <>
               <Satir ad={m.varsayilanIzinKipi}>

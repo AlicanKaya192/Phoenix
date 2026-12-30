@@ -29,6 +29,7 @@ import { KOPRU_YOK, Kopru } from "../kopru/Kopru";
 import { MCP_EKRANLARI, type McpEkrani, McpTasarimi } from "../mcp/McpTasarimi";
 import { PolitikaBaglami } from "../politika/kilitler";
 import { BOZUK_POLITIKA, ORNEK_POLITIKA } from "../politika/ornekPolitika";
+import type { CommandTrial } from "../protokol/uretilen/CommandTrial";
 import { SesOrnegi } from "../sesler/SesOrnegi";
 import { SesliBaglami } from "../sesli/SesliSaglayici";
 import { ORNEK_SESLI, ORNEK_YAZILI } from "../sesli/SesliTasarimi";
@@ -62,6 +63,10 @@ import { useAyarDizini } from "./useAyarDizini";
 import { VaultSayfasi } from "./VaultSayfasi";
 
 const ETKISIZ = () => {};
+const ornekDeneme = async (): Promise<CommandTrial> => ({
+  decision: "ask",
+  rule: ornek.ESLESEN_KALIP,
+});
 
 export type AyarEkrani =
   | "genel"
@@ -590,7 +595,13 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
     case "yardim":
       return <GuvenlikSayfasi kabuk="ask_always" dosya="free_in_project" yardimAcik tumu />;
     case "komut-kurallari":
-      return <KomutKurallari kurallar={ornek.KURALLAR} tumu />;
+      return (
+        <KomutKurallari
+          kurallar={ornek.KURALLAR}
+          onDene={ornekDeneme}
+          ilkKomut={ornek.DENENEN_KOMUT}
+        />
+      );
     case "kayitli-izinler":
       return (
         <KayitliIzinler

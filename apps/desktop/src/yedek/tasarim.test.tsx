@@ -4,7 +4,7 @@ import { TasarimKipi } from "../uygulama/TasarimKipi";
 import css from "./yedek.css?raw";
 
 describe("the design's frames of the backups", () => {
-  it("draw the page with the remote repository Phoenix does not have yet", () => {
+  it("draw the page with the repository its copies may go to", () => {
     render(<TasarimKipi ekran="ayarlar-yedek" />);
 
     for (const metin of [
@@ -15,7 +15,7 @@ describe("the design's frames of the backups", () => {
       "42 MB",
       "Yedek hedefi",
       "D:\\Yedek\\Phoenix",
-      "Yedek seçtiğin uzak depoya da gönderilir.",
+      "Şifreli her yeni yedek, seçtiğin git deposuna da gider. Hiçbir şeyin üstüne yazılmaz. Son gönderim: 17 Aralık 09:01.",
       "Açılırsa şifreli yedek her çalıştırmada bilgisayarın dışına çıkar.",
       "Sır bulunan yedek yazılmaz; bulgunun yeri gösterilir, içeriği gösterilmez.",
       "Yedeği yalnızca bu bilgisayarın anahtarı açar. Kapalıyken dosyayı eline geçiren herkes okuyabilir.",

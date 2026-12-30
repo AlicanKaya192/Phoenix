@@ -66,6 +66,13 @@ export const ptBR: AyarMetinleri = {
   oturumGecmisi: "Histórico de sessões",
   oturumGecmisiAciklama: "Guardado com criptografia neste computador.",
   disaAktar: "Exportar",
+  aktarAciklama:
+    "Cada conversa da lista vira um arquivo Markdown na pasta que você escolher. O que parece uma chave é ocultado; os arquivos não são criptografados.",
+  aktariliyor: "Gravando as conversas…",
+  aktarildi: (sayi: number, klasor: string) =>
+    `Conversas gravadas (${sayi.toLocaleString("pt-BR")}): ${klasor}`,
+  aktarilacakYok: "Não há conversa para exportar.",
+  aktarilamadi: "Não foi possível exportar as conversas",
   temizle: "Excluir histórico",
   gizlilik: "Privacidade",
   kullanimVerisi: "Enviar dados de uso",
@@ -179,6 +186,7 @@ export const ptBR: AyarMetinleri = {
   kuraliDene: "Testar regra",
   komut: "Comando",
   eslesenKural: "Regra correspondente:",
+  kuralYok: "Nenhuma regra corresponde; as configurações decidem:",
   kuralNotu:
     'As regras de proibição valem antes de qualquer modo; nem "Não perguntar" passa por elas. Uma regra que permite tudo não é salva.',
 

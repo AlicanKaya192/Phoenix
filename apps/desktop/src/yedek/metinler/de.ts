@@ -28,17 +28,38 @@ export const de: YedekMetinleri = {
   geriYukle: "Wiederherstellen",
 
   hedefGrubu: "Ziel der Sicherung",
-  hedef: "Ziel",
-  yerelKlasor: "Lokaler Ordner",
-  sectiginDepo: "Repository deiner Wahl",
   klasor: "Ordner",
   klasorAciklama: "Sicherungen landen nur hier. Phoenix löscht alte nie.",
   klasorYok: "Nicht gewählt. Ohne Ordner wird nichts geschrieben.",
   klasorSec: "Ordner wählen",
   klasoruDegistir: (yol) => `Ordner ändern: ${yol}`,
   uzakGonder: "An entferntes Repository senden",
-  uzakAciklama: "Die Sicherung geht auch an das entfernte Repository deiner Wahl.",
+  uzakAciklama:
+    "Jede neue verschlüsselte Sicherung geht auch an das Git-Repository deiner Wahl. Nichts wird je überschrieben.",
   uzakUyari: "Ist das an, verlässt die verschlüsselte Sicherung bei jedem Lauf diesen Computer.",
+  depoAdresi: "Adresse des Repositorys",
+  depoAciklama:
+    "Eine https://- oder SSH-Adresse. Das Git auf diesem Computer meldet sich an; schreib kein Passwort hierher.",
+  adresiKaydet: "Adresse speichern",
+  sonGonderim: (zaman: string) => `Zuletzt gesendet: ${zaman}.`,
+  adresSorunu: {
+    not_an_address: "Das ist keine Repository-Adresse. Schreib sie als https://… oder git@…:….",
+    holds_sign_in:
+      "In der Adresse steht ein Benutzername oder ein Passwort. Nimm es heraus; Git meldet sich an.",
+  },
+  gonderimSorunu: {
+    off: "Das Senden ist aus, oder es gibt keine Repository-Adresse.",
+    gone: "Die Sicherung ist nicht mehr da.",
+    unencrypted:
+      "Eine unverschlüsselte Sicherung wird nicht gesendet. Schalte die Verschlüsselung ein und sichere noch einmal.",
+    no_git: "Auf diesem Computer wurde kein Git gefunden.",
+    not_taken:
+      "Das Repository hat nicht geantwortet oder die Sicherung nicht angenommen. Prüfe die Adresse, die Git-Anmeldung und die Größengrenze des Repositorys.",
+  },
+  gonderiliyor: "Wird an das Repository gesendet…",
+  gonderildi: (dal: string) => `Sicherung geschrieben und an das Repository gesendet: ${dal}`,
+  gonderilemedi: "Die Sicherung wurde geschrieben, aber nicht gesendet",
+  adresKaydedilemedi: "Die Adresse wurde nicht gespeichert",
 
   koruma: "Schutz",
   sirTaramasi: "Suche nach Geheimnissen",

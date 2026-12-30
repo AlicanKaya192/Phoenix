@@ -94,6 +94,7 @@ export const ISTEK_SINIFI = {
   get_policy: "okur",
   get_routing: "okur",
   try_routing: "okur",
+  try_command: "okur",
 
   stop_session: "degistirir",
   close_computer: "degistirir",
@@ -233,6 +234,11 @@ export const ISTEK_SINIFI = {
   read_policy_again: "yerinde",
   // It loosens how the next ones are kept.
   set_backup_care: "onay",
+  // Everything that was said leaves the computer, encrypted.
+  set_backup_remote: "onay",
+  send_backup: "onay",
+  // It writes them where anybody can read them.
+  export_chats: "onay",
   // Whoever has the key can read every backup.
   export_backup_key: "onay",
 } as const satisfies Record<Request["method"], IstekSinifi>;

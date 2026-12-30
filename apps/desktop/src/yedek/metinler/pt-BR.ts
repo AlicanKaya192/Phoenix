@@ -27,17 +27,37 @@ export const ptBR: YedekMetinleri = {
   geriYukle: "Restaurar",
 
   hedefGrubu: "Destino do backup",
-  hedef: "Destino",
-  yerelKlasor: "Pasta local",
-  sectiginDepo: "Repositório à sua escolha",
   klasor: "Pasta",
   klasorAciklama: "Os backups são gravados só aqui. O Phoenix nunca apaga os antigos.",
   klasorYok: "Não escolhida. Nada é gravado enquanto você não escolher uma pasta.",
   klasorSec: "Escolher pasta",
   klasoruDegistir: (yol) => `Trocar a pasta: ${yol}`,
   uzakGonder: "Enviar a um repositório remoto",
-  uzakAciklama: "O backup também é enviado ao repositório remoto que você escolher.",
+  uzakAciklama:
+    "Cada novo backup criptografado também vai para o repositório git que você escolher. Nada é sobrescrito.",
   uzakUyari: "Se ligado, o backup criptografado sai deste computador a cada execução.",
+  depoAdresi: "Endereço do repositório",
+  depoAciklama:
+    "Um endereço https:// ou SSH. O git deste computador faz o login; não escreva a senha aqui.",
+  adresiKaydet: "Salvar endereço",
+  sonGonderim: (zaman: string) => `Último envio: ${zaman}.`,
+  adresSorunu: {
+    not_an_address: "Isto não é um endereço de repositório. Escreva como https://… ou git@…:….",
+    holds_sign_in: "O endereço contém nome de usuário ou senha. Retire-os; o git faz o login.",
+  },
+  gonderimSorunu: {
+    off: "O envio está desligado ou não há endereço de repositório.",
+    gone: "O backup não está mais lá.",
+    unencrypted:
+      "Um backup sem criptografia não é enviado. Ligue a criptografia e faça o backup de novo.",
+    no_git: "Nenhum git foi encontrado neste computador.",
+    not_taken:
+      "O repositório não respondeu ou não aceitou o backup. Verifique o endereço, o login do git e o limite de tamanho de arquivo do repositório.",
+  },
+  gonderiliyor: "Enviando ao repositório…",
+  gonderildi: (dal: string) => `Backup gravado e enviado ao repositório: ${dal}`,
+  gonderilemedi: "O backup foi gravado, mas não enviado",
+  adresKaydedilemedi: "O endereço do repositório não foi salvo",
 
   koruma: "Proteção",
   sirTaramasi: "Busca de segredos",

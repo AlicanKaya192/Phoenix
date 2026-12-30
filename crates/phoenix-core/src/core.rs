@@ -94,14 +94,14 @@ use phoenix_platform::{
 use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentQuota, AgentReport,
     AgentRole, AgentStanding, AgentState, AskedModel, AskedQuestion, BranchSummary, CodexAccess,
-    CodexApproval, CodexWriteScope, CommandRuleConfig, ComputerUse, Decision, DecisionSource,
-    Delivery, DraftAnswer, EndReason, Event, EventKind, Guideline, GuidelineCandidate,
-    GuidelineScope, KeptClosed, LEAST_COMPACT_AT, LocalModels, LookChoice, MemoryReply,
-    MemoryRequest, MemorySettings, MemoryTool, ModelSpend, MovePreview, PermissionConfig, PlanTool,
-    PolicyReport, QuotaWait, Risk, RoutingHeld, RoutingQuestion, SavedRule, SearchResult,
-    SessionMark, SessionSummary, SessionTree, SkillChanged, SpokenChat, StartAccess,
-    SuggestedSession, TurnSpend, UserDecision, VaultTool, WatcherReply, WatcherRequest,
-    WorkspaceSettings, is_effort,
+    CodexApproval, CodexWriteScope, CommandRuleConfig, CommandTrial, ComputerUse, Decision,
+    DecisionSource, Delivery, DraftAnswer, EndReason, Event, EventKind, Guideline,
+    GuidelineCandidate, GuidelineScope, KeptClosed, LEAST_COMPACT_AT, LocalModels, LookChoice,
+    MemoryReply, MemoryRequest, MemorySettings, MemoryTool, ModelSpend, MovePreview,
+    PermissionConfig, PlanTool, PolicyReport, QuotaWait, Risk, RoutingHeld, RoutingQuestion,
+    SavedRule, SearchResult, SessionMark, SessionSummary, SessionTree, SkillChanged, SpokenChat,
+    StartAccess, SuggestedSession, TurnSpend, UserDecision, VaultTool, WatcherReply,
+    WatcherRequest, WorkspaceSettings, is_effort,
 };
 use phoenix_protocol::{PictureWindow, TakenPicture};
 use phoenix_store::{DatabaseKey, SearchWords, SecretVault, StoreError, StoredCard};
@@ -411,6 +411,13 @@ impl PermissionSettings {
 pub(crate) fn is_agent_name(name: &str) -> bool {
     !name.trim().is_empty() && guidelines::is_one_line(name)
 }
+
+/// Stands for any project when a command is only tried.
+const SOME_PROJECT: &str = if cfg!(windows) {
+    "C:/phoenix-project"
+} else {
+    "/phoenix-project"
+};
 
 /// Longer than the id of any character a window offers.
 const CHARACTER_ID_LIMIT: usize = 32;
@@ -1154,6 +1161,26 @@ impl<L: AgentLauncher> Core<L> {
         Ok(())
     }
 
+    /// What the saved settings make of `command` in a project of the user's.
+    /// Nothing runs, and answers kept for one project do not count.
+    pub fn try_command(&self, command: &str) -> CommandTrial {
+        let settings = self.shared.settings();
+        let policy = Policy {
+            shell_mode: settings.shell_mode,
+            rules: settings.rules,
+            protected_paths: self.shared.closed_paths(),
+            secret_files_unasked: settings.secret_files_unasked,
+            opened: settings.opened,
+            ceiling: self.shared.limits.ceiling(AgentKind::default()),
+            ..Policy::for_project(SOME_PROJECT)
+        };
+        let (decision, rule) = policy.try_command(command);
+        CommandTrial {
+            decision,
+            rule: rule.map(str::to_owned),
+        }
+    }
+
     /// The kept answers that have not run out, also while the setting that
     /// applies them is off.
     pub fn saved_rules(&self) -> Result<Vec<SavedRule>, CoreError> {
@@ -1174,6 +1201,12 @@ impl<L: AgentLauncher> Core<L> {
             ..Policy::for_project(folder)
         }
         .closes(folder)
+    }
+
+    /// Whether `folder` is Phoenix's own or below it.
+    pub(crate) fn is_own_folder(&self, folder: &Path) -> bool {
+        let own = self.shared.own_folders();
+        own.iter().any(|own| is_inside(folder, own))
     }
 
     /// The user's vault, for the window.

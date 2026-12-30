@@ -26,9 +26,6 @@ export const ja: YedekMetinleri = {
   geriYukle: "復元",
 
   hedefGrubu: "バックアップ先",
-  hedef: "保存先",
-  yerelKlasor: "このパソコンのフォルダー",
-  sectiginDepo: "選んだリポジトリ",
   klasor: "フォルダー",
   klasorAciklama:
     "バックアップはここにだけ書き込みます。古いものを Phoenix が消すことはありません。",
@@ -36,8 +33,33 @@ export const ja: YedekMetinleri = {
   klasorSec: "フォルダーを選ぶ",
   klasoruDegistir: (yol) => `フォルダーを変更：${yol}`,
   uzakGonder: "リモートリポジトリにも送る",
-  uzakAciklama: "選んだリモートリポジトリにもバックアップを送ります。",
+  uzakAciklama:
+    "新しく作った暗号化バックアップを、選んだ Git リポジトリにも送ります。上書きは一切しません。",
   uzakUyari: "オンにすると、暗号化したバックアップが毎回このパソコンの外に出ます。",
+  depoAdresi: "リポジトリのアドレス",
+  depoAciklama:
+    "https:// または SSH のアドレス。サインインはこのパソコンの git が行います。パスワードは書かないでください。",
+  adresiKaydet: "アドレスを保存",
+  sonGonderim: (zaman: string) => `最後の送信: ${zaman}。`,
+  adresSorunu: {
+    not_an_address:
+      "リポジトリのアドレスではありません。https://… または git@…:… の形で書いてください。",
+    holds_sign_in:
+      "アドレスにユーザー名かパスワードが含まれています。取り除いてください。サインインは git が行います。",
+  },
+  gonderimSorunu: {
+    off: "送信がオフか、リポジトリのアドレスがありません。",
+    gone: "バックアップはもうありません。",
+    unencrypted:
+      "暗号化していないバックアップは外に送りません。暗号化をオンにして、もう一度バックアップしてください。",
+    no_git: "このパソコンに git が見つかりません。",
+    not_taken:
+      "リポジトリが応答しないか、バックアップを受け取りませんでした。アドレス、git のサインイン、リポジトリのファイルサイズ上限を確認してください。",
+  },
+  gonderiliyor: "リポジトリに送信中…",
+  gonderildi: (dal: string) => `バックアップを書き込み、リポジトリに送りました: ${dal}`,
+  gonderilemedi: "バックアップは書き込みましたが、送信できませんでした",
+  adresKaydedilemedi: "リポジトリのアドレスを保存できませんでした",
 
   koruma: "保護",
   sirTaramasi: "秘密情報の検査",

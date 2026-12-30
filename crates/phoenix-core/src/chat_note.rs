@@ -110,15 +110,8 @@ fn begin(
     said: &str,
 ) -> Result<Option<String>, DoorError> {
     let title = title_of(record);
-    let started = record.first().map_or_else(now_ms, |event| event.at_ms);
-    let day = local(started, style)[..10].to_owned();
-    let mut fields = format!("date: {day}\n");
-    if let Some(project) = project_of(record) {
-        let _ = writeln!(fields, "project: {}", serde_json::Value::from(project));
-    }
-    if let Some(model) = model_of(record) {
-        let _ = writeln!(fields, "model: {}", serde_json::Value::from(model));
-    }
+    let day = day_of(record, style);
+    let fields = fields_of(record, &day);
     let author = VaultAuthor {
         agent: agent_name(agent_of(record)).to_owned(),
         session_id: session_id.to_owned(),
@@ -134,6 +127,36 @@ fn begin(
         VaultWrite::Saved { path, .. } | VaultWrite::KeptBoth { path, .. } => Some(path),
         VaultWrite::HoldsSecret { .. } | VaultWrite::InvalidName | VaultWrite::TooLarge => None,
     })
+}
+
+/// A whole chat as a note of its own, by the name the user gave it; `None`
+/// when nobody said anything. The name has no ending.
+pub(crate) fn whole(record: &[Event], title: &str, style: &NoteStyle) -> Option<(String, String)> {
+    let said = written_out(record, 0, style)?;
+    let title = plain_title(&mask_secrets(title)).unwrap_or_else(|| title_of(record));
+    let day = day_of(record, style);
+    let fields = fields_of(record, &day);
+    Some((
+        format!("{day} {title}"),
+        format!("---\n{fields}---\n\n# {title}\n{said}"),
+    ))
+}
+
+/// The day the chat began, by the user's clock.
+fn day_of(record: &[Event], style: &NoteStyle) -> String {
+    let started = record.first().map_or_else(now_ms, |event| event.at_ms);
+    local(started, style)[..10].to_owned()
+}
+
+fn fields_of(record: &[Event], day: &str) -> String {
+    let mut fields = format!("date: {day}\n");
+    if let Some(project) = project_of(record) {
+        let _ = writeln!(fields, "project: {}", serde_json::Value::from(project));
+    }
+    if let Some(model) = model_of(record) {
+        let _ = writeln!(fields, "model: {}", serde_json::Value::from(model));
+    }
+    fields
 }
 
 fn go_on(vault: &Vault, path: &str, said: &str) -> Result<Option<String>, DoorError> {
@@ -210,13 +233,18 @@ fn title_of(record: &[Event]) -> String {
         EventKind::UserMessage { text } => Some(text.as_str()),
         _ => None,
     });
-    let words = first.unwrap_or_default().replace(NOT_IN_A_NAME, " ");
+    plain_title(first.unwrap_or_default())
+        .unwrap_or_else(|| agent_name(agent_of(record)).to_owned())
+}
+
+/// What of `text` can be the name of a file; `None` when nothing can.
+pub(crate) fn plain_title(text: &str) -> Option<String> {
+    let words = text.replace(NOT_IN_A_NAME, " ");
+    let words = words.replace(char::is_control, " ");
     let words: Vec<&str> = words.split_whitespace().collect();
     let title = first_words(&words.join(" "));
-    match title.trim_matches([' ', '.', ',']) {
-        "" => agent_name(agent_of(record)).to_owned(),
-        title => title.to_owned(),
-    }
+    let title = title.trim_matches([' ', '.', ',']);
+    (!title.is_empty()).then(|| title.to_owned())
 }
 
 /// The whole words at the beginning that fit; a single long one is cut.
@@ -254,7 +282,7 @@ fn project_of(record: &[Event]) -> Option<String> {
 }
 
 /// The moment by the user's clock, in the form [`utc`] gives.
-fn local(at_ms: u64, style: &NoteStyle) -> String {
+pub(crate) fn local(at_ms: u64, style: &NoteStyle) -> String {
     let ahead = i64::from(style.utc_offset_minutes) * 60_000;
     utc(at_ms.saturating_add_signed(ahead))
 }

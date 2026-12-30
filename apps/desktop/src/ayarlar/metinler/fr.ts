@@ -69,6 +69,13 @@ export const fr: AyarMetinleri = {
   oturumGecmisi: "Historique des sessions",
   oturumGecmisiAciklama: "Conservé chiffré sur cet ordinateur.",
   disaAktar: "Exporter",
+  aktarAciklama:
+    "Chaque conversation de la liste devient un fichier Markdown dans le dossier choisi. Ce qui ressemble à une clé est masqué ; les fichiers ne sont pas chiffrés.",
+  aktariliyor: "Écriture des conversations…",
+  aktarildi: (sayi: number, klasor: string) =>
+    `Conversations écrites (${sayi.toLocaleString("fr")}) : ${klasor}`,
+  aktarilacakYok: "Aucune conversation à exporter.",
+  aktarilamadi: "Les conversations n’ont pas pu être exportées",
   temizle: "Supprimer l’historique",
   gizlilik: "Confidentialité",
   kullanimVerisi: "Envoyer des données d’utilisation",
@@ -183,6 +190,7 @@ export const fr: AyarMetinleri = {
   kuraliDene: "Tester une règle",
   komut: "Commande",
   eslesenKural: "Règle correspondante :",
+  kuralYok: "Aucune règle ne correspond ; les réglages décident :",
   kuralNotu:
     "Les règles d’interdiction s’appliquent avant tout mode ; même « Ne pas demander » ne les contourne pas. Une règle qui autorise tout n’est pas enregistrée.",
 

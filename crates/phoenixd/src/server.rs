@@ -214,7 +214,10 @@ fn slow(request: &Request) -> Option<Slow> {
         | Request::MakeBackup { .. }
         | Request::PreviewBackup { .. }
         | Request::RestoreBackup { .. }
-        | Request::ExportBackupKey { .. } => Some(Slow::Backups),
+        | Request::ExportBackupKey { .. }
+        | Request::SetBackupRemote { .. }
+        | Request::SendBackup { .. }
+        | Request::ExportChats { .. } => Some(Slow::Backups),
         _ => None,
     }
 }

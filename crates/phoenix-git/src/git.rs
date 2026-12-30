@@ -139,6 +139,18 @@ impl Git {
         self
     }
 
+    /// The same, with commits made by Phoenix at `seconds` since 1970: the
+    /// same content is then the same commit.
+    pub fn committing_at(mut self, seconds: u64) -> Self {
+        let own = OWN_NAME.map(|(name, value)| (name.into(), value.into()));
+        self.variables.extend(own);
+        let date = OsString::from(format!("{seconds} +0000"));
+        for name in ["GIT_AUTHOR_DATE", "GIT_COMMITTER_DATE"] {
+            self.variables.push((name.into(), date.clone()));
+        }
+        self
+    }
+
     /// The same, with one more setting; it wins over the others.
     pub fn with_setting(mut self, setting: &str) -> Self {
         self.settings.push(setting.to_owned());

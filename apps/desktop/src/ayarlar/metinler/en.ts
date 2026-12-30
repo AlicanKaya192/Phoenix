@@ -67,6 +67,13 @@ export const en: AyarMetinleri = {
   oturumGecmisi: "Session history",
   oturumGecmisiAciklama: "Stored encrypted on this computer.",
   disaAktar: "Export",
+  aktarAciklama:
+    "Every chat on the list becomes a Markdown file of its own in the folder you choose. Text that looks like a key is hidden; the files are not encrypted.",
+  aktariliyor: "Writing the chats…",
+  aktarildi: (sayi: number, klasor: string) =>
+    `${sayi.toLocaleString("en")} ${sayi === 1 ? "chat" : "chats"} written: ${klasor}`,
+  aktarilacakYok: "There is no chat to export.",
+  aktarilamadi: "The chats could not be exported",
   temizle: "Delete history",
   gizlilik: "Privacy",
   kullanimVerisi: "Send usage data",
@@ -180,6 +187,7 @@ export const en: AyarMetinleri = {
   kuraliDene: "Try a rule",
   komut: "Command",
   eslesenKural: "Matching rule:",
+  kuralYok: "No rule matches; the settings decide:",
   kuralNotu:
     'Deny rules apply before any mode; not even "Don\'t ask" gets past them. A rule that allows everything is not saved.',
 

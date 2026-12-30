@@ -320,8 +320,7 @@ describe("Ayarlar: what is shown in the live app", () => {
     bak();
     await userEvent.click(screen.getByRole("button", { name: /Komut kuralları/ }));
     bak();
-    // Only the routing rules on the accounts page can be tried.
-    expect(screen.queryByText("Kuralı dene")).toBeNull();
+    expect(screen.getByText("Kuralı dene")).toBeTruthy();
     await sayfayaGit("Hakkında");
     bak();
   });

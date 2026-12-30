@@ -26,17 +26,36 @@ export const ko: YedekMetinleri = {
   geriYukle: "복원",
 
   hedefGrubu: "백업 위치",
-  hedef: "위치",
-  yerelKlasor: "로컬 폴더",
-  sectiginDepo: "선택한 저장소",
   klasor: "폴더",
   klasorAciklama: "백업은 여기에만 저장됩니다. Phoenix는 오래된 백업을 지우지 않습니다.",
   klasorYok: "선택하지 않음. 폴더를 고르기 전에는 아무것도 저장하지 않습니다.",
   klasorSec: "폴더 선택",
   klasoruDegistir: (yol) => `폴더 변경: ${yol}`,
   uzakGonder: "원격 저장소로 보내기",
-  uzakAciklama: "선택한 원격 저장소에도 백업을 보냅니다.",
+  uzakAciklama:
+    "새로 만든 암호화 백업을 선택한 git 저장소에도 보냅니다. 아무것도 덮어쓰지 않습니다.",
   uzakUyari: "켜면 암호화된 백업이 실행할 때마다 이 컴퓨터 밖으로 나갑니다.",
+  depoAdresi: "저장소 주소",
+  depoAciklama:
+    "https:// 또는 SSH 주소. 로그인은 이 컴퓨터의 git이 합니다. 비밀번호는 여기에 쓰지 마세요.",
+  adresiKaydet: "주소 저장",
+  sonGonderim: (zaman: string) => `마지막 전송: ${zaman}.`,
+  adresSorunu: {
+    not_an_address: "저장소 주소가 아닙니다. https://… 또는 git@…:… 형식으로 쓰세요.",
+    holds_sign_in: "주소에 사용자 이름이나 비밀번호가 있습니다. 빼 주세요. 로그인은 git이 합니다.",
+  },
+  gonderimSorunu: {
+    off: "보내기가 꺼져 있거나 저장소 주소가 없습니다.",
+    gone: "백업이 더 이상 없습니다.",
+    unencrypted: "암호화하지 않은 백업은 밖으로 보내지 않습니다. 암호화를 켜고 다시 백업하세요.",
+    no_git: "이 컴퓨터에서 git을 찾지 못했습니다.",
+    not_taken:
+      "저장소가 응답하지 않거나 백업을 받지 않았습니다. 주소, git 로그인, 저장소의 파일 크기 제한을 확인하세요.",
+  },
+  gonderiliyor: "저장소로 보내는 중…",
+  gonderildi: (dal: string) => `백업을 저장하고 저장소로 보냈습니다: ${dal}`,
+  gonderilemedi: "백업은 저장했지만 보내지 못했습니다",
+  adresKaydedilemedi: "저장소 주소를 저장하지 못했습니다",
 
   koruma: "보호",
   sirTaramasi: "비밀 정보 검사",

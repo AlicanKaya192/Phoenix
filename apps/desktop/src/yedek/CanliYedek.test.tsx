@@ -10,8 +10,10 @@ import type { BackupListing } from "../protokol/uretilen/BackupListing";
 import type { BackupOpening } from "../protokol/uretilen/BackupOpening";
 import type { BackupPlaceProblem } from "../protokol/uretilen/BackupPlaceProblem";
 import type { BackupPreview } from "../protokol/uretilen/BackupPreview";
+import type { BackupRemoteProblem } from "../protokol/uretilen/BackupRemoteProblem";
 import type { BackupRestore } from "../protokol/uretilen/BackupRestore";
 import type { BackupSecrets } from "../protokol/uretilen/BackupSecrets";
+import type { BackupSending } from "../protokol/uretilen/BackupSending";
 import type { BackupWrite } from "../protokol/uretilen/BackupWrite";
 import type { Request } from "../protokol/uretilen/Request";
 import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
@@ -65,7 +67,10 @@ class SahteCekirdek {
     restore_waits: false,
     key_exported_at_ms: null,
     care: { keeps_secrets: false, unencrypted: false },
+    remote: { address: null, on: false, sent_at_ms: null },
   };
+  adresSorunu: BackupRemoteProblem | null = null;
+  gonderim: BackupSending = { outcome: "sent", branch: "phoenix-backup/yeni" };
   klasorSorunu: BackupPlaceProblem | null = null;
   /** What each answers in turn; the last one stays. */
   yazimlar: BackupWrite[] = [{ outcome: "written", file: "yeni.phoenix-backup" }];
@@ -99,6 +104,13 @@ class SahteCekirdek {
       case "set_backup_care":
         this.liste = { ...this.liste, care: istek.params.care };
         return { type: "accepted" };
+      case "set_backup_remote":
+        if (this.adresSorunu === null) {
+          this.liste = { ...this.liste, remote: { ...istek.params, sent_at_ms: null } };
+        }
+        return { type: "backup_remote", problem: this.adresSorunu };
+      case "send_backup":
+        return { type: "backup_sent", sending: this.gonderim };
       case "make_backup":
         return { type: "backup_write", write: siradaki(this.yazimlar) };
       case "preview_backup":
@@ -231,13 +243,6 @@ describe("the page of the backups", () => {
       expect(girmeyenler).toContain(parca);
     }
     expect(screen.getByRole("region", { name: "Girenler" }).textContent).toContain("oturumların");
-  });
-
-  it("does not show what Phoenix cannot do yet", async () => {
-    await ac(new SahteCekirdek());
-
-    expect(screen.queryByText("Uzak depoya gönder")).toBeNull();
-    expect(screen.queryByText("Seçtiğin depo")).toBeNull();
   });
 
   it("can be looked at again after the core fell", async () => {
@@ -652,4 +657,62 @@ it.each(DILLER)("has a line for each thing that comes back closed in %s", async 
   );
   expect(new Set(adlar).size).toBe(KAPANANLAR.length);
   expect(adlar.every((ad) => ad && !ad.includes("undefined"))).toBe(true);
+});
+
+describe("a repository on the network", () => {
+  const ADRES = "https://github.com/ben/yedek.git";
+  const alan = () => screen.getByRole("textbox", { name: "Depo adresi" });
+  const anahtar = () => screen.getByRole("switch", { name: "Uzak depoya gönder" });
+
+  it("is written down first, and nothing goes there until it is switched on", async () => {
+    const cekirdek = new SahteCekirdek();
+    await ac(cekirdek);
+    expect(anahtar().hasAttribute("disabled")).toBe(true);
+
+    await userEvent.type(alan(), ` ${ADRES}{Enter}`);
+    await waitFor(() => expect(anahtar().hasAttribute("disabled")).toBe(false));
+    await userEvent.click(screen.getByRole("button", { name: "Şimdi yedekle" }));
+    await screen.findByText(/^Yedek yazıldı:/);
+    expect(cekirdek.gonderilen("send_backup")).toEqual([]);
+
+    await userEvent.click(anahtar());
+    await waitFor(() => expect(anahtar().ariaChecked).toBe("true"));
+    await userEvent.click(screen.getByRole("button", { name: "Şimdi yedekle" }));
+
+    expect(await screen.findByText(/depoya gönderildi: phoenix-backup\/yeni/)).toBeTruthy();
+    expect(cekirdek.gonderilen("set_backup_remote").map(({ params }) => params)).toEqual([
+      { address: ADRES, on: false },
+      { address: ADRES, on: true },
+    ]);
+    expect(cekirdek.gonderilen("send_backup").map(({ params }) => params.file)).toEqual([
+      "yeni.phoenix-backup",
+    ]);
+  });
+
+  it("says why an address is not taken and keeps what was written", async () => {
+    const cekirdek = new SahteCekirdek();
+    cekirdek.adresSorunu = "holds_sign_in";
+    await ac(cekirdek);
+
+    await userEvent.type(alan(), "https://ben:x@ornek.example/a{Enter}");
+
+    expect((await screen.findByRole("alert")).textContent).toContain("Adreste kullanıcı adı");
+    expect((alan() as HTMLInputElement).value).toBe("https://ben:x@ornek.example/a");
+  });
+
+  it("says that the backup is there although it was not sent", async () => {
+    const cekirdek = new SahteCekirdek();
+    cekirdek.liste = {
+      ...cekirdek.liste,
+      remote: { address: ADRES, on: true, sent_at_ms: null },
+    };
+    cekirdek.gonderim = { outcome: "refused", problem: "not_taken" };
+    await ac(cekirdek);
+
+    await userEvent.click(screen.getByRole("button", { name: "Şimdi yedekle" }));
+
+    const uyari = await screen.findByRole("alert");
+    expect(uyari.textContent).toContain("Yedek yazıldı ama depoya gönderilmedi");
+    expect(uyari.textContent).toContain("Depo yanıt vermedi");
+  });
 });

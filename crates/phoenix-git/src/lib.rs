@@ -17,6 +17,7 @@ mod merges;
 mod patch;
 mod restore;
 mod secrets;
+mod sending;
 mod snapshot;
 mod worktrees;
 
@@ -31,5 +32,6 @@ pub use merges::{Joined, MergeDesk, Tip, Written, clear_gone_trials};
 pub use patch::{ChangeKind, FileDiff, Hunk, Line, LineKind, MAX_LINES_PER_FILE};
 pub use restore::{Restored, SAFETY_LABEL};
 pub use secrets::is_secret;
+pub use sending::{FileToSend, send_file};
 pub use snapshot::{MAX_FILE_BYTES, SkipReason, Skipped};
 pub use worktrees::{Worktree, WorktreeError, WorktreePool, WorktreeState, repository_of};

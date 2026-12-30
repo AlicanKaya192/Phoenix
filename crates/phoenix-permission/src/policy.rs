@@ -993,6 +993,32 @@ impl Policy {
             .any(|rule| rule.decision() == RuleDecision::Deny && rule.appears_in(command))
     }
 
+    /// What would happen to a shell command, and the pattern of the rule the
+    /// user wrote that settles it.
+    pub fn try_command(&self, command: &str) -> (RuleDecision, Option<&str>) {
+        let input = json!({ "command": command });
+        let verdict = self.evaluate(ToolCall {
+            tool: SHELL_TOOLS[0],
+            input: &input,
+        });
+        let decision = match verdict {
+            Verdict::Allow => RuleDecision::Allow,
+            Verdict::Ask(_) => RuleDecision::Ask,
+            Verdict::Deny(_) => RuleDecision::Deny,
+        };
+        let is_by_a_rule =
+            !matches!(verdict, Verdict::Deny(reason) if reason != DenyReason::UserRule);
+        let rule = self.rules.iter().find(|rule| {
+            is_by_a_rule
+                && rule.decision() == decision
+                && match decision {
+                    RuleDecision::Allow => rule.covers(command),
+                    RuleDecision::Ask | RuleDecision::Deny => rule.appears_in(command),
+                }
+        });
+        (decision, rule.map(CommandRule::pattern))
+    }
+
     fn evaluate_command(&self, tool: &str, command: &str) -> Verdict {
         let rules_with = |decision| {
             self.rules
@@ -1434,6 +1460,41 @@ mod tests {
             Verdict::Deny(DenyReason::UserRule)
         );
         assert_eq!(shell(&policy, "git pull"), Verdict::Allow);
+    }
+
+    #[test]
+    fn trial_names_the_rule_that_settles_a_command() {
+        let mut policy = policy();
+        policy.rules = vec![
+            rule("git *", RuleDecision::Allow),
+            rule("git push *", RuleDecision::Deny),
+            rule("git tag *", RuleDecision::Ask),
+        ];
+
+        assert_eq!(
+            policy.try_command("git status"),
+            (RuleDecision::Allow, Some("git *"))
+        );
+        assert_eq!(
+            policy.try_command("echo a && git push origin"),
+            (RuleDecision::Deny, Some("git push *"))
+        );
+        assert_eq!(
+            policy.try_command("git tag v1"),
+            (RuleDecision::Ask, Some("git tag *"))
+        );
+        // The settings decide, not a row.
+        assert_eq!(policy.try_command("cargo test"), (RuleDecision::Ask, None));
+        policy.shell_mode = ShellMode::NeverAsk;
+        assert_eq!(
+            policy.try_command("cargo test"),
+            (RuleDecision::Allow, None)
+        );
+        // What nobody opened stays closed, whatever a row says.
+        policy.rules.push(rule("cat *", RuleDecision::Deny));
+        policy.rules.push(rule("type *", RuleDecision::Allow));
+        let closed = policy.try_command("type ~/.claude/.credentials.json");
+        assert_eq!(closed, (RuleDecision::Deny, None));
     }
 
     #[test]

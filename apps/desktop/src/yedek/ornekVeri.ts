@@ -26,6 +26,11 @@ export const LISTE: BackupListing = {
   restore_waits: false,
   key_exported_at_ms: null,
   care: { keeps_secrets: false, unencrypted: false },
+  remote: {
+    address: "https://github.com/deniz/yedek.git",
+    on: false,
+    sent_at_ms: an(17, 9, 1),
+  },
 };
 
 export const YAZILMAYAN = { at: an(22, 14, 40), yer: 1 };

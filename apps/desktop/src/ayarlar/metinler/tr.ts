@@ -65,6 +65,13 @@ export const tr = {
   oturumGecmisi: "Oturum geçmişi",
   oturumGecmisiAciklama: "Bu bilgisayarda, şifreli saklanır.",
   disaAktar: "Dışa aktar",
+  aktarAciklama:
+    "Listedeki her sohbet, seçtiğin klasörde ayrı bir Markdown dosyası olur. Anahtara benzeyen metin gizlenir; dosyalar şifresizdir.",
+  aktariliyor: "Sohbetler yazılıyor…",
+  aktarildi: (sayi: number, klasor: string) =>
+    `${sayi.toLocaleString("tr")} sohbet yazıldı: ${klasor}`,
+  aktarilacakYok: "Dışa aktarılacak sohbet yok.",
+  aktarilamadi: "Sohbetler dışa aktarılamadı",
   temizle: "Geçmişi sil",
   gizlilik: "Gizlilik",
   kullanimVerisi: "Kullanım verisi gönder",
@@ -177,6 +184,7 @@ export const tr = {
   kuraliDene: "Kuralı dene",
   komut: "Komut",
   eslesenKural: "Eşleşen kural:",
+  kuralYok: "Eşleşen kural yok, ayarların kararı:",
   kuralNotu:
     'Yasak kuralları her moddan önce uygulanır; "Sorma" bile aşamaz. Her şeye izin veren bir kural kaydedilmez.',
 

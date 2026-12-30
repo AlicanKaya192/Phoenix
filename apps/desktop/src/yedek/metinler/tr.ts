@@ -24,17 +24,36 @@ export const tr = {
   geriYukle: "Geri yükle",
 
   hedefGrubu: "Yedek hedefi",
-  hedef: "Hedef",
-  yerelKlasor: "Yerel klasör",
-  sectiginDepo: "Seçtiğin depo",
   klasor: "Klasör",
   klasorAciklama: "Yedekler yalnızca buraya yazılır. Phoenix eski yedekleri silmez.",
   klasorYok: "Seçilmedi. Klasör seçmeden hiçbir şey yazılmaz.",
   klasorSec: "Klasör seç",
   klasoruDegistir: (yol: string) => `Klasörü değiştir: ${yol}`,
   uzakGonder: "Uzak depoya gönder",
-  uzakAciklama: "Yedek seçtiğin uzak depoya da gönderilir.",
+  uzakAciklama:
+    "Şifreli her yeni yedek, seçtiğin git deposuna da gider. Hiçbir şeyin üstüne yazılmaz.",
   uzakUyari: "Açılırsa şifreli yedek her çalıştırmada bilgisayarın dışına çıkar.",
+  depoAdresi: "Depo adresi",
+  depoAciklama:
+    "https:// ya da SSH adresi. Girişi bilgisayarındaki git yapar; şifreyi buraya yazma.",
+  adresiKaydet: "Adresi kaydet",
+  sonGonderim: (zaman: string) => `Son gönderim: ${zaman}.`,
+  adresSorunu: {
+    not_an_address: "Bu bir depo adresi değil. https://… ya da git@…:… biçiminde yaz.",
+    holds_sign_in: "Adreste kullanıcı adı ya da şifre var. Onu çıkar; girişi git yapar.",
+  },
+  gonderimSorunu: {
+    off: "Gönderme kapalı ya da depo adresi yok.",
+    gone: "Yedek yerinde yok.",
+    unencrypted: "Şifresiz yedek dışarı gönderilmez. Şifrelemeyi aç ve yeniden yedekle.",
+    no_git: "Bu bilgisayarda git bulunamadı.",
+    not_taken:
+      "Depo yanıt vermedi ya da yedeği almadı. Adresi, git girişini ve deponun dosya boyutu sınırını denetle.",
+  },
+  gonderiliyor: "Depoya gönderiliyor…",
+  gonderildi: (dal: string) => `Yedek yazıldı ve depoya gönderildi: ${dal}`,
+  gonderilemedi: "Yedek yazıldı ama depoya gönderilmedi",
+  adresKaydedilemedi: "Depo adresi kaydedilmedi",
 
   koruma: "Koruma",
   sirTaramasi: "Sır taraması",

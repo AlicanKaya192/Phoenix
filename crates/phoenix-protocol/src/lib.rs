@@ -58,8 +58,9 @@ pub use asked::AskedModel;
 pub use audit::{AuditCheck, AuditFinding, AuditState, SecurityAudit};
 pub use backup::{
     BackupCare, BackupChange, BackupClosed, BackupEntry, BackupKeyExport, BackupListing,
-    BackupOpening, BackupPart, BackupPlaceProblem, BackupPreview, BackupProblem, BackupRestore,
-    BackupSecret, BackupSecrets, BackupSettings, BackupState, BackupWrite,
+    BackupOpening, BackupPart, BackupPlaceProblem, BackupPreview, BackupProblem, BackupRemote,
+    BackupRemoteProblem, BackupRestore, BackupSecret, BackupSecrets, BackupSendProblem,
+    BackupSending, BackupSettings, BackupState, BackupWrite,
 };
 pub use board::{
     BoardCard, BoardLane, BoardRefusal, BoardReply, BoardRequest, CardDraft, CardStartPlan,
@@ -166,10 +167,10 @@ pub use routing::{
     RoutingTarget, RoutingTrial,
 };
 pub use rpc::{
-    AgentHistoryEntry, AgentModel, AgentQuota, AgentReport, AgentUse, AmountUsed, ComputerUsage,
-    Delivery, ErrorCode, GpuUse, MovePreview, Request, RequestEnvelope, ResponseBody, RpcError,
-    SearchResult, ServerMessage, SessionChoices, SessionMark, SessionSummary, SnippetPart,
-    SpokenChat, TurnSpend, UserDecision,
+    AgentHistoryEntry, AgentModel, AgentQuota, AgentReport, AgentUse, AmountUsed, ChatExport,
+    ComputerUsage, Delivery, ErrorCode, GpuUse, MovePreview, Request, RequestEnvelope,
+    ResponseBody, RpcError, SearchResult, ServerMessage, SessionChoices, SessionMark,
+    SessionSummary, SnippetPart, SpokenChat, TurnSpend, UserDecision,
 };
 pub use skill::{
     FindProblem, FoundSkill, ReadySkill, SUGGEST_SKILL_TOOL, SkillChange, SkillChanged, SkillFinds,
@@ -184,9 +185,9 @@ pub use weather::{WEATHER_TOOL, weather_description, weather_schema};
 
 pub use settings::{
     AgentDefinition, AgentLimits, AgentPermissions, AgentRole, AgentStanding, CodexAccess,
-    CodexApproval, CodexWriteScope, CommandRuleConfig, FileMode, Guideline, GuidelineCandidate,
-    GuidelineScope, KeptClosed, LEAST_COMPACT_AT, PermissionConfig, RuleDecision, SavedRule,
-    ShellMode,
+    CodexApproval, CodexWriteScope, CommandRuleConfig, CommandTrial, FileMode, Guideline,
+    GuidelineCandidate, GuidelineScope, KeptClosed, LEAST_COMPACT_AT, PermissionConfig,
+    RuleDecision, SavedRule, ShellMode,
 };
 
 pub use tree::{

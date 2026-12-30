@@ -2,8 +2,8 @@ use crate::api::{LocalApiReply, LocalApiRequest};
 use crate::asked::AskedModel;
 use crate::audit::SecurityAudit;
 use crate::backup::{
-    BackupCare, BackupKeyExport, BackupListing, BackupOpening, BackupPlaceProblem, BackupRestore,
-    BackupWrite,
+    BackupCare, BackupKeyExport, BackupListing, BackupOpening, BackupPlaceProblem,
+    BackupRemoteProblem, BackupRestore, BackupSending, BackupWrite,
 };
 use crate::board::{BoardReply, BoardRequest};
 use crate::bridge::{BridgeReply, BridgeRequest};
@@ -33,16 +33,16 @@ use crate::room::{RoomReply, RoomRequest, RoomTool};
 use crate::routine::{RoutineReply, RoutineRequest};
 use crate::routing::{RoutingHeld, RoutingInput, RoutingSettings, RoutingTrial};
 use crate::settings::{
-    AgentDefinition, AgentLimits, AgentRole, AgentStanding, Guideline, GuidelineCandidate,
-    PermissionConfig, SavedRule,
+    AgentDefinition, AgentLimits, AgentRole, AgentStanding, CommandTrial, Guideline,
+    GuidelineCandidate, PermissionConfig, SavedRule,
 };
 use crate::skill::{SkillChange, SkillChanged, SkillFinds};
 use crate::thread::ThreadTool;
 use crate::tree::{BranchSummary, SessionTree, SuggestedSession};
 use crate::trigger::{TriggerReply, TriggerRequest};
 use crate::vault::{
-    NoteAnswer, VaultCarry, VaultFolderRemoval, VaultHit, VaultListing, VaultNote, VaultRemoval,
-    VaultSettings, VaultTool, VaultVersion, VaultWay, VaultWrite,
+    NoteAnswer, NoteStyle, VaultCarry, VaultFolderRemoval, VaultHit, VaultListing, VaultNote,
+    VaultRemoval, VaultSettings, VaultTool, VaultVersion, VaultWay, VaultWrite,
 };
 use crate::watcher::{WatcherReply, WatcherRequest};
 use crate::web_page::{WebPageReply, WebPageRequest};
@@ -651,6 +651,10 @@ pub enum Request {
     SetPermissionSettings {
         settings: PermissionConfig,
     },
+    /// What the saved settings make of a command; runs nothing.
+    TryCommand {
+        command: String,
+    },
     /// What the policy file limits, as it was last read.
     GetPolicy,
     /// Reads the policy file again; what it says holds from the answer on.
@@ -873,6 +877,22 @@ pub enum Request {
     /// Writes the key to a new file in `folder`. No answer ever holds it.
     ExportBackupKey {
         folder: String,
+    },
+    /// Which repository copies of the backups go to, and whether they do.
+    SetBackupRemote {
+        address: Option<String>,
+        on: bool,
+    },
+    /// Sends one of the listed backups to that repository.
+    SendBackup {
+        file: String,
+    },
+    /// Writes every chat on the list as a note of its own, in a new folder
+    /// below `folder`.
+    ExportChats {
+        folder: String,
+        /// `folder` in it is the name of the new one.
+        style: NoteStyle,
     },
 }
 
@@ -1166,6 +1186,9 @@ pub enum ResponseBody {
     PermissionSettings {
         settings: PermissionConfig,
     },
+    CommandTrial {
+        trial: CommandTrial,
+    },
     Policy {
         policy: PolicyReport,
     },
@@ -1294,6 +1317,16 @@ pub enum ResponseBody {
     BackupKeyExport {
         export: BackupKeyExport,
     },
+    BackupRemote {
+        /// Why the address was not taken; `None` when it was.
+        problem: Option<BackupRemoteProblem>,
+    },
+    BackupSent {
+        sending: BackupSending,
+    },
+    ChatsExported {
+        export: ChatExport,
+    },
 }
 
 /// What one turn used.
@@ -1374,6 +1407,23 @@ pub struct MovePreview {
     pub left_out: u32,
     /// Messages of which only the beginning goes.
     pub shortened: u32,
+}
+
+/// What became of the chats that were to be written out.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "outcome", rename_all = "snake_case")]
+#[ts(export)]
+pub enum ChatExport {
+    Written {
+        /// The new folder, by its whole path.
+        folder: String,
+        chats: u32,
+    },
+    /// Nothing was written: no chat has anything in it.
+    NothingSaid,
+    Refused {
+        problem: BackupPlaceProblem,
+    },
 }
 
 /// The newest message of one session that matched a search.

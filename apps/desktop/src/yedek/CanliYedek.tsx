@@ -100,6 +100,28 @@ export function CanliYedek({ cekirdek, kabuk, simdi = () => new Date() }: CanliY
     });
   };
 
+  /** The backup is written already, so what goes wrong here is said on its own. */
+  const depoyaGonder = async (file: string) => {
+    setOldu(`${m.yazildi(file)} ${m.gonderiliyor}`);
+    let engel: string;
+    try {
+      const cevap = await cekirdek.istek({ method: "send_backup", params: { file } });
+      if (cevap.type !== "backup_sent") {
+        return;
+      }
+      if (cevap.sending.outcome === "sent") {
+        setOldu(m.gonderildi(cevap.sending.branch));
+        await oku();
+        return;
+      }
+      engel = m.gonderimSorunu[cevap.sending.problem];
+    } catch (sorun) {
+      engel = neden(sorun);
+    }
+    setOldu(null);
+    setHata({ baslik: m.gonderilemedi, neden: engel });
+  };
+
   const yedekle = (gizle: boolean) =>
     dene(
       m.yedeklenemedi,
@@ -125,6 +147,9 @@ export function CanliYedek({ cekirdek, kabuk, simdi = () => new Date() }: CanliY
         }
         setYazilmayan(null);
         setOldu(m.yazildi(write.file));
+        if (liste?.remote.on) {
+          await depoyaGonder(write.file);
+        }
       },
       "yedek",
     );
@@ -202,6 +227,18 @@ export function CanliYedek({ cekirdek, kabuk, simdi = () => new Date() }: CanliY
         onOzen={(care) =>
           void dene(m.ozenDegismedi, async () => {
             await cekirdek.istek({ method: "set_backup_care", params: { care } });
+            await oku();
+          })
+        }
+        onUzak={(address, on) =>
+          void dene(m.adresKaydedilemedi, async () => {
+            const cevap = await cekirdek.istek({
+              method: "set_backup_remote",
+              params: { address, on },
+            });
+            if (cevap.type === "backup_remote" && cevap.problem) {
+              throw new Error(m.adresSorunu[cevap.problem]);
+            }
             await oku();
           })
         }

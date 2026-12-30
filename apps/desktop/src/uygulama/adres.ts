@@ -38,6 +38,7 @@ export const TASARIM_EKRANLARI = [
   "sohbet-saatli",
   "sohbet-kota",
   "sohbet-yeni-model",
+  "sohbet-seslenme",
   "kontrol-odasi",
   "kontrol-odasi-durduruldu",
   "kontrol-odasi-ekip",

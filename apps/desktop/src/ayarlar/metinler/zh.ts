@@ -64,6 +64,13 @@ export const zh: AyarMetinleri = {
   oturumGecmisi: "会话历史",
   oturumGecmisiAciklama: "加密保存在这台电脑上。",
   disaAktar: "导出",
+  aktarAciklama:
+    "列表中的每个对话都会在你选择的文件夹里成为一个单独的 Markdown 文件。像密钥的文字会被隐藏；文件不加密。",
+  aktariliyor: "正在写入对话…",
+  aktarildi: (sayi: number, klasor: string) =>
+    `已写入 ${sayi.toLocaleString("zh")} 个对话：${klasor}`,
+  aktarilacakYok: "没有可导出的对话。",
+  aktarilamadi: "无法导出对话",
   temizle: "删除记录",
   gizlilik: "隐私",
   kullanimVerisi: "发送使用数据",
@@ -174,6 +181,7 @@ export const zh: AyarMetinleri = {
   kuraliDene: "试用规则",
   komut: "命令",
   eslesenKural: "匹配的规则：",
+  kuralYok: "没有匹配的规则，由设置决定：",
   kuralNotu: "禁止规则先于任何模式生效；连“不询问”模式也无法绕过。允许一切的规则不会被保存。",
 
   guncelleme: "更新",

@@ -26,17 +26,38 @@ export const id: YedekMetinleri = {
   geriYukle: "Pulihkan",
 
   hedefGrubu: "Tujuan cadangan",
-  hedef: "Tujuan",
-  yerelKlasor: "Folder lokal",
-  sectiginDepo: "Repositori pilihanmu",
   klasor: "Folder",
   klasorAciklama: "Cadangan hanya ditulis di sini. Phoenix tidak pernah menghapus yang lama.",
   klasorYok: "Belum dipilih. Tidak ada yang ditulis sebelum kamu memilih folder.",
   klasorSec: "Pilih folder",
   klasoruDegistir: (yol) => `Ganti folder: ${yol}`,
   uzakGonder: "Kirim ke repositori jarak jauh",
-  uzakAciklama: "Cadangan juga dikirim ke repositori jarak jauh pilihanmu.",
+  uzakAciklama:
+    "Setiap cadangan terenkripsi yang baru juga dikirim ke repositori git yang dipilih. Tidak ada yang ditimpa.",
   uzakUyari: "Jika aktif, cadangan terenkripsi keluar dari komputer ini setiap kali dijalankan.",
+  depoAdresi: "Alamat repositori",
+  depoAciklama:
+    "Alamat https:// atau SSH. Git di komputer ini yang masuk; jangan tulis kata sandi di sini.",
+  adresiKaydet: "Simpan alamat",
+  sonGonderim: (zaman: string) => `Terakhir dikirim: ${zaman}.`,
+  adresSorunu: {
+    not_an_address: "Ini bukan alamat repositori. Tulis dalam bentuk https://… atau git@…:….",
+    holds_sign_in:
+      "Alamat ini memuat nama pengguna atau kata sandi. Hapus dulu; git yang akan masuk.",
+  },
+  gonderimSorunu: {
+    off: "Pengiriman mati atau belum ada alamat repositori.",
+    gone: "Cadangan sudah tidak ada.",
+    unencrypted:
+      "Cadangan tanpa enkripsi tidak dikirim keluar. Aktifkan enkripsi lalu cadangkan lagi.",
+    no_git: "Git tidak ditemukan di komputer ini.",
+    not_taken:
+      "Repositori tidak menjawab atau menolak cadangan. Periksa alamat, login git, dan batas ukuran berkas repositori.",
+  },
+  gonderiliyor: "Mengirim ke repositori…",
+  gonderildi: (dal: string) => `Cadangan ditulis dan dikirim ke repositori: ${dal}`,
+  gonderilemedi: "Cadangan ditulis tetapi tidak terkirim",
+  adresKaydedilemedi: "Alamat repositori tidak tersimpan",
 
   koruma: "Perlindungan",
   sirTaramasi: "Pemindaian rahasia",

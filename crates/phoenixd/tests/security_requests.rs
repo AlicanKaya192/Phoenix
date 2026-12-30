@@ -5,9 +5,10 @@
 use phoenix_adapter_claude::{BrokerLink, ClaudeHistory};
 use phoenix_core::{ClaudeLauncher, Core, KeepAwake, Recorder};
 use phoenix_protocol::{
-    AuditCheck, AuditState, CodexAccess, Decision, ErrorCode, FileMode, McpEndpoint, McpReply,
-    McpRequest, McpServerDraft, PermissionConfig, PolicyState, Request, ResponseBody, SavedRule,
-    SecurityAudit, ShellMode, VaultSettings, WorkspaceSettings,
+    AuditCheck, AuditState, CodexAccess, CommandRuleConfig, CommandTrial, Decision, ErrorCode,
+    FileMode, McpEndpoint, McpReply, McpRequest, McpServerDraft, PermissionConfig, PolicyState,
+    Request, ResponseBody, RuleDecision, SavedRule, SecurityAudit, ShellMode, VaultSettings,
+    WorkspaceSettings,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenixd::{AuditSources, CoreService, Role, Server, Service, Workspace};
@@ -104,6 +105,47 @@ fn now_ms() -> u64 {
         .duration_since(UNIX_EPOCH)
         .expect("the clock is past 1970");
     u64::try_from(since_epoch.as_millis()).expect("fits")
+}
+
+#[tokio::test]
+async fn a_command_is_tried_against_the_saved_rules_and_runs_nowhere() {
+    let Setup { service, .. } = setup("deneme").await;
+    let settings = PermissionConfig {
+        rules: vec![CommandRuleConfig {
+            pattern: "git push *".to_owned(),
+            decision: RuleDecision::Deny,
+        }],
+        ..PermissionConfig::default()
+    };
+    ask(&service, Request::SetPermissionSettings { settings }).await;
+    let trial = async |command: &str| {
+        let command = command.to_owned();
+        match ask(&service, Request::TryCommand { command }).await {
+            ResponseBody::CommandTrial { trial } => trial,
+            other => panic!("unexpected answer: {other:?}"),
+        }
+    };
+
+    assert_eq!(
+        trial("git push origin main").await,
+        CommandTrial {
+            decision: RuleDecision::Deny,
+            rule: Some("git push *".to_owned())
+        }
+    );
+    assert_eq!(
+        trial("git pull").await,
+        CommandTrial {
+            decision: RuleDecision::Ask,
+            rule: None
+        }
+    );
+    let command = "git pull".to_owned();
+    let refusal = service.call(Role::Broker, Request::TryCommand { command });
+    assert_eq!(
+        refusal.await.expect_err("the helper is refused").code,
+        ErrorCode::Forbidden
+    );
 }
 
 /// Two kept answers, written as the core writes them.

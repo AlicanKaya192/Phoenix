@@ -27,7 +27,7 @@ export function Grup({ baslik, ek, children }: GrupProps) {
 interface SatirProps {
   ad: string;
   /** The design draws an empty line when a row has no description. */
-  aciklama?: string;
+  aciklama?: ReactNode;
   /** The question mark that explains the name. */
   yardim?: ReactNode;
   /** Drawn after the name, such as the mark of a loosened setting. */

@@ -112,6 +112,7 @@ export function useAyarDizini(sayfalar: readonly CanliSayfa[]): AyarYeri[] {
         [m.worktree, m.worktreeAciklama],
         [tasima.ayar, tasima.ayarAciklama],
         [tarayici.izle.ayar, tarayici.izle.ayarAciklama],
+        [m.oturumGecmisi, m.aktarAciklama],
       ],
     ],
     ajanlar: [],
@@ -241,7 +242,12 @@ export function useAyarDizini(sayfalar: readonly CanliSayfa[]): AyarYeri[] {
       [tetik.talimat.baslik, [tetik.talimat.baslik, tetik.talimat.aciklama]],
     ],
     yedek: [
-      [yedek.hedefGrubu, yedek.hedef, yedek.klasor],
+      [
+        yedek.hedefGrubu,
+        yedek.klasor,
+        [yedek.depoAdresi, yedek.depoAciklama],
+        [yedek.uzakGonder, yedek.uzakAciklama],
+      ],
       [
         yedek.koruma,
         [yedek.sirTaramasi, yedek.sirAciklama],

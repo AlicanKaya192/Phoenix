@@ -68,6 +68,13 @@ export const de: AyarMetinleri = {
   oturumGecmisi: "Sitzungsverlauf",
   oturumGecmisiAciklama: "Verschlüsselt auf diesem Computer gespeichert.",
   disaAktar: "Exportieren",
+  aktarAciklama:
+    "Jeder Chat der Liste wird eine eigene Markdown-Datei im Ordner deiner Wahl. Was wie ein Schlüssel aussieht, wird verborgen; die Dateien sind nicht verschlüsselt.",
+  aktariliyor: "Chats werden geschrieben…",
+  aktarildi: (sayi: number, klasor: string) =>
+    `${sayi.toLocaleString("de")} ${sayi === 1 ? "Chat" : "Chats"} geschrieben: ${klasor}`,
+  aktarilacakYok: "Es gibt keinen Chat zum Exportieren.",
+  aktarilamadi: "Die Chats konnten nicht exportiert werden",
   temizle: "Verlauf löschen",
   gizlilik: "Datenschutz",
   kullanimVerisi: "Nutzungsdaten senden",
@@ -183,6 +190,7 @@ export const de: AyarMetinleri = {
   kuraliDene: "Regel testen",
   komut: "Befehl",
   eslesenKural: "Passende Regel:",
+  kuralYok: "Keine Regel passt; die Einstellungen entscheiden:",
   kuralNotu:
     'Verbotsregeln gelten vor jedem Modus; selbst "Nicht fragen" kommt nicht an ihnen vorbei. Eine Regel, die alles erlaubt, wird nicht gespeichert.',
 

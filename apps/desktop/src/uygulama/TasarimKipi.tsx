@@ -334,6 +334,35 @@ function KayitSorusuTasarimi() {
   );
 }
 
+/** An "@" is being written: whom the message goes to is picked from a list. */
+function SeslenmeTasarimi() {
+  const m = useSohbetMetinleri();
+  const [metin, setMetin] = useState("@");
+  return (
+    <Cerceve kenar={<SohbetKenari secili={null} />}>
+      <SohbetEkrani
+        ust={<UstSerit baslik={m.yeniOturum} dal={null} ajanlar={[]} />}
+        yazmaKutusu={
+          <YazmaKutusu
+            metin={metin}
+            onMetin={setMetin}
+            onGonder={hicbirSey}
+            ipucu={m.ipucu(veri.PROJE.ad)}
+            baglam={null}
+            model={veri.MODEL}
+            cip={null}
+            seslenme={{
+              ajanlar: ["claude", "codex", "gemini"],
+              yeni: false,
+              onSec: (ajan) => setMetin(`@${ajan} `),
+            }}
+          />
+        }
+      />
+    </Cerceve>
+  );
+}
+
 /** A new session's composer; its menu opens and takes a choice, but starts nothing. */
 function AjanMenusuTasarimi() {
   const m = useSohbetMetinleri();
@@ -1026,6 +1055,8 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
           </SohbetEkrani>
         </Cerceve>
       );
+    case "sohbet-seslenme":
+      return <SeslenmeTasarimi />;
     case "sohbet-yeni-model":
       return (
         <Cerceve kenar={<SohbetKenari secili={null} />}>

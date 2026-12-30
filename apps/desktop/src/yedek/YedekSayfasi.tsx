@@ -1,6 +1,6 @@
 import { type ReactNode, useContext } from "react";
 import { GevsetildiIsareti } from "../ayarlar/GevsetildiIsareti";
-import { Acilir, Anahtar, Grup, Satir, Secim } from "../ayarlar/parcalar";
+import { Acilir, Anahtar, Grup, Satir } from "../ayarlar/parcalar";
 import { DilBaglami } from "../dil/dil";
 import { Simge } from "../ortak/Simge";
 import type { BackupCare } from "../protokol/uretilen/BackupCare";
@@ -8,6 +8,8 @@ import type { BackupEntry } from "../protokol/uretilen/BackupEntry";
 import type { BackupListing } from "../protokol/uretilen/BackupListing";
 import { boyutMetni } from "../yerel/modeller";
 import { useYedekMetinleri, type YedekMetinleri } from "./metinler";
+import { UyariSatiri } from "./UyariSatiri";
+import { UzakDepo } from "./UzakDepo";
 import "./yedek.css";
 import { useKucukZaman, useYedekZamani } from "./zaman";
 
@@ -21,6 +23,7 @@ interface YedekSayfasiProps {
   onKlasorSec?: () => void;
   onAnahtar?: () => void;
   onOzen?: (ozen: BackupCare) => void;
+  onUzak?: (address: string | null, on: boolean) => void;
   onYenidenBaslat?: () => void;
   /** Something is being done; the buttons wait. */
   bekliyor?: boolean;
@@ -43,6 +46,7 @@ export function YedekSayfasi({
   onKlasorSec,
   onAnahtar,
   onOzen,
+  onUzak,
   onYenidenBaslat,
   bekliyor = false,
   yedekleniyor = false,
@@ -131,18 +135,6 @@ export function YedekSayfasi({
         )}
       </div>
       <Grup baslik={m.hedefGrubu}>
-        {tumu && (
-          <Satir ad={m.hedef}>
-            <Secim
-              etiket={m.hedef}
-              secenekler={[
-                { deger: "yerel", ad: m.yerelKlasor },
-                { deger: "depo", ad: m.sectiginDepo },
-              ]}
-              secili="yerel"
-            />
-          </Satir>
-        )}
         {tumu ? (
           <Satir ad={m.klasor}>
             <Acilir deger={klasor ?? ""} mono />
@@ -164,13 +156,14 @@ export function YedekSayfasi({
           </Satir>
         )}
         {problem && <UyariSatiri metin={m.yer[problem]} />}
-        {tumu && (
-          <>
-            <Satir ad={m.uzakGonder} aciklama={m.uzakAciklama}>
-              <Anahtar acik={false} etiket={m.uzakGonder} />
-            </Satir>
-            <UyariSatiri metin={m.uzakUyari} />
-          </>
+        {onUzak && (
+          <UzakDepo
+            uzak={liste.remote}
+            sifresiz={ozen.unencrypted}
+            bekliyor={bekliyor}
+            zaman={kucukZaman}
+            onUzak={onUzak}
+          />
         )}
       </Grup>
       <Grup baslik={m.koruma}>
@@ -215,15 +208,6 @@ function anahtarAciklamasi(
   zaman: (ms: number) => string,
 ): string {
   return an === null ? m.baskaAciklama : `${m.baskaAciklama} ${m.aktarildi(zaman(an))}`;
-}
-
-function UyariSatiri({ metin }: { metin: string }) {
-  return (
-    <div className="yed-uyari" role="note">
-      <Simge ad="alert" boyut={15} />
-      <span>{metin}</span>
-    </div>
-  );
 }
 
 interface YedekSatiriProps {

@@ -44,6 +44,7 @@ import { YerelApi } from "../yerelApi/YerelApi";
 import { CanliYonlendirme } from "../yonlendirme/CanliYonlendirme";
 import { AyarlarKabugu, type AyarSayfasi } from "./AyarlarKabugu";
 import { CanliVaultSayfasi } from "./CanliVaultSayfasi";
+import { GecmisAktarma } from "./GecmisAktarma";
 import { GenelSayfasi } from "./GenelSayfasi";
 import { GorunumSayfasi } from "./GorunumSayfasi";
 import { GuvenlikSayfasi, KayitHatasi } from "./GuvenlikSayfasi";
@@ -175,6 +176,13 @@ export function Ayarlar({
   // Who else gets in is told in the window alone.
   const sayfalar = CANLI_SAYFALAR.filter(
     (aday) => (aday !== "ada" || adaVar) && (aday !== "telefon" || !sekmede),
+  );
+  const komutuDene = useCallback(
+    async (command: string) => {
+      const cevap = await cekirdek.istek({ method: "try_command", params: { command } });
+      return cevap.type === "command_trial" ? cevap.trial : null;
+    },
+    [cekirdek],
   );
   const dizin = useAyarDizini(sayfalar);
   const govdeRef = useRef<HTMLDivElement>(null);
@@ -384,6 +392,11 @@ export function Ayarlar({
             }
             bildirim={bildirim}
             discord={discord}
+            aktarma={
+              kabuk.klasorSec && !sekmede ? (
+                <GecmisAktarma cekirdek={cekirdek} klasorSec={kabuk.klasorSec.bind(kabuk)} />
+              ) : null
+            }
             bekliyor={bekliyor}
             hata={hataKarti}
             tumu={false}
@@ -492,7 +505,7 @@ export function Ayarlar({
             onKaydet={(kurallar) => kaydet({ ...ayar, rules: kurallar })}
             bekliyor={bekliyor}
             hata={hataKarti}
-            tumu={false}
+            onDene={komutuDene}
           />
         ) : (
           <GuvenlikSayfasi

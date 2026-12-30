@@ -8,6 +8,7 @@ mod board;
 mod bridge;
 mod browser;
 mod changed;
+mod chat_export;
 mod chat_note;
 mod computer;
 mod container;
