@@ -6,12 +6,14 @@
 //! error. A file is written only as the user saw it change, and what was
 //! there before is kept in Phoenix's own folder first.
 
+mod address;
 mod difference;
 mod hub;
 mod own;
 mod place;
 mod ready;
 mod scan;
+mod source;
 mod suggested;
 mod text;
 mod web;
@@ -30,6 +32,7 @@ use phoenix_store::first_secret;
 use phoenix_vault::{Draft, read_within};
 use place::{Found, Place, problem_of};
 use scan::FILE_LIMIT;
+pub(crate) use source::{Shelves, SkillSources, SourceCard};
 use std::collections::HashMap;
 use std::fs::{self, Permissions};
 use std::hash::{BuildHasher, RandomState};
@@ -49,7 +52,7 @@ pub struct Library {
     /// Phoenix's own skills, listed before all others.
     own: Option<Arc<OwnSkills>>,
     /// Skills on GitHub.
-    hub: Option<SkillHub>,
+    hub: Option<Arc<SkillHub>>,
     /// Holds what was written over.
     copies: PathBuf,
     /// Makes ids, versions and fingerprints that no one can work out from a
@@ -88,7 +91,7 @@ impl Library {
         self
     }
 
-    pub fn with_hub(mut self, hub: SkillHub) -> Self {
+    pub fn with_hub(mut self, hub: Arc<SkillHub>) -> Self {
         self.hub = Some(hub);
         self
     }
@@ -302,4 +305,10 @@ fn copy_name(place: &Place) -> String {
 fn line_of(text: &str, at: usize) -> u32 {
     let before = text[..at].bytes().filter(|byte| *byte == b'\n').count();
     u32::try_from(before + 1).unwrap_or(u32::MAX)
+}
+
+/// A GitHub in memory, for tests of what is built on this one.
+#[cfg(test)]
+pub(crate) mod fakes {
+    pub(crate) use super::hub::tests::{CHANGELOG, Shelf, hub_on, shelf};
 }

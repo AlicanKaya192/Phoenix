@@ -256,7 +256,27 @@ key: string,
 /**
  * The tool's input as the agent gave it.
  */
-input: JsonValue, } } | { "method": "answer_skill_suggestion", "params": { session_id: string, suggestion_id: string, fingerprint: string, add: boolean, } } | { "method": "answer_settings_draft", "params": { session_id: string, draft_id: string, fingerprint: string, answer: DraftAnswer, } } | { "method": "repeat_interrupted", "params": { session_id: string, 
+input: JsonValue, } } | { "method": "answer_skill_suggestion", "params": { session_id: string, suggestion_id: string, fingerprint: string, add: boolean, } } | { "method": "suggest_agent", "params": { 
+/**
+ * The key the helper received at launch; it stands for one session.
+ */
+key: string, 
+/**
+ * The tool's input as the agent gave it.
+ */
+input: JsonValue, } } | { "method": "answer_agent_suggestion", "params": { session_id: string, suggestion_id: string, fingerprint: string, add: boolean, } } | { "method": "suggest_skills_from", "params": { 
+/**
+ * The key the helper received at launch; it stands for one session.
+ */
+key: string, 
+/**
+ * The tool's input as the agent gave it.
+ */
+input: JsonValue, } } | { "method": "look_at_skill_source", "params": { session_id: string, suggestion_id: string, fingerprint: string, } } | { "method": "answer_skill_source", "params": { session_id: string, suggestion_id: string, fingerprint: string, 
+/**
+ * The ids of the picked ones; none closes the card.
+ */
+ids: Array<string>, } } | { "method": "answer_settings_draft", "params": { session_id: string, draft_id: string, fingerprint: string, answer: DraftAnswer, } } | { "method": "repeat_interrupted", "params": { session_id: string, 
 /**
  * The `AgentLost` event the user saw them under.
  */

@@ -3,6 +3,7 @@
 //! `SKILL.md` of the skills that fit; the rest of a skill is fetched when it
 //! is added. All of it is someone else's words: shown as text, run by nobody.
 
+use super::address::{Address, is_repository_part};
 use super::own::{OwnSkills, SkillFiles, is_one_name, plain_name};
 use super::scan::{SKILL_FILE, described, shown_line};
 use super::text::decoded;
@@ -19,6 +20,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 const SEARCH: &str = "https://api.github.com/search/repositories";
+const REPOSITORIES: &str = "https://api.github.com/repos";
 const FILES: &str = "https://raw.githubusercontent.com";
 /// What GitHub is asked for beside the user's words, one search each: the
 /// topic such repositories carry, and the word itself.
@@ -30,6 +32,8 @@ const LONGEST_QUERY: usize = 100;
 const LONGEST_SKILL: u64 = 256 * 1024;
 const MOST_FILES: usize = 200;
 const MOST_BYTES: usize = 5 * 1024 * 1024;
+/// Of the skills at one address together: they are kept with the chat.
+const MOST_TEXT_OF_ONE: usize = 1024 * 1024;
 /// How long the repositories have to name their files.
 const LISTING_TIME: Duration = Duration::from_secs(25);
 /// Where a skill that is a whole repository keeps what belongs to it.
@@ -54,9 +58,9 @@ struct Repository {
     license: Option<String>,
 }
 
-/// A skill the last search showed.
+/// A skill the user was shown.
 #[derive(Clone)]
-struct Offer {
+pub(super) struct Offer {
     name: String,
     repository: String,
     license: Option<String>,
@@ -64,6 +68,14 @@ struct Offer {
     /// The skill's folder in the repository, empty for all of it.
     folder: String,
     files: Vec<RemoteFile>,
+    /// Its `SKILL.md` as it came for the user to see.
+    text: Vec<u8>,
+}
+
+/// The skills at an address, and how many more there are.
+pub(super) struct Shown {
+    pub skills: Vec<(FoundSkill, Offer)>,
+    pub left_out: usize,
 }
 
 pub struct SkillHub {
@@ -78,7 +90,7 @@ impl SkillHub {
         Self::on(Arc::new(GitHub), scratch)
     }
 
-    fn on(web: Arc<dyn Web>, scratch: PathBuf) -> Self {
+    pub(super) fn on(web: Arc<dyn Web>, scratch: PathBuf) -> Self {
         Self {
             web,
             scratch,
@@ -95,16 +107,11 @@ impl SkillHub {
             Ok(repositories) => repositories,
             Err(problem) => return failed(problem),
         };
-        let candidates = self.candidates(repositories, &words);
-        let addresses: Vec<String> = candidates
-            .iter()
-            .map(|(_, offer)| offer.address_of(&offer.path_of(SKILL_FILE)))
-            .collect();
-        let texts = self.web.fetch(&addresses, LONGEST_SKILL, &self.place());
-        let mut skills: Vec<(usize, FoundSkill, Offer)> = candidates
+        let mut skills: Vec<(usize, FoundSkill, Offer)> = self
+            .with_texts(self.candidates(repositories, &words), own)
             .into_iter()
-            .zip(texts)
-            .filter_map(|((stars, offer), text)| found(offer, stars, &text?, &words, own))
+            .map(|(skill, offer)| (score(&skill, &words), skill, offer))
+            .filter(|(score, ..)| *score > 0)
             .collect();
         // Stable, so that GitHub's own order decides between equals.
         skills.sort_by_key(|(score, ..)| std::cmp::Reverse(*score));
@@ -122,7 +129,66 @@ impl SkillHub {
     /// Fetches all files of a skill the last search showed and adds them.
     pub(super) fn add(&self, id: &str, own: &OwnSkills) -> Result<String, SkillProblem> {
         let offer = lock(&self.offers).get(id).cloned();
-        let offer = offer.ok_or(SkillProblem::Gone)?;
+        self.add_offer(&offer.ok_or(SkillProblem::Gone)?, own)
+    }
+
+    /// The skills at `address`, read without looking at anything else there;
+    /// `None` when it names no repository that can be reached.
+    pub(super) fn look_at(&self, address: &Address, own: &OwnSkills) -> Option<Shown> {
+        let mut listed = self.web.files_of(&address.repository, &self.place())?;
+        listed.files.retain(|file| address.holds(&file.path));
+        let repository = self.repository(&address.repository);
+        let mut offers = offers_of(&repository, &listed);
+        let there = offers.len();
+        offers.truncate(MOST_SHOWN);
+        let asked = !offers.is_empty();
+        let offers = offers.into_iter().map(|offer| (repository.stars, offer));
+        let mut skills = self.with_texts(offers.collect(), own);
+        if asked && skills.is_empty() {
+            return None;
+        }
+        let mut text = 0;
+        skills.retain(|(skill, _)| {
+            text += skill.text.len();
+            text <= MOST_TEXT_OF_ONE
+        });
+        Some(Shown {
+            left_out: there - skills.len(),
+            skills,
+        })
+    }
+
+    /// What GitHub says of a repository the user named; without an answer only
+    /// its name is known.
+    fn repository(&self, name: &str) -> Repository {
+        let reply = self.web.ask(&format!("{REPOSITORIES}/{name}"));
+        let told = reply
+            .filter(|reply| reply.status == 200)
+            .and_then(|reply| repository_in(&serde_json::from_slice(&reply.body).ok()?));
+        let (stars, license) = told.map_or((0, None), |told| (told.stars, told.license));
+        Repository {
+            name: name.to_owned(),
+            stars,
+            license,
+        }
+    }
+
+    /// Fetches the `SKILL.md` of each; one that does not come is left out.
+    fn with_texts(&self, offers: Vec<(u32, Offer)>, own: &OwnSkills) -> Vec<(FoundSkill, Offer)> {
+        let addresses: Vec<String> = offers
+            .iter()
+            .map(|(_, offer)| offer.address_of(&offer.path_of(SKILL_FILE)))
+            .collect();
+        let texts = self.web.fetch(&addresses, LONGEST_SKILL, &self.place());
+        offers
+            .into_iter()
+            .zip(texts)
+            .filter_map(|((stars, offer), text)| found(offer, stars, text?, own))
+            .collect()
+    }
+
+    /// Fetches all files of a skill the user was shown and adds them.
+    pub(super) fn add_offer(&self, offer: &Offer, own: &OwnSkills) -> Result<String, SkillProblem> {
         if own.has(&offer.name) {
             return Err(SkillProblem::Taken);
         }
@@ -141,6 +207,9 @@ impl SkillHub {
         let mut files = SkillFiles::new();
         for (file, content) in offer.files.iter().zip(contents) {
             let content = content.ok_or(SkillProblem::Unreachable)?;
+            if file.path == offer.path_of(SKILL_FILE) && content != offer.text {
+                return Err(SkillProblem::Gone);
+            }
             if std::str::from_utf8(&content).is_ok_and(hides_text) {
                 return Err(SkillProblem::HiddenText);
             }
@@ -311,33 +380,30 @@ fn encoded(text: &str) -> String {
 fn repositories_in(answer: &[u8]) -> Vec<Repository> {
     let answer: Value = serde_json::from_slice(answer).unwrap_or_default();
     let items = answer["items"].as_array().cloned().unwrap_or_default();
-    items
-        .iter()
-        .filter(|item| item["private"] != true)
-        .filter_map(|item| {
-            let name = item["full_name"]
-                .as_str()
-                .filter(|name| is_repository(name))?;
-            let license = item["license"]["spdx_id"].as_str();
-            Some(Repository {
-                name: name.to_owned(),
-                stars: u32::try_from(item["stargazers_count"].as_u64()?).unwrap_or(u32::MAX),
-                license: license
-                    .filter(|license| *license != "NOASSERTION")
-                    .map(|license| shown_line(license, 40)),
-            })
-        })
-        .collect()
+    items.iter().filter_map(repository_in).collect()
+}
+
+fn repository_in(item: &Value) -> Option<Repository> {
+    if item["private"] == true {
+        return None;
+    }
+    let name = item["full_name"]
+        .as_str()
+        .filter(|name| is_repository(name))?;
+    let license = item["license"]["spdx_id"].as_str();
+    Some(Repository {
+        name: name.to_owned(),
+        stars: u32::try_from(item["stargazers_count"].as_u64()?).unwrap_or(u32::MAX),
+        license: license
+            .filter(|license| *license != "NOASSERTION")
+            .map(|license| shown_line(license, 40)),
+    })
 }
 
 /// `owner/name`, which goes into addresses as it is.
 fn is_repository(name: &str) -> bool {
-    let is_part = |part: &str| {
-        let is_plain = |sign: char| sign.is_ascii_alphanumeric() || matches!(sign, '-' | '_' | '.');
-        !part.is_empty() && !part.starts_with(['-', '.']) && part.chars().all(is_plain)
-    };
     name.split_once('/')
-        .is_some_and(|(owner, name)| is_part(owner) && is_part(name))
+        .is_some_and(|(owner, name)| is_repository_part(owner) && is_repository_part(name))
 }
 
 /// Every skill of a repository once: many keep a copy for each program.
@@ -367,6 +433,7 @@ fn offers_of(repository: &Repository, listed: &RemoteFiles) -> Vec<Offer> {
                 commit: listed.commit.clone(),
                 folder: folder.to_owned(),
                 files: files_in(folder, &listed.files),
+                text: Vec::new(),
             })
         })
         .collect()
@@ -404,40 +471,42 @@ fn fitting(text: &str, words: &[String]) -> usize {
     words.iter().filter(|word| text.contains(*word)).count()
 }
 
+/// How well a skill fits: its name counts most.
+fn score(skill: &FoundSkill, words: &[String]) -> usize {
+    4 * fitting(&skill.name, words)
+        + 2 * fitting(&skill.description.to_lowercase(), words)
+        + fitting(&skill.repository.to_lowercase(), words)
+}
+
+/// The skill as the user is shown it; `None` when it is no text.
 fn found(
-    offer: Offer,
+    mut offer: Offer,
     stars: u32,
-    text: &[u8],
-    words: &[String],
+    content: Vec<u8>,
     own: &OwnSkills,
-) -> Option<(usize, FoundSkill, Offer)> {
-    let text = decoded(text)?;
-    let description = described(text);
-    let score = 4 * fitting(&offer.name, words)
-        + 2 * fitting(&description.to_lowercase(), words)
-        + fitting(&offer.repository.to_lowercase(), words);
+) -> Option<(FoundSkill, Offer)> {
+    let text = decoded(&content)?;
     let is_script = |file: &&RemoteFile| {
         let ending = file.path.rsplit_once('.').map(|(_, ending)| ending);
         ending.is_some_and(|ending| SCRIPT_ENDINGS.contains(&ending.to_lowercase().as_str()))
     };
     let count = |files: usize| u32::try_from(files).unwrap_or(u32::MAX);
-    (score > 0).then(|| {
-        let skill = FoundSkill {
-            id: new_id(),
-            name: offer.name.clone(),
-            description,
-            repository: offer.repository.clone(),
-            stars,
-            license: offer.license.clone(),
-            page: offer.page(),
-            files: count(offer.files.len()),
-            scripts: count(offer.files.iter().filter(is_script).count()),
-            hidden_text: hides_text(text),
-            taken: own.has(&offer.name),
-            text: text.trim_start_matches('\u{feff}').to_owned(),
-        };
-        (score, skill, offer)
-    })
+    let skill = FoundSkill {
+        id: new_id(),
+        name: offer.name.clone(),
+        description: described(text),
+        repository: offer.repository.clone(),
+        stars,
+        license: offer.license.clone(),
+        page: offer.page(),
+        files: count(offer.files.len()),
+        scripts: count(offer.files.iter().filter(is_script).count()),
+        hidden_text: hides_text(text),
+        taken: own.has(&offer.name),
+        text: text.trim_start_matches('\u{feff}').to_owned(),
+    };
+    offer.text = content;
+    Some((skill, offer))
 }
 
 /// Whether a reader would miss a part of the text that an agent reads. What
@@ -453,7 +522,7 @@ pub(super) fn hides_text(text: &str) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::super::web::Reply;
     use super::*;
     use phoenix_testkit::fresh_dir;
@@ -463,16 +532,17 @@ mod tests {
     const COMMIT: &str = "0123456789012345678901234567890123456789";
 
     /// The paths of files with their content.
-    type Files = Vec<(&'static str, &'static str)>;
+    pub type Files = Vec<(&'static str, &'static str)>;
 
     /// GitHub with a few repositories in memory.
     #[derive(Default)]
-    struct Shelf {
+    pub struct Shelf {
         status: u16,
         /// By `owner/name`.
         repositories: Vec<(&'static str, Files)>,
-        asked: Mutex<Vec<String>>,
-        lost: Option<&'static str>,
+        /// Every address and repository it was asked for.
+        pub asked: Mutex<Vec<String>>,
+        pub lost: Option<&'static str>,
     }
 
     impl Web for Shelf {
@@ -506,6 +576,7 @@ mod tests {
         }
 
         fn files_of(&self, repository: &str, _: &Path) -> Option<RemoteFiles> {
+            lock(&self.asked).push(repository.to_owned());
             let (_, files) = self
                 .repositories
                 .iter()
@@ -521,7 +592,7 @@ mod tests {
         }
     }
 
-    const CHANGELOG: &str = "---\nname: x\ndescription: Writes a changelog\n---\n1. Oku.\n";
+    pub const CHANGELOG: &str = "---\nname: x\ndescription: Writes a changelog\n---\n1. Oku.\n";
 
     struct Bench {
         folder: PathBuf,
@@ -534,7 +605,7 @@ mod tests {
         let folder = fresh_dir(&std::env::temp_dir().to_string_lossy(), name);
         let shelf = Arc::new(shelf);
         Bench {
-            hub: SkillHub::on(Arc::clone(&shelf) as Arc<dyn Web>, folder.join("gecici")),
+            hub: hub_on(&shelf, folder.join("gecici")),
             own: OwnSkills::new(folder.join("beceriler"), folder.join("eski"), None),
             folder,
             shelf,
@@ -556,7 +627,11 @@ mod tests {
         }
     }
 
-    fn shelf(repositories: Vec<(&'static str, Files)>) -> Shelf {
+    pub fn hub_on(shelf: &Arc<Shelf>, scratch: PathBuf) -> SkillHub {
+        SkillHub::on(Arc::clone(shelf) as Arc<dyn Web>, scratch)
+    }
+
+    pub fn shelf(repositories: Vec<(&'static str, Files)>) -> Shelf {
         Shelf {
             status: 200,
             repositories,

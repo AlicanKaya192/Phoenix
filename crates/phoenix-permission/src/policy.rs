@@ -47,6 +47,10 @@ const SKILL_TOOL: &str = "mcp__phoenix__use_skill";
 /// Phoenix's own tool that shows the user a skill made of finished work. Only
 /// the user adds it.
 const SUGGEST_TOOL: &str = "mcp__phoenix__suggest_skill";
+/// The same for an agent of the user's, and for skills on GitHub, where
+/// Phoenix looks only at an address the user wrote or said yes to.
+const SUGGEST_AGENT_TOOL: &str = "mcp__phoenix__suggest_agent";
+const SUGGEST_SKILLS_FROM_TOOL: &str = "mcp__phoenix__suggest_skills_from";
 /// Phoenix's own tool that tells an agent the user speaks with the weather of
 /// a town. Only the town's name and the days leave the computer, so nobody is
 /// asked; it is the web all the same to an agent that may not use that.
@@ -87,6 +91,8 @@ const HARMLESS_TOOLS: &[&str] = &[
     DRAFT_TOOL,
     SKILL_TOOL,
     SUGGEST_TOOL,
+    SUGGEST_AGENT_TOOL,
+    SUGGEST_SKILLS_FROM_TOOL,
     START_THREAD_TOOL,
     READ_THREADS_TOOL,
     WRITE_DOCUMENT_TOOL,
@@ -2342,6 +2348,27 @@ mod tests {
             SUGGEST_TOOL,
             format!("{OWN_SERVER}{}", phoenix_protocol::SUGGEST_SKILL_TOOL)
         );
+    }
+
+    /// The user's answer on their cards is the question.
+    #[test]
+    fn tools_that_set_phoenix_up_are_not_asked_about_whatever_is_closed() {
+        let closed = Policy {
+            confined: true,
+            plan: PlanGate::Closed,
+            ..restricted(AgentPermissions::NONE)
+        };
+        let named = [
+            phoenix_protocol::SUGGEST_AGENT_TOOL,
+            phoenix_protocol::SUGGEST_SKILLS_FROM_TOOL,
+        ];
+        for name in named {
+            let own = format!("{OWN_SERVER}{name}");
+            assert_eq!(verdict(&closed, &own, json!({})), Verdict::Allow);
+            assert!(!may_change_files(&own));
+            let other = format!("mcp__baska__{name}");
+            assert_ne!(verdict(&closed, &other, json!({})), Verdict::Allow);
+        }
     }
 
     #[test]

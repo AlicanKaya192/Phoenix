@@ -527,6 +527,7 @@ async fn branch_is_asked_of_the_cli_with_the_turn_it_ends_at() {
         computer_key: None,
         browser_key: None,
         suggest_skills: false,
+        sets_up: false,
         starts_threads: false,
         uses_phone: false,
         unwatched: None,

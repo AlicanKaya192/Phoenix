@@ -29,11 +29,16 @@ class SahteCekirdek {
   kurallar: Guideline[] = [];
   yazilanlar: Request[] = [];
   reddet = false;
+  /** The agents cannot be read. */
+  okunmaz = false;
   /** Held until the test lets it go. */
   bekle: Promise<void> | null = null;
 
   istek = async (gelen: Request): Promise<ResponseBody> => {
     if (gelen.method === "get_agent_definitions") {
+      if (this.okunmaz) {
+        throw new Error("the core is away");
+      }
       return {
         type: "agent_definitions",
         definitions: [...this.tanimlar],
@@ -118,6 +123,32 @@ const anahtar = (name: string) => screen.getByRole("switch", { name });
 const alan = (name: string) => screen.getByRole<HTMLInputElement>("textbox", { name });
 
 describe("agents", () => {
+  it("keeps an agent that was added elsewhere while the page is open", async () => {
+    const cekirdek = new SahteCekirdek();
+    cekirdek.tanimlar = [ajan("Yazar")];
+    await ac(cekirdek);
+    cekirdek.tanimlar = [...cekirdek.tanimlar, ajan("Karttan")];
+
+    await userEvent.type(alan("Ajan adı"), "2");
+    await userEvent.tab();
+
+    await waitFor(() => expect(cekirdek.yazilanlar).toHaveLength(1));
+    expect(cekirdek.tanimlar.map(({ name }) => name)).toEqual(["Yazar2", "Karttan"]);
+  });
+
+  it("writes nothing when the list cannot be read first, and says so", async () => {
+    const cekirdek = new SahteCekirdek();
+    cekirdek.tanimlar = [ajan("Yazar")];
+    await ac(cekirdek);
+    cekirdek.okunmaz = true;
+
+    await userEvent.type(alan("Ajan adı"), "2");
+    await userEvent.tab();
+
+    expect((await screen.findByRole("alert")).textContent).toContain("the core is away");
+    expect(cekirdek.yazilanlar).toEqual([]);
+  });
+
   it("adds one that only reads, and names the next one apart", async () => {
     const cekirdek = new SahteCekirdek();
     await ac(cekirdek);

@@ -3,6 +3,7 @@
 mod hooks;
 mod quota;
 mod recipes;
+mod setup;
 
 use super::super::PermissionSettings;
 use super::*;
@@ -478,7 +479,7 @@ async fn run_gets_no_way_around_its_rules() {
     ] {
         assert_eq!(key, None);
     }
-    assert!(!launched.starts_threads && !launched.suggest_skills);
+    assert!(!launched.starts_threads && !launched.suggest_skills && !launched.sets_up);
     assert!(launched.tool_servers.is_empty());
     let told = launched.instructions.expect("it is told");
     assert!(told.contains("nobody is watching"), "{told}");

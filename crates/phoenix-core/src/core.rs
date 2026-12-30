@@ -16,6 +16,7 @@ mod rooms;
 mod routed;
 mod routines;
 mod scripts;
+mod setup;
 mod starting;
 mod threads;
 mod waiting;
@@ -27,6 +28,7 @@ pub use routed::{Picked, Start};
 pub use scripts::ApiMessages;
 
 use crate::agent::{AgentLauncher, LaunchRequest, ModelsError, can_compact};
+use crate::agent_suggestion::AgentSuggestions;
 use crate::awake::{AwakeCounter, KeepAwake};
 use crate::backup::Backups;
 use crate::board::{Board, BoardFault, CardStart, start_access};
@@ -43,7 +45,9 @@ use crate::fork;
 use crate::guidelines;
 use crate::handoff;
 use crate::later::LaterMessages;
-use crate::library::{OwnSkills, SkillAnswer, SkillSuggestions, SuggestionError};
+use crate::library::{
+    OwnSkills, SkillAnswer, SkillHub, SkillSources, SkillSuggestions, SuggestionError,
+};
 use crate::limits::{Chosen, Limits, PastLimit, Surface};
 use crate::local::LocalServers;
 use crate::local_api::LocalApi;
@@ -445,6 +449,14 @@ fn load_definitions(recorder: &Recorder) -> Vec<AgentDefinition> {
     recorder.setting_as(AGENT_DEFINITIONS, |saved| each_readable(Some(saved)))
 }
 
+fn store_definitions(
+    recorder: &Recorder,
+    definitions: &[AgentDefinition],
+) -> Result<(), StoreError> {
+    let saved = serde_json::to_string(definitions).expect("definitions serialise");
+    recorder.set_setting(AGENT_DEFINITIONS, &saved)
+}
+
 fn load_limits(recorder: &Recorder) -> AgentLimits {
     recorder
         .setting(AGENT_LIMITS)
@@ -738,6 +750,10 @@ pub(crate) struct Shared {
     /// Phoenix's own skills, once their folder is known.
     skills: Option<Arc<OwnSkills>>,
     pub(crate) suggestions: SkillSuggestions,
+    pub(crate) new_agents: AgentSuggestions,
+    pub(crate) skill_sources: SkillSources,
+    /// The way to skills on GitHub, where there is one.
+    hub: Option<Arc<SkillHub>>,
     /// The cards each session waits on the user for; a turn that waits for
     /// the user is not silent.
     cards: Mutex<HashMap<String, OpenCards>>,
@@ -837,6 +853,9 @@ impl<L: AgentLauncher> Core<L> {
                 drafts: Drafts::new(Arc::clone(&recorder)),
                 skills: None,
                 suggestions: SkillSuggestions::new(Arc::clone(&recorder)),
+                new_agents: AgentSuggestions::new(Arc::clone(&recorder)),
+                skill_sources: SkillSources::new(Arc::clone(&recorder)),
+                hub: None,
                 pictures: Pictures::default(),
                 pages: PagesShown::default(),
                 recorder,
@@ -1622,9 +1641,13 @@ impl<L: AgentLauncher> Core<L> {
         if !named || ids.len() != definitions.len() {
             return Err(CoreError::InvalidDefinition);
         }
-        let saved = serde_json::to_string(&definitions).expect("definitions serialise");
-        self.recorder.set_setting(AGENT_DEFINITIONS, &saved)?;
-        *lock(&self.shared.definitions) = definitions;
+        {
+            // Held while it is stored, so that an agent added meanwhile is on
+            // both lists or on none.
+            let mut kept = lock(&self.shared.definitions);
+            store_definitions(&self.recorder, &definitions)?;
+            *kept = definitions;
+        }
         self.hold_to_definitions().await;
         Ok(())
     }
@@ -1870,6 +1893,7 @@ impl<L: AgentLauncher> Core<L> {
             computer_key: None,
             browser_key: None,
             suggest_skills: false,
+            sets_up: true,
             starts_threads: true,
             uses_phone: false,
             unwatched: None,
@@ -2034,8 +2058,9 @@ impl<L: AgentLauncher> Core<L> {
             request.suggest_skills = self.shared.suggests_skills(agent);
             request.uses_phone = self.shared.offers_phone(agent);
         }
-        request.starts_threads &=
-            is_watched && agent.takes_tools() && chat_threads::parent_of(&record).is_none();
+        let is_a_thread = chat_threads::parent_of(&record).is_some();
+        request.sets_up &= is_watched && self.shared.sets_up(agent, is_a_thread);
+        request.starts_threads &= is_watched && agent.takes_tools() && !is_a_thread;
         request.local =
             self.shared
                 .local_conversation(agent, &request.session_id, request.model.as_deref())?;
@@ -2322,6 +2347,7 @@ impl<L: AgentLauncher> Core<L> {
                 computer_key: None,
                 browser_key: None,
                 suggest_skills: false,
+                sets_up: true,
                 starts_threads: true,
                 uses_phone: false,
                 unwatched: None,
@@ -2369,6 +2395,7 @@ impl<L: AgentLauncher> Core<L> {
             computer_key: None,
             browser_key: None,
             suggest_skills: false,
+            sets_up: true,
             starts_threads: true,
             uses_phone: false,
             unwatched: None,
@@ -2669,6 +2696,7 @@ impl<L: AgentLauncher> Core<L> {
             computer_key: None,
             browser_key: None,
             suggest_skills: false,
+            sets_up: true,
             starts_threads: true,
             uses_phone: false,
             unwatched: None,
@@ -2765,6 +2793,7 @@ impl<L: AgentLauncher> Core<L> {
             computer_key: None,
             browser_key: None,
             suggest_skills: false,
+            sets_up: true,
             starts_threads: true,
             uses_phone: false,
             unwatched: None,

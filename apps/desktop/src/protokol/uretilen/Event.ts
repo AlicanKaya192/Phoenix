@@ -2,6 +2,7 @@
 import type { AgentKind } from "./AgentKind";
 import type { AgentPermissions } from "./AgentPermissions";
 import type { AgentState } from "./AgentState";
+import type { AgentSuggestionOutcome } from "./AgentSuggestionOutcome";
 import type { AppPage } from "./AppPage";
 import type { AskedBefore } from "./AskedBefore";
 import type { AskedModel } from "./AskedModel";
@@ -23,12 +24,14 @@ import type { PastPassage } from "./PastPassage";
 import type { PlanLine } from "./PlanLine";
 import type { ProgressStep } from "./ProgressStep";
 import type { QuotaWindow } from "./QuotaWindow";
+import type { RefusedSkill } from "./RefusedSkill";
 import type { Risk } from "./Risk";
 import type { RoomAuthor } from "./RoomAuthor";
 import type { RoutedRule } from "./RoutedRule";
 import type { RoutingOutcome } from "./RoutingOutcome";
 import type { RoutingStanding } from "./RoutingStanding";
 import type { SentPicture } from "./SentPicture";
+import type { SkillSourceFinds } from "./SkillSourceFinds";
 import type { SkillSuggestionOutcome } from "./SkillSuggestionOutcome";
 import type { ThreadOutcome } from "./ThreadOutcome";
 import type { TurnTiming } from "./TurnTiming";
@@ -176,7 +179,28 @@ fingerprint: string, name: string,
 /**
  * When to use it.
  */
-description: string, text: string, } | { "type": "skill_suggestion_settled", suggestion_id: string, outcome: SkillSuggestionOutcome, } | { "type": "quota_updated", windows: Array<QuotaWindow>, } | { "type": "quota_reached", 
+description: string, text: string, } | { "type": "skill_suggestion_settled", suggestion_id: string, outcome: SkillSuggestionOutcome, } | { "type": "agent_suggested", suggestion_id: string, 
+/**
+ * Echoed in the answer, so only what was shown can be added.
+ */
+fingerprint: string, name: string, role: string, } | { "type": "agent_suggestion_settled", suggestion_id: string, outcome: AgentSuggestionOutcome, } | { "type": "skill_source_suggested", suggestion_id: string, 
+/**
+ * Echoed when the user has Phoenix look, so it goes nowhere else.
+ */
+fingerprint: string, address: string, 
+/**
+ * The user did not write the address here: Phoenix goes there only
+ * once they say so.
+ */
+asks_first: boolean, } | { "type": "skill_source_read", suggestion_id: string, 
+/**
+ * Echoed in the answer, so only what was shown can be added.
+ */
+fingerprint: string, finds: SkillSourceFinds, } | { "type": "skill_source_settled", suggestion_id: string, added: Array<string>, 
+/**
+ * Those they picked too, which could not be added.
+ */
+refused: Array<RefusedSkill>, } | { "type": "quota_updated", windows: Array<QuotaWindow>, } | { "type": "quota_reached", 
 /**
  * `None` when the CLI did not say.
  */

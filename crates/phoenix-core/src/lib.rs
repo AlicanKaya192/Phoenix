@@ -1,6 +1,7 @@
 //! The session manager behind the Phoenix core process.
 
 mod agent;
+mod agent_suggestion;
 mod asking;
 mod awake;
 mod backup;
@@ -60,6 +61,7 @@ mod threads;
 mod transfer;
 mod tree;
 mod trigger;
+mod turn_counts;
 mod unheard;
 mod vault;
 mod waits;

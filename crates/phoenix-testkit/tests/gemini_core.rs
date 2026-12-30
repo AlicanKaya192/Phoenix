@@ -256,6 +256,7 @@ fn request(cwd: &Path) -> LaunchRequest {
         computer_key: None,
         browser_key: None,
         suggest_skills: false,
+        sets_up: false,
         starts_threads: false,
         uses_phone: false,
         unwatched: None,

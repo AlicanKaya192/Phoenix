@@ -41,6 +41,7 @@ mod routine;
 mod routing;
 mod rpc;
 mod settings;
+mod setup;
 mod skill;
 mod thread;
 mod tree;
@@ -175,6 +176,11 @@ pub use rpc::{
     ResponseBody, RpcError, SearchResult, ServerMessage, SessionChoices, SessionMark,
     SessionSummary, SnippetPart, SpokenChat, TurnSpend, UserDecision,
 };
+pub use setup::{
+    AgentAdding, AgentSuggestionOutcome, RefusedSkill, SUGGEST_AGENT_TOOL,
+    SUGGEST_SKILLS_FROM_TOOL, SkillSourceFinds, suggest_agent_description, suggest_agent_schema,
+    suggest_skills_from_description, suggest_skills_from_schema,
+};
 pub use skill::{
     FindProblem, FoundSkill, ReadySkill, SUGGEST_SKILL_TOOL, SkillChange, SkillChanged, SkillFinds,
     SkillProblem, SkillSuggestionOutcome, USE_SKILL_TOOL, suggest_skill_description,
@@ -288,3 +294,6 @@ pub const UNWATCHED_VARIABLE: &str = "PHOENIX_UNWATCHED";
 
 /// Set while the user wants to be shown skills their agents suggest.
 pub const SUGGEST_SKILLS_VARIABLE: &str = "PHOENIX_SUGGEST_SKILLS";
+
+/// Set where the agent may also show agents and the skills of an address.
+pub const SETUP_VARIABLE: &str = "PHOENIX_SETUP";

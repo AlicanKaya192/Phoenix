@@ -25,6 +25,8 @@ pub enum SuggestionError {
     NotOpen,
     #[error("the suggestion is not the one that was shown")]
     NotWhatWasShown,
+    #[error("Phoenix may not look for skills on GitHub")]
+    Closed,
     #[error(transparent)]
     Store(#[from] StoreError),
 }

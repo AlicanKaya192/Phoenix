@@ -34,6 +34,8 @@ import { BaglantiAyraci, KopmaAyraci } from "../kopma/KopmaSatirlari";
 import { SurdurulemediKarti } from "../kopma/SurdurulemediKarti";
 import { YaridaKalanKarti } from "../kopma/YaridaKalanKarti";
 import { TelegramdanYazan } from "../kopru/TelegramdanYazan";
+import { AjanOnerisiKarti } from "../kurulumOnerisi/AjanOnerisiKarti";
+import { BeceriKaynagiKarti } from "../kurulumOnerisi/BeceriKaynagiKarti";
 import { AcilmayanSunucular } from "../mcp/AcilmayanSunucular";
 import { OdadanMesaj } from "../oda/ekipOdasi/OdadanMesaj";
 import { KartMesaji } from "../oda/pano/KartMesaji";
@@ -381,6 +383,20 @@ function ParcaGorunumu({
       return (
         <>
           <BeceriOnerisiKarti oneri={parca} />
+          {parca.sonuc === null && <PenceredeCevapla />}
+        </>
+      );
+    case "ajanOnerisi":
+      return (
+        <>
+          <AjanOnerisiKarti oneri={parca} />
+          {parca.sonuc === null && <PenceredeCevapla />}
+        </>
+      );
+    case "beceriKaynagi":
+      return (
+        <>
+          <BeceriKaynagiKarti kaynak={parca} />
           {parca.sonuc === null && <PenceredeCevapla />}
         </>
       );

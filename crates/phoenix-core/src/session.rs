@@ -25,8 +25,9 @@ use phoenix_permission::plan_tool;
 use phoenix_protocol::{
     AgentKind, AgentPermissions, CodexAccess, ContextBreakdown, Delivery, DocumentTool, EndReason,
     EventKind, MemoryTool, NoteAnswer, PROPOSE_SETTINGS_TOOL, PlanTool, RoomTool, RoutingQuestion,
-    RoutingStanding, SUGGEST_SKILL_TOOL, SpokenChat, ThreadTool, USE_BROWSER_TOOL,
-    USE_COMPUTER_TOOL, USE_PHONE_TOOL, USE_SKILL_TOOL, WEATHER_TOOL, WaitReason,
+    RoutingStanding, SUGGEST_AGENT_TOOL, SUGGEST_SKILL_TOOL, SUGGEST_SKILLS_FROM_TOOL, SpokenChat,
+    ThreadTool, USE_BROWSER_TOOL, USE_COMPUTER_TOOL, USE_PHONE_TOOL, USE_SKILL_TOOL, WEATHER_TOOL,
+    WaitReason,
 };
 use std::borrow::Cow;
 use std::collections::{HashMap, VecDeque};
@@ -407,7 +408,7 @@ pub(crate) async fn run_session<L: AgentLauncher>(
     context.shared.mcp.forget_session(&context.session_id);
     context.shared.pages.start_over(&context.session_id);
     context.shared.drafts.start_over(&context.session_id);
-    context.shared.suggestions.start_over(&context.session_id);
+    start_suggestions_over(&context);
     context.shared.plans.forget_session(&context.session_id);
     context.shared.memory.forget_session(&context.session_id);
     context.shared.rooms.forget_session(&context.session_id);
@@ -1095,6 +1096,7 @@ async fn restart<L: AgentLauncher>(
                 .flatten()
         }),
         suggest_skills: is_watched && context.shared.suggests_skills(context.agent),
+        sets_up: is_watched && context.shared.sets_up(context.agent, context.is_a_thread),
         starts_threads: is_watched && context.agent.takes_tools() && !context.is_a_thread,
         uses_phone: is_watched && !context.contained && context.shared.offers_phone(context.agent),
         unwatched: context.unwatched.clone().map(|run| Unwatched {
@@ -1348,12 +1350,20 @@ fn edited_documents<L: AgentLauncher>(context: &SessionContext<L>) -> Option<Str
     documents::notice(&record)
 }
 
+/// Lets the agent suggest again what it may suggest only so often in a turn.
+fn start_suggestions_over<L: AgentLauncher>(context: &SessionContext<L>) {
+    let session_id = &context.session_id;
+    context.shared.suggestions.start_over(session_id);
+    context.shared.new_agents.start_over(session_id);
+    context.shared.skill_sources.start_over(session_id);
+}
+
 fn started<L: AgentLauncher>(context: &SessionContext<L>, turn: &mut Turn) {
     if !turn.running {
         turn.running = true;
         context.shared.pages.start_over(&context.session_id);
         context.shared.drafts.start_over(&context.session_id);
-        context.shared.suggestions.start_over(&context.session_id);
+        start_suggestions_over(context);
         context.awake.turn_started();
     }
     note_activity(turn);
@@ -1597,6 +1607,14 @@ fn serve_in_background<L: AgentLauncher>(context: &SessionContext<L>, call: OwnT
         }
         if call.tool == SUGGEST_SKILL_TOOL {
             let answer = shared.suggest_skill(&session_id, &call.input).await;
+            return call.answer(answer.done, &answer.text);
+        }
+        if call.tool == SUGGEST_AGENT_TOOL {
+            let answer = shared.suggest_agent(&session_id, &call.input).await;
+            return call.answer(answer.done, &answer.text);
+        }
+        if call.tool == SUGGEST_SKILLS_FROM_TOOL {
+            let answer = shared.suggest_skills_from(&session_id, &call.input).await;
             return call.answer(answer.done, &answer.text);
         }
         if call.tool == WEATHER_TOOL {

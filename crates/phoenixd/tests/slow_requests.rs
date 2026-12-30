@@ -100,7 +100,7 @@ fn await_account() -> Request {
 }
 
 /// The user on a service's page, a website, or a model.
-fn for_somebody_else() -> [Request; 6] {
+fn for_somebody_else() -> [Request; 8] {
     let text = String::new;
     [
         await_account(),
@@ -110,6 +110,17 @@ fn for_somebody_else() -> [Request; 6] {
         }),
         mcp(McpRequest::Disconnect { id: text() }),
         Request::FindSkills { query: text() },
+        Request::LookAtSkillSource {
+            session_id: text(),
+            suggestion_id: text(),
+            fingerprint: text(),
+        },
+        Request::AnswerSkillSource {
+            session_id: text(),
+            suggestion_id: text(),
+            fingerprint: text(),
+            ids: vec![text()],
+        },
         Request::ChangeSkills {
             change: SkillChange::AddFound { id: text() },
         },

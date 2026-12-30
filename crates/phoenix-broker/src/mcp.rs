@@ -1,21 +1,25 @@
 //! The MCP server the agent CLI starts: one tool answers the CLI's
 //! permission prompts, one runs a command with secrets the user types into
 //! Phoenix, one shows a small page in the chat, one shows a draft of
-//! settings, three are for the user's vault while it is open to the agent,
-//! two for what is remembered about the project while the user has that on,
-//! three for the project's room while it is open, one for the windows of
-//! other programs while the user has that on, one for the weather where the
-//! user speaks with the agent, and two for the plan the user may want to see
-//! first.
+//! settings, one shows a skill made of finished work while the user has that
+//! on, two show an agent and the skills at an address where the user set the
+//! agent to work, three are for the user's vault while it is open to the
+//! agent, two for what is remembered about the project while the user has
+//! that on, three for the project's room while it is open, one for the
+//! windows of other programs while the user has that on, one for the weather
+//! where the user speaks with the agent, and two for the plan the user may
+//! want to see first.
 
 use crate::Decision;
 use phoenix_protocol::{
     DocumentTool, MemoryTool, PROPOSE_SETTINGS_TOOL, PlanTool, Request, ResponseBody, RoomTool,
-    SUGGEST_SKILL_TOOL, ThreadTool, USE_BROWSER_TOOL, USE_COMPUTER_TOOL, USE_PHONE_TOOL,
-    USE_SKILL_TOOL, VaultTool, WEATHER_TOOL, propose_settings_description, propose_settings_schema,
-    suggest_skill_description, suggest_skill_schema, use_browser_description, use_browser_schema,
-    use_computer_description, use_computer_schema, use_phone_description, use_phone_schema,
-    use_skill_description, use_skill_schema, weather_description, weather_schema,
+    SUGGEST_AGENT_TOOL, SUGGEST_SKILL_TOOL, SUGGEST_SKILLS_FROM_TOOL, ThreadTool, USE_BROWSER_TOOL,
+    USE_COMPUTER_TOOL, USE_PHONE_TOOL, USE_SKILL_TOOL, VaultTool, WEATHER_TOOL,
+    propose_settings_description, propose_settings_schema, suggest_agent_description,
+    suggest_agent_schema, suggest_skill_description, suggest_skill_schema,
+    suggest_skills_from_description, suggest_skills_from_schema, use_browser_description,
+    use_browser_schema, use_computer_description, use_computer_schema, use_phone_description,
+    use_phone_schema, use_skill_description, use_skill_schema, weather_description, weather_schema,
 };
 use serde_json::{Value, json};
 
@@ -45,6 +49,8 @@ pub struct Session {
     pub computer_key: Option<String>,
     pub browser_key: Option<String>,
     pub suggests_skills: bool,
+    /// The agent may show the user an agent, and the skills at an address.
+    pub sets_up: bool,
     /// The user speaks with the agent.
     pub is_spoken: bool,
     /// The agent may give pieces of its work to threads.
@@ -113,6 +119,9 @@ fn tools(session: &Session) -> Vec<Value> {
         tools.extend([settings_tool(), skill_tool()]);
         if session.suggests_skills {
             tools.push(suggest_tool());
+        }
+        if session.sets_up {
+            tools.extend(setup_tools());
         }
         if session.is_spoken {
             tools.push(weather_tool());
@@ -215,6 +224,21 @@ fn suggest_tool() -> Value {
         "description": suggest_skill_description(),
         "inputSchema": suggest_skill_schema(),
     })
+}
+
+fn setup_tools() -> [Value; 2] {
+    [
+        json!({
+            "name": SUGGEST_AGENT_TOOL,
+            "description": suggest_agent_description(),
+            "inputSchema": suggest_agent_schema(),
+        }),
+        json!({
+            "name": SUGGEST_SKILLS_FROM_TOOL,
+            "description": suggest_skills_from_description(),
+            "inputSchema": suggest_skills_from_schema(),
+        }),
+    ]
 }
 
 fn vault_tool(tool: VaultTool) -> Value {
@@ -334,6 +358,14 @@ fn call_tool(
         Some(WEATHER_TOOL) => weather(&params["arguments"], session, call),
         Some(SUGGEST_SKILL_TOOL) => {
             let request = |key, input| Request::SuggestSkill { key, input };
+            about_skills(request, &params["arguments"], session, call)
+        }
+        Some(SUGGEST_AGENT_TOOL) => {
+            let request = |key, input| Request::SuggestAgent { key, input };
+            about_skills(request, &params["arguments"], session, call)
+        }
+        Some(SUGGEST_SKILLS_FROM_TOOL) => {
+            let request = |key, input| Request::SuggestSkillsFrom { key, input };
             about_skills(request, &params["arguments"], session, call)
         }
         name => {
@@ -1216,6 +1248,63 @@ mod tests {
             Ok(ResponseBody::SkillAnswer { done: true, text })
         });
         assert_eq!(reply.expect("reply")["result"]["isError"], false);
+    }
+
+    #[test]
+    fn tools_that_set_phoenix_up_are_offered_only_where_the_core_says_so() {
+        let session = Session {
+            plan_key: Some("anahtar".to_owned()),
+            sets_up: true,
+            ..in_session()
+        };
+        let unwanted = Session {
+            sets_up: false,
+            suggests_skills: true,
+            ..session.clone()
+        };
+        let agent = json!({ "name": "Testçi", "role": "Testleri koşar." });
+        let address = json!({ "address": "https://github.com/bir/beceriler" });
+        let key = || "anahtar".to_owned();
+        let expected = [
+            (
+                "suggest_agent",
+                &agent,
+                Request::SuggestAgent {
+                    key: key(),
+                    input: agent.clone(),
+                },
+            ),
+            (
+                "suggest_skills_from",
+                &address,
+                Request::SuggestSkillsFrom {
+                    key: key(),
+                    input: address.clone(),
+                },
+            ),
+        ];
+
+        for (name, input, expected) in expected {
+            assert!(names_offered(&session).contains(&name.to_owned()), "{name}");
+            assert!(!names_offered(&unwanted).contains(&name.to_owned()));
+            let message = json!({ "jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {
+                "name": name, "arguments": input,
+            }});
+            let answered = |done| {
+                let reply = handle(&message, &session, |request| {
+                    assert_eq!(request, expected);
+                    let text = "gösterildi".to_owned();
+                    Ok(ResponseBody::SkillAnswer { done, text })
+                });
+                reply.expect("reply")["result"]["isError"].clone()
+            };
+            assert_eq!(
+                (answered(true), answered(false)),
+                (json!(false), json!(true))
+            );
+            let no_key = handle(&message, &in_session(), never_asked);
+            assert_eq!(no_key.expect("reply")["result"]["isError"], true);
+        }
     }
 
     #[test]

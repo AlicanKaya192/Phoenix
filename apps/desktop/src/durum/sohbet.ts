@@ -3,6 +3,12 @@ import { type Baglam, olcumden, turdan } from "../baglam/dokum";
 import { type BeceriOnerisi, gelenOneri } from "../beceriOnerisi/oneriDurumu";
 import type { GozlemciSozu } from "../gozlemci/GozlemciKarti";
 import type { Kol } from "../kollar/kollar";
+import {
+  type AjanOnerisi,
+  type BeceriKaynagi,
+  gelenAjan,
+  gelenKaynak,
+} from "../kurulumOnerisi/kurulumDurumu";
 import { aracDosyalari } from "../oda/odaDurumu";
 import type { AjanTuru } from "../ortak/ajanlar";
 import {
@@ -272,6 +278,8 @@ export type Parca =
   | BitenAdim
   | AyarTaslagi
   | BeceriOnerisi
+  | AjanOnerisi
+  | BeceriKaynagi
   | KolParcasi
   | BelgeParcasi;
 
@@ -647,6 +655,8 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
   let sonOnay: OncekiPlan | null = null;
   let sonTaslak: AyarTaslagi | null = null;
   const oneriler = new Map<string, BeceriOnerisi>();
+  const onerilenAjanlar = new Map<string, AjanOnerisi>();
+  const kaynaklar = new Map<string, BeceriKaynagi>();
   // Calls that were cut off, until their card is drawn.
   let kopan: YaridaKalan | null = null;
   const kopaniSor = (seq: number) => {
@@ -772,6 +782,39 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         const oneri = oneriler.get(olay.suggestion_id);
         if (oneri) {
           oneri.sonuc = olay.outcome;
+        }
+        break;
+      }
+      case "agent_suggested": {
+        const oneri = gelenAjan(olay);
+        onerilenAjanlar.set(oneri.oneriKimligi, oneri);
+        ajanBlogu(durum, olay.seq).parcalar.push(oneri);
+        break;
+      }
+      case "agent_suggestion_settled": {
+        const oneri = onerilenAjanlar.get(olay.suggestion_id);
+        if (oneri) {
+          oneri.sonuc = olay.outcome;
+        }
+        break;
+      }
+      case "skill_source_suggested": {
+        const kaynak = gelenKaynak(olay);
+        kaynaklar.set(kaynak.oneriKimligi, kaynak);
+        ajanBlogu(durum, olay.seq).parcalar.push(kaynak);
+        break;
+      }
+      case "skill_source_read": {
+        const kaynak = kaynaklar.get(olay.suggestion_id);
+        if (kaynak) {
+          kaynak.bulunan = { parmakIzi: olay.fingerprint, bulgu: olay.finds };
+        }
+        break;
+      }
+      case "skill_source_settled": {
+        const kaynak = kaynaklar.get(olay.suggestion_id);
+        if (kaynak) {
+          kaynak.sonuc = { eklenen: olay.added, eklenmeyen: olay.refused };
         }
         break;
       }

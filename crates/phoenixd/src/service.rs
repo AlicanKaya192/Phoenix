@@ -343,6 +343,20 @@ impl<L: AgentLauncher> Service for CoreService<L> {
                     text: answer.text,
                 })
             }
+            (Role::Broker, Request::SuggestAgent { key, input }) => {
+                let answer = self.core.suggest_agent(&key, &input).await;
+                Ok(ResponseBody::SkillAnswer {
+                    done: answer.done,
+                    text: answer.text,
+                })
+            }
+            (Role::Broker, Request::SuggestSkillsFrom { key, input }) => {
+                let answer = self.core.suggest_skills_from(&key, &input).await;
+                Ok(ResponseBody::SkillAnswer {
+                    done: answer.done,
+                    text: answer.text,
+                })
+            }
             // Only for the helper that stands in for a server: the window
             // is never told a value.
             (Role::Broker, Request::StartMcpServer { session_id, name }) => self
@@ -956,10 +970,49 @@ impl<L: AgentLauncher> CoreService<L> {
                     Some(changed) => ResponseBody::SkillsChanged { changed },
                     None => ResponseBody::Accepted,
                 })
-                .map_err(|refusal| match refusal {
-                    SuggestionError::Store(failure) => core_error(failure.into()),
-                    refusal => error(ErrorCode::UnknownPermissionRequest, &refusal.to_string()),
-                }),
+                .map_err(suggestion_error),
+            Request::AnswerAgentSuggestion {
+                session_id,
+                suggestion_id,
+                fingerprint,
+                add,
+            } => self
+                .core
+                .answer_agent_suggestion(&session_id, &suggestion_id, &fingerprint, add)
+                .map(|adding| match adding {
+                    Some(adding) => ResponseBody::AgentSuggestionAnswered { adding },
+                    None => ResponseBody::Accepted,
+                })
+                .map_err(suggestion_error),
+            Request::LookAtSkillSource {
+                session_id,
+                suggestion_id,
+                fingerprint,
+            } => {
+                let core = Arc::clone(&self.core);
+                tokio::task::spawn_blocking(move || {
+                    core.look_at_skill_source(&session_id, suggestion_id, fingerprint)
+                })
+                .await
+                .map_err(|_| error(ErrorCode::Internal, "the work was interrupted"))?
+                .map(|()| ResponseBody::Accepted)
+                .map_err(suggestion_error)
+            }
+            Request::AnswerSkillSource {
+                session_id,
+                suggestion_id,
+                fingerprint,
+                ids,
+            } => {
+                let core = Arc::clone(&self.core);
+                tokio::task::spawn_blocking(move || {
+                    core.answer_skill_source(&session_id, &suggestion_id, &fingerprint, &ids)
+                })
+                .await
+                .map_err(|_| error(ErrorCode::Internal, "the work was interrupted"))?
+                .map(|refused| ResponseBody::SkillSourceAnswered { refused })
+                .map_err(suggestion_error)
+            }
             Request::GetWorkspaceSettings => Ok(ResponseBody::WorkspaceSettings {
                 settings: self.core.workspace_settings(),
             }),
@@ -1286,6 +1339,8 @@ impl<L: AgentLauncher> CoreService<L> {
             | Request::UseThread { .. }
             | Request::UseDocument { .. }
             | Request::SuggestSkill { .. }
+            | Request::SuggestAgent { .. }
+            | Request::SuggestSkillsFrom { .. }
             | Request::StartMcpServer { .. }
             | Request::RelayToMcpServer { .. }
             | Request::McpHeaders { .. } => Err(forbidden()),
@@ -1658,6 +1713,16 @@ fn short_id() -> Result<String, RpcError> {
     getrandom::fill(&mut bytes)
         .map_err(|_| error(ErrorCode::Internal, "no random number was available"))?;
     Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
+}
+
+fn suggestion_error(refusal: SuggestionError) -> RpcError {
+    match refusal {
+        SuggestionError::Store(failure) => core_error(failure.into()),
+        SuggestionError::Closed => error(ErrorCode::LockedByPolicy, &refusal.to_string()),
+        SuggestionError::NotOpen | SuggestionError::NotWhatWasShown => {
+            error(ErrorCode::UnknownPermissionRequest, &refusal.to_string())
+        }
+    }
 }
 
 fn vault_error(failure: DoorError) -> RpcError {

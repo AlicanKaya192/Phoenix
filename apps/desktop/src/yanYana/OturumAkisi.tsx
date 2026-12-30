@@ -25,6 +25,7 @@ import { devredilensiz } from "../durum/yanSozler";
 import { OturumHafizasi } from "../hafiza/HafizaSatiri";
 import type { HafizaSor } from "../hafiza/istek";
 import { KopmaBaglami } from "../kopma/baglam";
+import { KurulumBaglami, type KurulumIslevleri } from "../kurulumOnerisi/kurulumDurumu";
 import { type AjanTuru, aracAlirMi } from "../ortak/ajanlar";
 import { eskiPlanKimligi, PlanPaneliBaglami } from "../plan/acikPlan";
 import type { Plan } from "../plan/planDurumu";
@@ -72,6 +73,8 @@ export interface OturumEylemleri {
     oneri: BeceriOnerisi,
     ekle: boolean,
   ) => Promise<SkillProblem | null>;
+  /** What the cards that set Phoenix up do in a session. */
+  kurulum?: (oturum: string) => KurulumIslevleri;
   /** Has the calls made again that were cut off at the event `seq`. */
   yaridaKalaniYinele: (oturum: string, seq: number) => Promise<void>;
   /** Opens the session to write in it. */
@@ -212,58 +215,61 @@ export function OturumAkisi({ oturum, eylemler, devirler }: OturumAkisiProps) {
                       : null
                   }
                 >
-                  <KopmaBaglami
-                    value={
-                      yazilabilir
-                        ? {
-                            yinele: (seq) => eylemler.yaridaKalaniYinele(kimlik, seq),
-                            mesajYaz: () => eylemler.mesajYaz(kimlik),
-                            yeniOturum: eylemler.yeniOturum,
-                          }
-                        : null
-                    }
-                  >
-                    <AlintiAlani {...eylemler.alinti(kimlik)}>
-                      <PlanPaneliBaglami
-                        value={{
-                          acik: eylemler.planPaneli.acik,
-                          ac: (plan) => eylemler.planPaneli.ac(eskiPlanKimligi(durum.ogeler, plan)),
-                        }}
-                      >
-                        <Akis
-                          ogeler={durum.ogeler}
-                          izinYanitla={yazilabilir ? eylemler.izinYanitla : undefined}
-                          sirYanitla={yazilabilir ? eylemler.sirYanitla : undefined}
-                          soruYanitla={yazilabilir ? eylemler.soruYanitla : undefined}
-                          planYanitla={yazilabilir ? eylemler.planYanitla : undefined}
-                          oturumuDurdur={yazilabilir ? () => eylemler.durdur(kimlik) : undefined}
-                          cevapEylemleri={
-                            sonCevap !== null && (
-                              <CevapEylemleri
-                                onKopyala={() => kopyala(sonCevap)}
-                                onCatalla={catallama(sonBitenMetin(durum))}
-                                onDevret={() => eylemler.devret(kimlik)}
-                                onFark={
-                                  dosyaDegistirdiMi(oturum.olaylar)
-                                    ? () => eylemler.farkiAc(kimlik)
-                                    : undefined
-                                }
-                              />
-                            )
-                          }
-                          blokEylemleri={eskiCevapEylemleri}
-                        />
-                        {sessiz && (
-                          <SessizSatir
-                            ajan={durum.ajan}
-                            model={durum.model}
-                            ne={sessiz}
-                            ilk={durum.ogeler.at(-1)?.tur !== "ajan"}
+                  <KurulumBaglami value={(yazilabilir && eylemler.kurulum?.(kimlik)) || null}>
+                    <KopmaBaglami
+                      value={
+                        yazilabilir
+                          ? {
+                              yinele: (seq) => eylemler.yaridaKalaniYinele(kimlik, seq),
+                              mesajYaz: () => eylemler.mesajYaz(kimlik),
+                              yeniOturum: eylemler.yeniOturum,
+                            }
+                          : null
+                      }
+                    >
+                      <AlintiAlani {...eylemler.alinti(kimlik)}>
+                        <PlanPaneliBaglami
+                          value={{
+                            acik: eylemler.planPaneli.acik,
+                            ac: (plan) =>
+                              eylemler.planPaneli.ac(eskiPlanKimligi(durum.ogeler, plan)),
+                          }}
+                        >
+                          <Akis
+                            ogeler={durum.ogeler}
+                            izinYanitla={yazilabilir ? eylemler.izinYanitla : undefined}
+                            sirYanitla={yazilabilir ? eylemler.sirYanitla : undefined}
+                            soruYanitla={yazilabilir ? eylemler.soruYanitla : undefined}
+                            planYanitla={yazilabilir ? eylemler.planYanitla : undefined}
+                            oturumuDurdur={yazilabilir ? () => eylemler.durdur(kimlik) : undefined}
+                            cevapEylemleri={
+                              sonCevap !== null && (
+                                <CevapEylemleri
+                                  onKopyala={() => kopyala(sonCevap)}
+                                  onCatalla={catallama(sonBitenMetin(durum))}
+                                  onDevret={() => eylemler.devret(kimlik)}
+                                  onFark={
+                                    dosyaDegistirdiMi(oturum.olaylar)
+                                      ? () => eylemler.farkiAc(kimlik)
+                                      : undefined
+                                  }
+                                />
+                              )
+                            }
+                            blokEylemleri={eskiCevapEylemleri}
                           />
-                        )}
-                      </PlanPaneliBaglami>
-                    </AlintiAlani>
-                  </KopmaBaglami>
+                          {sessiz && (
+                            <SessizSatir
+                              ajan={durum.ajan}
+                              model={durum.model}
+                              ne={sessiz}
+                              ilk={durum.ogeler.at(-1)?.tur !== "ajan"}
+                            />
+                          )}
+                        </PlanPaneliBaglami>
+                      </AlintiAlani>
+                    </KopmaBaglami>
+                  </KurulumBaglami>
                 </BeceriOnerisiBaglami>
               </AyarTaslagiBaglami>
             </OturumHafizasi>

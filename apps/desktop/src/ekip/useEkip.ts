@@ -30,7 +30,7 @@ function degismis<T extends { id: string }>(
 
 /**
  * The user's agents, roles and rules as the core holds them. Changes go out
- * one after the other, each made on what the one before it left.
+ * one after the other, each made on what the core holds right before it.
  */
 export function useEkip(cekirdek: EkipCekirdegi) {
   const [ekip, setEkip] = useState<Ekip | null>(null);
@@ -59,10 +59,19 @@ export function useEkip(cekirdek: EkipCekirdegi) {
     oku().catch((sorun: unknown) => setHata({ okurken: true, neden: neden(sorun) }));
   }, [oku]);
 
-  /** Does `is` once what was asked before it is done, then reads back what is kept. */
+  /**
+   * Does `is` once what was asked before it is done, then reads back what is kept. A whole
+   * list goes out each time, so it is read first: a card in a chat may have added to it.
+   */
   const siraya = useCallback(
     (is: (simdiki: Ekip) => Promise<void>) => {
       sira.current = sira.current.then(async () => {
+        try {
+          await oku();
+        } catch (olan) {
+          setHata({ okurken: true, neden: neden(olan) });
+          return;
+        }
         if (!son.current) {
           return;
         }

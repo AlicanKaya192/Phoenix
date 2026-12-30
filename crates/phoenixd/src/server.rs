@@ -195,7 +195,10 @@ fn slow(request: &Request) -> Option<Slow> {
             request: McpRequest::Connect { .. } | McpRequest::Disconnect { .. },
         }
         | Request::FindSkills { .. }
+        | Request::LookAtSkillSource { .. }
         | Request::ChangeSkills { .. } => Some(Slow::Web),
+        // Without a skill nothing is fetched: it only closes the card.
+        Request::AnswerSkillSource { ids, .. } if !ids.is_empty() => Some(Slow::Web),
         Request::LookOverVaultCarry { .. }
         | Request::CarryVault { .. }
         | Request::SummariseBranch { .. }

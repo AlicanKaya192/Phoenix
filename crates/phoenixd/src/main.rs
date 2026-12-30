@@ -278,6 +278,7 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
         data_dir.join(REMOVED_SKILLS_FOLDER),
         home_dir().ok(),
     ));
+    let skill_hub = Arc::new(SkillHub::new(data_dir.join(SKILLS_ON_THE_WAY_FOLDER)));
     let claude = ClaudeLauncher {
         broker: broker.clone(),
         model: None,
@@ -309,6 +310,7 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
         )
         .protecting(vec![data_dir.clone()])
         .with_skills(Arc::clone(&skills))
+        .with_skill_hub(Arc::clone(&skill_hub))
         .with_recipes(data_dir.join(RECIPES_FOLDER))
         .with_plugins(data_dir.join(PLUGINS_FOLDER))
         .browsing_with(Arc::new(ThisBrowser::find()))
@@ -365,7 +367,7 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
             .with_library(
                 Library::new(home_dir().ok(), data_dir.join(LIBRARY_COPIES_FOLDER))
                     .with_own(skills)
-                    .with_hub(SkillHub::new(data_dir.join(SKILLS_ON_THE_WAY_FOLDER))),
+                    .with_hub(skill_hub),
             )
             .with_obsidian(obsidian_list())
             .keeping_notes_out_of(program_folder)

@@ -138,9 +138,15 @@ export const ISTEK_SINIFI = {
   use_skill: "onay",
   weather: "onay",
   suggest_skill: "onay",
+  suggest_agent: "onay",
+  suggest_skills_from: "onay",
   answer_settings_draft: "yerinde",
   // A skill tells every agent what to do: only the card that shows it adds it.
   answer_skill_suggestion: "yerinde",
+  answer_agent_suggestion: "yerinde",
+  // Phoenix goes to an address an agent named: only the card that shows it says so.
+  look_at_skill_source: "yerinde",
+  answer_skill_source: "yerinde",
   ask_permission: "onay",
   run_with_secret: "onay",
   hand_off: "yerinde",

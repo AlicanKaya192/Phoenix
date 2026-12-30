@@ -12,6 +12,7 @@ use crate::progress::ProgressStep;
 use crate::room::RoomAuthor;
 use crate::routing::{RoutedRule, RoutingOutcome, RoutingStanding};
 use crate::settings::AgentPermissions;
+use crate::setup::{AgentSuggestionOutcome, RefusedSkill, SkillSourceFinds};
 use crate::skill::SkillSuggestionOutcome;
 use crate::thread::ThreadOutcome;
 use crate::vault::NoteAnswer;
@@ -366,6 +367,44 @@ pub enum EventKind {
     SkillSuggestionSettled {
         suggestion_id: String,
         outcome: SkillSuggestionOutcome,
+    },
+    /// The agent shows an agent the user could add to theirs. Nothing is
+    /// kept, and it can be started by nobody.
+    AgentSuggested {
+        suggestion_id: String,
+        /// Echoed in the answer, so only what was shown can be added.
+        fingerprint: String,
+        name: String,
+        role: String,
+    },
+    AgentSuggestionSettled {
+        suggestion_id: String,
+        outcome: AgentSuggestionOutcome,
+    },
+    /// The agent wants the user to see the skills at an address on GitHub.
+    SkillSourceSuggested {
+        suggestion_id: String,
+        /// Echoed when the user has Phoenix look, so it goes nowhere else.
+        fingerprint: String,
+        address: String,
+        /// The user did not write the address here: Phoenix goes there only
+        /// once they say so.
+        asks_first: bool,
+    },
+    /// Phoenix has looked at the address; a later look takes the place of an
+    /// earlier one.
+    SkillSourceRead {
+        suggestion_id: String,
+        /// Echoed in the answer, so only what was shown can be added.
+        fingerprint: String,
+        finds: SkillSourceFinds,
+    },
+    /// The user has added these skills, or none.
+    SkillSourceSettled {
+        suggestion_id: String,
+        added: Vec<String>,
+        /// Those they picked too, which could not be added.
+        refused: Vec<RefusedSkill>,
     },
     QuotaUpdated {
         windows: Vec<QuotaWindow>,

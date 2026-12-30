@@ -239,6 +239,13 @@ impl AgentPermissions {
         use_web: false,
     };
 
+    /// What a new agent of the user's starts with: it only reads, and they
+    /// open the rest.
+    pub const OF_A_NEW_AGENT: Self = Self {
+        read_files: true,
+        ..Self::NONE
+    };
+
     /// What is left of these where `limit` holds too.
     pub fn within(self, limit: Self) -> Self {
         let Self {

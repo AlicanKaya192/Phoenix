@@ -37,6 +37,7 @@ use crate::settings::{
     AgentDefinition, AgentLimits, AgentRole, AgentStanding, CommandTrial, Guideline,
     GuidelineCandidate, PermissionConfig, SavedRule,
 };
+use crate::setup::{AgentAdding, RefusedSkill};
 use crate::skill::{SkillChange, SkillChanged, SkillFinds};
 use crate::thread::ThreadTool;
 use crate::tree::{BranchSummary, SessionTree, SuggestedSession};
@@ -496,6 +497,42 @@ pub enum Request {
         suggestion_id: String,
         fingerprint: String,
         add: bool,
+    },
+    /// The agent shows the user an agent they could add.
+    SuggestAgent {
+        /// The key the helper received at launch; it stands for one session.
+        key: String,
+        /// The tool's input as the agent gave it.
+        input: Value,
+    },
+    /// The user adds the agent they see, or does not want it.
+    AnswerAgentSuggestion {
+        session_id: String,
+        suggestion_id: String,
+        fingerprint: String,
+        add: bool,
+    },
+    /// The agent wants the user to see the skills at an address on GitHub.
+    SuggestSkillsFrom {
+        /// The key the helper received at launch; it stands for one session.
+        key: String,
+        /// The tool's input as the agent gave it.
+        input: Value,
+    },
+    /// The user has Phoenix look at the address they see. What it finds comes
+    /// as an event.
+    LookAtSkillSource {
+        session_id: String,
+        suggestion_id: String,
+        fingerprint: String,
+    },
+    /// The user adds the skills they picked there, or none of them.
+    AnswerSkillSource {
+        session_id: String,
+        suggestion_id: String,
+        fingerprint: String,
+        /// The ids of the picked ones; none closes the card.
+        ids: Vec<String>,
     },
     /// What the user does with the draft they see. The answer names the
     /// settings the window is to change; the core keeps none of them.
@@ -1325,6 +1362,13 @@ pub enum ResponseBody {
     },
     SkillsChanged {
         changed: SkillChanged,
+    },
+    AgentSuggestionAnswered {
+        adding: AgentAdding,
+    },
+    /// Those that could not be added. When none was, the card stays open.
+    SkillSourceAnswered {
+        refused: Vec<RefusedSkill>,
     },
     Backups {
         listing: BackupListing,

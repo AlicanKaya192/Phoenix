@@ -86,6 +86,7 @@ import { type KomutIsi, KomutSaglayici, useKomutIsleri } from "../komutlar/Komut
 import { Kullanim } from "../kullanim/Kullanim";
 import { enYeniKotalar } from "../kullanim/kota";
 import { useKotaSor } from "../kullanim/useKotaSor";
+import { kurulumIslevleri } from "../kurulumOnerisi/kurulumIslevleri";
 import { CanliNoktalar } from "../noktalar/CanliNoktalar";
 import { CanliOda } from "../oda/CanliOda";
 import { CanliOnizleme } from "../onizleme/CanliOnizleme";
@@ -1457,6 +1458,7 @@ function CanliEkranlar({
         ? cevap.changed.problem
         : null;
     }),
+    kurulum: kararsiz((kimlik) => kurulumIslevleri(cekirdek, kimlik)),
     yaridaKalaniYinele: async (kimlik, seq) => {
       await cekirdek.istek({ method: "repeat_interrupted", params: { session_id: kimlik, seq } });
     },

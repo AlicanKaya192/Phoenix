@@ -56,7 +56,9 @@ const KNOWN_TOOLS: &[&str] = &[
     "mcp__phoenix__run_with_secret",
     "mcp__phoenix__search_memory",
     "mcp__phoenix__show_app",
+    "mcp__phoenix__suggest_agent",
     "mcp__phoenix__suggest_skill",
+    "mcp__phoenix__suggest_skills_from",
     "mcp__phoenix__use_phone",
     "mcp__phoenix__use_skill",
     "mcp__phoenix__vault_read",
@@ -284,12 +286,17 @@ mod tests {
             {"type": "question_asked", "request_id": MARK, "fingerprint": MARK, "tool_use_id": MARK, "questions": [{"question": MARK, "header": MARK, "options": [{"label": MARK, "description": MARK}], "multi_select": false}], "escalated": [{"name": MARK, "agent": "claude", "at_ms": 1}]},
             {"type": "question_answered", "request_id": MARK, "answers": {MARK: MARK}, "source": "desktop"},
         ]);
-        let threads = json!([
+        let threads_and_setup = json!([
             {"type": "quota_reached", "resets_at_ms": 1},
             {"type": "thread_of", "handoff_id": MARK, "parent_session_id": MARK, "title": MARK, "task": MARK},
             {"type": "thread_started", "thread_session_id": MARK, "title": MARK},
             {"type": "document_written", "document_id": MARK, "version": 1, "title": MARK, "text": MARK, "choices": [{"column": MARK, "options": [MARK]}], "by": "user"},
             {"type": "thread_answered", "handoff_id": MARK, "thread_session_id": MARK, "title": MARK, "outcome": "finished", "text": MARK},
+            {"type": "agent_suggested", "suggestion_id": MARK, "fingerprint": MARK, "name": MARK, "role": MARK},
+            {"type": "agent_suggestion_settled", "suggestion_id": MARK, "outcome": "added"},
+            {"type": "skill_source_suggested", "suggestion_id": MARK, "fingerprint": MARK, "address": MARK, "asks_first": true},
+            {"type": "skill_source_read", "suggestion_id": MARK, "fingerprint": MARK, "finds": {"outcome": "found", "skills": [{"id": MARK, "name": MARK, "description": MARK, "repository": MARK, "stars": 1, "license": MARK, "page": MARK, "files": 1, "scripts": 0, "hidden_text": false, "taken": false, "text": MARK}], "left_out": 1}},
+            {"type": "skill_source_settled", "suggestion_id": MARK, "added": [MARK], "refused": [{"name": MARK, "problem": "taken"}]},
         ]);
         let second = json!([
             {"type": "plan_gate_changed", "on": true, "follows": MARK},
@@ -334,7 +341,7 @@ mod tests {
             {"type": "handoff_failed", "handoff_id": MARK},
             {"type": "session_ended", "reason": "stopped"},
         ]);
-        [first, threads, second]
+        [first, threads_and_setup, second]
             .into_iter()
             .flat_map(|part| {
                 serde_json::from_value::<Vec<EventKind>>(part).expect("every sample is read")

@@ -13,13 +13,13 @@
 use crate::recorder::Recorder;
 use crate::session::{lock, new_id};
 use crate::text::one_line;
+use crate::turn_counts::TurnCounts;
 use phoenix_protocol::{
     DraftAnswer, DraftOutcome, DraftRow, EventKind, LockedArea, LookChoice, LookSetting,
     MOST_DRAFT_ROWS,
 };
 use phoenix_store::StoreError;
 use serde_json::{Value, json};
-use std::collections::HashMap;
 use std::hash::{BuildHasher, RandomState};
 use std::sync::{Arc, Mutex};
 
@@ -125,8 +125,7 @@ fn changes_in(rows: &[DraftRow]) -> Vec<LookChoice> {
 
 pub(crate) struct Drafts {
     recorder: Arc<Recorder>,
-    /// How many each session has shown in its running turn.
-    shown: Mutex<HashMap<String, u32>>,
+    shown: TurnCounts,
     /// Held from the look at the record to the entry in it, so that nothing
     /// is settled twice.
     settling: Mutex<()>,
@@ -137,7 +136,7 @@ impl Drafts {
     pub fn new(recorder: Arc<Recorder>) -> Self {
         Self {
             recorder,
-            shown: Mutex::default(),
+            shown: TurnCounts::up_to(MOST_IN_A_TURN),
             settling: Mutex::default(),
             fingerprint_key: RandomState::new(),
         }
@@ -145,20 +144,12 @@ impl Drafts {
 
     /// The session's turn is over, or a new one starts.
     pub fn start_over(&self, session_id: &str) {
-        lock(&self.shown).remove(session_id);
-    }
-
-    /// Counts one more; `false` when the turn has had enough.
-    fn count_one(&self, session_id: &str) -> bool {
-        let mut shown = lock(&self.shown);
-        let count = shown.entry(session_id.to_owned()).or_default();
-        *count += 1;
-        *count <= MOST_IN_A_TURN
+        self.shown.start_over(session_id);
     }
 
     /// Records the draft in `input` for the window to show.
     pub fn propose(&self, session_id: &str, input: &Value) -> DraftReply {
-        if !self.count_one(session_id) {
+        if !self.shown.count_one(session_id) {
             return DraftReply::refused(
                 "Not shown: this turn has shown enough drafts. Do not call this again before the \
                  user's next message.",

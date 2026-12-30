@@ -19,13 +19,15 @@ use phoenix_protocol::{
     CONTAINED_VARIABLE, CodexAccess, CodexApproval, CodexWriteScope, DocumentTool, EventKind,
     MEMORY_KEY_VARIABLE, MemoryTool, NoteAnswer, PHONE_VARIABLE, PLAN_KEY_VARIABLE,
     PROPOSE_SETTINGS_TOOL, PlanTool, QuotaWindow, ROOM_KEY_VARIABLE, RoomTool, SESSION_VARIABLE,
-    SPOKEN_VARIABLE, SUGGEST_SKILL_TOOL, SUGGEST_SKILLS_VARIABLE, SpokenChat, THREADS_VARIABLE,
-    ThreadTool, UNWATCHED_VARIABLE, USE_BROWSER_TOOL, USE_COMPUTER_TOOL, USE_PHONE_TOOL,
-    USE_SKILL_TOOL, VAULT_KEY_VARIABLE, VAULT_WRITE_VARIABLE, WEATHER_TOOL,
-    propose_settings_description, propose_settings_schema, suggest_skill_description,
-    suggest_skill_schema, use_browser_description, use_browser_schema, use_computer_description,
-    use_computer_schema, use_phone_description, use_phone_schema, use_skill_description,
-    use_skill_schema, weather_description, weather_schema,
+    SETUP_VARIABLE, SPOKEN_VARIABLE, SUGGEST_AGENT_TOOL, SUGGEST_SKILL_TOOL,
+    SUGGEST_SKILLS_FROM_TOOL, SUGGEST_SKILLS_VARIABLE, SpokenChat, THREADS_VARIABLE, ThreadTool,
+    UNWATCHED_VARIABLE, USE_BROWSER_TOOL, USE_COMPUTER_TOOL, USE_PHONE_TOOL, USE_SKILL_TOOL,
+    VAULT_KEY_VARIABLE, VAULT_WRITE_VARIABLE, WEATHER_TOOL, propose_settings_description,
+    propose_settings_schema, suggest_agent_description, suggest_agent_schema,
+    suggest_skill_description, suggest_skill_schema, suggest_skills_from_description,
+    suggest_skills_from_schema, use_browser_description, use_browser_schema,
+    use_computer_description, use_computer_schema, use_phone_description, use_phone_schema,
+    use_skill_description, use_skill_schema, weather_description, weather_schema,
 };
 use serde_json::Value;
 use std::fmt;
@@ -93,6 +95,9 @@ pub struct LaunchRequest {
     pub browser_key: Option<String>,
     /// The agent is given the tool that shows the user a skill.
     pub suggest_skills: bool,
+    /// The agent is given the tools that show the user an agent, and the
+    /// skills at an address.
+    pub sets_up: bool,
     /// Whether the agent gets the tools for threads.
     pub starts_threads: bool,
     /// Whether a phone of the user's is there for the agent to work on.
@@ -504,6 +509,9 @@ fn broker_for(broker: &BrokerLink, request: &LaunchRequest) -> BrokerLink {
     if request.suggest_skills {
         tell(SUGGEST_SKILLS_VARIABLE, "1");
     }
+    if request.sets_up {
+        tell(SETUP_VARIABLE, "1");
+    }
     if request.starts_threads {
         tell(THREADS_VARIABLE, "1");
     }
@@ -764,6 +772,20 @@ fn client_tools(request: &LaunchRequest) -> Vec<ClientTool> {
         description: suggest_skill_description(),
         input_schema: suggest_skill_schema(),
     });
+    let setup = request.sets_up.then(|| {
+        [
+            ClientTool {
+                name: SUGGEST_AGENT_TOOL,
+                description: suggest_agent_description(),
+                input_schema: suggest_agent_schema(),
+            },
+            ClientTool {
+                name: SUGGEST_SKILLS_FROM_TOOL,
+                description: suggest_skills_from_description(),
+                input_schema: suggest_skills_from_schema(),
+            },
+        ]
+    });
     let weather = request.spoken.is_some().then(|| ClientTool {
         name: WEATHER_TOOL,
         description: weather_description(),
@@ -792,6 +814,7 @@ fn client_tools(request: &LaunchRequest) -> Vec<ClientTool> {
         .map(client_tool)
         .chain([settings, skill])
         .chain(suggest)
+        .chain(setup.into_iter().flatten())
         .chain(weather)
         .chain(computer)
         .chain(browser)
@@ -1471,6 +1494,7 @@ mod tests {
             computer_key: None,
             browser_key: None,
             suggest_skills: false,
+            sets_up: false,
             starts_threads: false,
             uses_phone: false,
             unwatched: None,
@@ -1510,6 +1534,30 @@ mod tests {
         assert_eq!(offered(&request), (false, false));
         request.spoken = Some(SpokenChat::default());
         assert_eq!(offered(&request), (true, true));
+    }
+
+    #[test]
+    fn tools_that_set_phoenix_up_are_offered_only_where_the_core_says_so() {
+        let broker = BrokerLink {
+            program: PathBuf::from("phoenix-broker"),
+            environment: Vec::new(),
+        };
+        let offered = |sets_up| {
+            let request = LaunchRequest {
+                sets_up,
+                ..request(AgentKind::Codex)
+            };
+            let tools = client_tools(&request);
+            let named = |wanted| tools.iter().any(|tool| tool.name == wanted);
+            let environment = broker_for(&broker, &request).environment;
+            [
+                named(SUGGEST_AGENT_TOOL),
+                named(SUGGEST_SKILLS_FROM_TOOL),
+                environment.iter().any(|(name, _)| name == SETUP_VARIABLE),
+            ]
+        };
+        assert_eq!(offered(false), [false; 3]);
+        assert_eq!(offered(true), [true; 3]);
     }
 
     #[test]
