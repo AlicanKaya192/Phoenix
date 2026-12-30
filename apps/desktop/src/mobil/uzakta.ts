@@ -24,6 +24,8 @@ interface Durum {
   notices: boolean;
   /** Android lets the app show them. */
   mayNotify: boolean;
+  /** The agents can work on the phone with this build of the app. */
+  hasHands: boolean;
   hands: boolean;
   /** Android runs the service the agents need. */
   handsRun: boolean;

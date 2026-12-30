@@ -30,6 +30,7 @@ class Away(private val activity: MainActivity) {
     JSONObject()
       .put("notices", kept.getBoolean(NOTICES, false))
       .put("mayNotify", mayNotify(activity))
+      .put("hasHands", Hands.isPart(activity))
       .put("hands", kept.getBoolean(HANDS, false))
       .put("handsRun", Hands.running != null)
       .toString()
@@ -94,7 +95,8 @@ class Away(private val activity: MainActivity) {
     private fun kept(context: Context): SharedPreferences =
       context.getSharedPreferences("away", Context.MODE_PRIVATE)
 
-    fun lendsHands(context: Context): Boolean = kept(context).getBoolean(HANDS, false)
+    fun lendsHands(context: Context): Boolean =
+      Hands.isPart(context) && kept(context).getBoolean(HANDS, false)
 
     private fun mayNotify(context: Context): Boolean =
       Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||

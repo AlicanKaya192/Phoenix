@@ -27,22 +27,24 @@ export function BuTelefon({ kabuk, yetki }: BuTelefonProps) {
             acik={uzakta.notices}
             onDegis={uzakta.bildirimleriAyarla}
           />
-          <Acma
-            ad={m.eller}
-            ne={uzakta.hands && !yetki.used ? m.ellerYetki : m.ellerNe}
-            acik={uzakta.hands}
-            onDegis={uzakta.elleriAyarla}
-          >
-            {uzakta.hands && !uzakta.handsRun && (
-              <div className="mbl-adim" role="note">
-                <p className="mbl-acma-ne">{m.ellerAndroid}</p>
-                <p className="mbl-acma-ne">{m.ellerKisit}</p>
-                <button type="button" className="mbl-dugme" onClick={uzakta.elAyarlariniAc}>
-                  {m.ayarAc}
-                </button>
-              </div>
-            )}
-          </Acma>
+          {uzakta.hasHands && (
+            <Acma
+              ad={m.eller}
+              ne={uzakta.hands && !yetki.used ? m.ellerYetki : m.ellerNe}
+              acik={uzakta.hands}
+              onDegis={uzakta.elleriAyarla}
+            >
+              {uzakta.hands && !uzakta.handsRun && (
+                <div className="mbl-adim" role="note">
+                  <p className="mbl-acma-ne">{m.ellerAndroid}</p>
+                  <p className="mbl-acma-ne">{m.ellerKisit}</p>
+                  <button type="button" className="mbl-dugme" onClick={uzakta.elAyarlariniAc}>
+                    {m.ayarAc}
+                  </button>
+                </div>
+              )}
+            </Acma>
+          )}
         </>
       )}
       <button type="button" className="mbl-alan" onClick={() => setVaultAcik(true)}>

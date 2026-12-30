@@ -1149,7 +1149,13 @@ describe("the statistics", () => {
 
 describe("what Phoenix does on the phone itself", () => {
   const { buTelefon: b, vault: v } = m;
-  let durum = { notices: false, mayNotify: true, hands: false, handsRun: false };
+  let durum = {
+    notices: false,
+    mayNotify: true,
+    hasHands: true,
+    hands: false,
+    handsRun: false,
+  };
   const telefon = {
     state: () => JSON.stringify(durum),
     setNotices: vi.fn((notices: boolean) => {
@@ -1164,7 +1170,13 @@ describe("what Phoenix does on the phone itself", () => {
   };
 
   beforeEach(() => {
-    durum = { notices: false, mayNotify: true, hands: false, handsRun: false };
+    durum = {
+      notices: false,
+      mayNotify: true,
+      hasHands: true,
+      hands: false,
+      handsRun: false,
+    };
     window.PhoenixAway = telefon;
   });
   afterEach(() => {
@@ -1191,6 +1203,13 @@ describe("what Phoenix does on the phone itself", () => {
     expect(anahtar(b.bildirim).ariaChecked).toBe("true");
     expect(anahtar(b.eller).ariaChecked).toBe("false");
     expect(telefon.setNotices).toHaveBeenLastCalledWith(true);
+  });
+
+  it("offers no hands where the build has none", async () => {
+    durum = { ...durum, hasHands: false };
+    await ayarlar();
+    expect(anahtar(b.bildirim)).toBeTruthy();
+    expect(screen.queryByRole("switch", { name: b.eller })).toBeNull();
   });
 
   it("says what is still missing before agents can work on the phone", async () => {

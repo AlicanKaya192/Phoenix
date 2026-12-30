@@ -287,6 +287,12 @@ class Hands : AccessibilityService() {
     var running: Hands? = null
       private set
 
+    /** Whether this build has the service at all; see `src/hands`. */
+    fun isPart(context: Context): Boolean =
+      runCatching {
+        context.packageManager.getServiceInfo(ComponentName(context, Hands::class.java), 0)
+      }.isSuccess
+
     /** Where Android asks the user what an app may do. */
     private val CLOSED = listOf("permissioncontroller", "packageinstaller")
 

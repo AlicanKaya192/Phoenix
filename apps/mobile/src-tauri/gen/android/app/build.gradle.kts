@@ -18,6 +18,9 @@ val tauriProperties = Properties().apply {
 // takes a newer version only when it is signed with the same one.
 val releaseKey: String? = System.getenv("PHOENIX_KEYSTORE")
 
+// Whether the agents can work on the phone with this build; see src/hands.
+val hasHands = System.getenv("PHOENIX_HANDS") == "1"
+
 android {
     signingConfigs {
         if (releaseKey != null) {
@@ -38,6 +41,11 @@ android {
         targetSdk = 37
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
         versionName = tauriProperties.getProperty("tauri.android.versionName", "1.0")
+    }
+    if (hasHands) {
+        for (type in listOf("debug", "release")) {
+            sourceSets.getByName(type).manifest.srcFile("src/hands/AndroidManifest.xml")
+        }
     }
     buildTypes {
         getByName("debug") {
