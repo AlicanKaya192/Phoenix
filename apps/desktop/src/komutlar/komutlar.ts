@@ -158,6 +158,7 @@ export const ISTEK_SINIFI = {
   // Only the page beside the chat says what the new text is.
   edit_document: "yerinde",
   use_computer: "onay",
+  use_phone: "onay",
   use_browser: "onay",
   // As the strictest of what it holds; `TARAYICI_ISTEK_SINIFI` tells them apart.
   browser: "onay",
