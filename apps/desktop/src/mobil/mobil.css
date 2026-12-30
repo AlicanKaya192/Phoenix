@@ -8,6 +8,8 @@
   background: var(--side);
   font-size: 15px;
   line-height: 21px;
+  /* What is pressed answers by itself; Android would lay a blue box over it. */
+  -webkit-tap-highlight-color: transparent;
 }
 
 .mbl h1 {
