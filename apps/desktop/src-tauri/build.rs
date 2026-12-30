@@ -26,6 +26,7 @@ const COMMANDS: &[&str] = &[
     "autostart_enabled",
     "set_autostart",
     "set_discord_status",
+    "name_tray",
     "save_diagnostics",
     "set_island",
     "place_island",

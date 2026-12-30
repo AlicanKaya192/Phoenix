@@ -28,6 +28,7 @@
     "allow-autostart-enabled",
     "allow-set-autostart",
     "allow-set-discord-status",
+    "allow-name-tray",
     "allow-save-diagnostics",
     "allow-set-island",
     "allow-set-ask-key",

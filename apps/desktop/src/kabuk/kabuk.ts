@@ -130,6 +130,11 @@ export function discordDurumu(durum: DiscordDurumu | null): Promise<void> {
   return cagir("set_discord_status", { status: durum });
 }
 
+/** Names the lines of the menu beside the clock; the shell refuses an empty or long one. */
+export function tepsiyiAdlandir(adlar: { show: string; quit: string }): Promise<void> {
+  return cagir("name_tray", { labels: adlar });
+}
+
 /** Resolves to whether the file was written; the user may cancel the save dialog. */
 export function tanilamaKaydet(metin: string): Promise<boolean> {
   return cagir("save_diagnostics", { text: metin });

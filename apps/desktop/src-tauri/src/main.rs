@@ -380,6 +380,7 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(discord::Presence::default())
+        .manage(tray::TrayMenu::default())
         .manage(island::Island::default())
         .manage(island::Asking::default())
         .manage(island::MicrophoneKey::default())
@@ -443,6 +444,7 @@ fn main() {
             autostart_enabled,
             set_autostart,
             set_discord_status,
+            tray::name_tray,
             save_diagnostics,
             island::set_island,
             island::place_island,

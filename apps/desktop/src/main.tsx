@@ -29,6 +29,7 @@ import type { SesliKabuk } from "./sesli/kabuk";
 import { SesliSaglayici } from "./sesli/SesliSaglayici";
 import { kayitliSesli, sesliyiKaydet } from "./sesli/sesliAyari";
 import { applyTheme, resolveTheme, savedThemeChoice } from "./tema/tema";
+import { TepsiAdlari, type TepsiAdlariMetni } from "./tepsi/TepsiAdlari";
 import { adaSayfasiMi, cevapSayfasiMi, isaretSayfasiMi, tasarimKipi } from "./uygulama/adres";
 import { CanliUygulama } from "./uygulama/CanliUygulama";
 import type {
@@ -51,6 +52,7 @@ type TumKabuk = Kabuk &
     isaret: IsaretKabugu;
     sesli: SesliKabuk;
     guncelleme: GuncellemeKabugu;
+    tepsiyiAdlandir(adlar: TepsiAdlariMetni): Promise<void>;
     kabukVar(): boolean;
   };
 
@@ -162,6 +164,7 @@ async function canliUygulamayiAc(): Promise<void> {
     <StrictMode>
       <HataSiniri>
         <DilSaglayici ilkDil={baslangicDili(navigator.languages)}>
+          <TepsiAdlari adlandir={kabuk.tepsiyiAdlandir} />
           <GorunumSaglayici
             ilkAyar={kayitliGorunum()}
             kaydet={gorunumuKaydet}

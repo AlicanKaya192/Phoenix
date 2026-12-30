@@ -14,6 +14,7 @@ import {
   KabukYokHatasi,
   klasorSec,
   tanilamaKaydet,
+  tepsiyiAdlandir,
   yenidenBaslat,
   zilOku,
   zilSec,
@@ -36,6 +37,16 @@ describe("uygulamanın içinde", () => {
     tauri.invoke.mockRejectedValue("Çekirdek başlatılamadı");
 
     await expect(cekirdekBaglantisi()).rejects.toBe("Çekirdek başlatılamadı");
+  });
+
+  it("names the menu beside the clock through the shell", async () => {
+    tauri.invoke.mockResolvedValue(undefined);
+
+    await tepsiyiAdlandir({ show: "Göster", quit: "Çık" });
+
+    expect(tauri.invoke).toHaveBeenCalledWith("name_tray", {
+      labels: { show: "Göster", quit: "Çık" },
+    });
   });
 
   it("seçilen klasörün yolunu verir", async () => {
