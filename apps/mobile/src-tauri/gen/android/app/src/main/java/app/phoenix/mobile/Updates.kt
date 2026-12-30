@@ -39,7 +39,13 @@ class Updates(private val activity: MainActivity) {
 
   @JavascriptInterface
   fun look() = work {
-    val release = JSONObject(open(MANIFEST).use { it.inputStream.reader().readText() })
+    val line = open(MANIFEST)
+    if (line == null) {
+      file.delete()
+      tell("none")
+      return@work
+    }
+    val release = JSONObject(line.use { it.inputStream.reader().readText() })
     val version = release.getString("version")
     val app = release.optJSONObject("phone")
     if (app == null || !isNewer(version, version())) {
@@ -58,7 +64,7 @@ class Updates(private val activity: MainActivity) {
     val wanted = found ?: throw Trouble("unreachable")
     isStopped.set(false)
     val digest = MessageDigest.getInstance("SHA-256")
-    open(wanted.url).use { line ->
+    (open(wanted.url) ?: throw Trouble("unreachable")).use { line ->
       file.outputStream().use { out ->
         val piece = ByteArray(PIECE)
         var come = 0L
@@ -125,15 +131,16 @@ class Updates(private val activity: MainActivity) {
     }
   }
 
-  private fun open(address: String): Line {
+  /** `null` where nothing lies at the address, as long as no version was published. */
+  private fun open(address: String): Line? {
     val connection = URL(address).openConnection() as HttpURLConnection
     connection.connectTimeout = TIMEOUT
     connection.readTimeout = TIMEOUT
-    if (connection.responseCode != HttpURLConnection.HTTP_OK) {
-      connection.disconnect()
-      throw Trouble("unreachable")
-    }
-    return Line(connection)
+    val code = connection.responseCode
+    if (code == HttpURLConnection.HTTP_OK) return Line(connection)
+    connection.disconnect()
+    if (code == HttpURLConnection.HTTP_NOT_FOUND) return null
+    throw Trouble("unreachable")
   }
 
   private class Line(private val connection: HttpURLConnection) : AutoCloseable {

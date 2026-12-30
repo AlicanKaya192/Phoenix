@@ -94,7 +94,7 @@ pub async fn look_for_update(
             None => Ok(builder),
         }
     };
-    let Some(mut update) = builder()?.build()?.check().await? else {
+    let Some(mut update) = newer(builder()?.build()?.check().await)? else {
         *lock(&updates.found) = None;
         return Ok(None);
     };
@@ -117,6 +117,15 @@ pub async fn look_for_update(
     *lock(&updates.found) = Some(update);
     *lock(&updates.package) = None;
     Ok(Some(found))
+}
+
+/// An address that answers without a release has none to offer; that is no lost
+/// connection, and the version that runs is the newest one.
+fn newer<T>(checked: Result<Option<T>, Error>) -> Result<Option<T>, Trouble> {
+    match checked {
+        Err(Error::ReleaseNotFound) => Ok(None),
+        checked => Ok(checked?),
+    }
 }
 
 /// Fetches the version that was found and keeps it once its signature holds.
@@ -252,6 +261,13 @@ mod tests {
     #[test]
     fn a_wrong_signature_is_not_taken_for_a_lost_connection() {
         assert_eq!(Trouble::from(Error::MissingSignedVersion), Trouble::NotOurs);
-        assert_eq!(Trouble::from(Error::ReleaseNotFound), Trouble::Unreachable);
+        let lost = newer::<()>(Err(Error::Network("no answer".to_owned())));
+        assert_eq!(lost, Err(Trouble::Unreachable));
+    }
+
+    #[test]
+    fn nothing_published_means_that_the_newest_runs() {
+        assert_eq!(newer::<()>(Err(Error::ReleaseNotFound)), Ok(None));
+        assert_eq!(newer(Ok(Some(1))), Ok(Some(1)));
     }
 }
