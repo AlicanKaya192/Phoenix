@@ -1,4 +1,5 @@
 import { type ReactNode, useId } from "react";
+import { createPortal } from "react-dom";
 import { odagiIcerideTut, useIlkOdak } from "../ortak/pencereOdagi";
 import { Simge } from "../ortak/Simge";
 import { geriGit, useGeri } from "./geri";
@@ -12,13 +13,16 @@ interface AltSayfaProps {
   children: ReactNode;
 }
 
-/** A page that comes up from below, within the thumb's reach. */
+/**
+ * A page that comes up from below, within the thumb's reach. It stands over all of the app: the
+ * page it was opened from scrolls, and would cut its end off.
+ */
 export function AltSayfa({ baslik, onKapat, sag, children }: AltSayfaProps) {
   const m = useMobilMetinleri();
   const kimlik = useId();
   const kapat = useIlkOdak<HTMLButtonElement>();
   useGeri(true, onKapat);
-  return (
+  return createPortal(
     <div className="mbl-perde">
       {/* biome-ignore lint/a11y/noStaticElementInteractions: the button below closes it as well */}
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: Escape does the same */}
@@ -44,7 +48,8 @@ export function AltSayfa({ baslik, onKapat, sag, children }: AltSayfaProps) {
         </div>
         <div className="mbl-alt-govde">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.querySelector(".mbl") ?? document.body,
   );
 }
 

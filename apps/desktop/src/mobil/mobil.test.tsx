@@ -355,6 +355,14 @@ describe("the help", () => {
     delete window.PhoenixDevice;
   });
 
+  it("stands over the bar of the pages, which would hide its end", async () => {
+    ac();
+    await userEvent.click(await screen.findByRole("button", { name: m.ayarlar }));
+    await userEvent.click(screen.getByRole("button", { name: m.yardim }));
+    expect(screen.getByRole("dialog").closest("main")).toBeNull();
+    expect(screen.getByRole("dialog").closest(".mbl")).toBeTruthy();
+  });
+
   it("answers the same questions in every language", () => {
     for (const metin of Object.values(ceviriler)) {
       expect(metin.sorular).toHaveLength(m.sorular.length);
