@@ -6,7 +6,8 @@
 ; for a moment once it has run: its inventory service was seen to, seconds
 ; after the core had gone. The installer does not try a second time when it
 ; cannot write over a file, it stops with a question. A file that is gone is
-; only made anew. Nothing is ended here.
+; only made anew. Nothing is ended here: what Tauri has closed the window for
+; is waited for.
 !macro PHOENIX_TAKE_AWAY PROGRAM
   StrCpy $0 0
   ${DoWhile} ${FileExists} "$INSTDIR\${PROGRAM}"
@@ -22,10 +23,10 @@
   ClearErrors
 !macroend
 
-!macro NSIS_HOOK_PREINSTALL
+; Asks whether Phoenix may be closed, as Tauri does next and then finds
+; nothing left to ask, and takes its programs away once they have ended.
+!macro PHOENIX_TAKE_ALL_AWAY
   Push $0
-  ; Asked before anything is taken away. Tauri asks the same next, and finds
-  ; nothing left to ask.
   !insertmacro CheckIfAppIsRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
   !insertmacro PHOENIX_TAKE_AWAY "phoenixd.exe"
   !insertmacro PHOENIX_TAKE_AWAY "phoenix-broker.exe"
@@ -33,4 +34,14 @@
   !insertmacro PHOENIX_TAKE_AWAY "phoenix-voice.exe"
   !insertmacro PHOENIX_TAKE_AWAY "${MAINBINARYNAME}.exe"
   Pop $0
+!macroend
+
+!macro NSIS_HOOK_PREINSTALL
+  !insertmacro PHOENIX_TAKE_ALL_AWAY
+!macroend
+
+; The uninstaller deletes each file once and says nothing when it cannot: a
+; program that was still ending stayed behind, and its folder with it.
+!macro NSIS_HOOK_PREUNINSTALL
+  !insertmacro PHOENIX_TAKE_ALL_AWAY
 !macroend
