@@ -240,6 +240,14 @@ key: string,
 /**
  * The tool's input as the agent gave it.
  */
+input: JsonValue, } } | { "method": "use_phone", "params": { 
+/**
+ * The key the helper received at launch; it stands for one session.
+ */
+key: string, 
+/**
+ * The tool's input as the agent gave it.
+ */
 input: JsonValue, } } | { "method": "suggest_skill", "params": { 
 /**
  * The key the helper received at launch; it stands for one session.

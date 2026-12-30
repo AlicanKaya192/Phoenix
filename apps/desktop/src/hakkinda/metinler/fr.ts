@@ -59,7 +59,7 @@ export const fr: HakkindaMetinleri = {
   },
   parcalar: "Voix et météo",
   parcalarNot:
-    "Les modèles vocaux ne sont pas livrés avec Phoenix ; ils sont téléchargés à votre demande.",
+    "Les modèles vocaux sont livrés avec le grand programme d’installation ; avec le petit, ils sont téléchargés à votre demande.",
   whisper: "Transcrit ce que vous dites.",
   supertonic:
     "La voix de Phoenix. Produite par une IA, elle ne peut pas être présentée comme celle d’une personne réelle.",

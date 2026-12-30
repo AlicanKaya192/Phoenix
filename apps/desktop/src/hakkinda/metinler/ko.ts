@@ -54,7 +54,8 @@ export const ko: HakkindaMetinleri = {
     },
   },
   parcalar: "음성과 날씨",
-  parcalarNot: "음성 모델은 Phoenix에 들어 있지 않으며 원할 때 내려받습니다.",
+  parcalarNot:
+    "음성 모델은 큰 설치 파일에 들어 있습니다. 작은 설치 파일에서는 원할 때 내려받습니다.",
   whisper: "말한 내용을 글로 바꿉니다.",
   supertonic: "Phoenix의 목소리. AI가 만들며 실제 사람의 목소리인 것처럼 내세울 수 없습니다.",
   ema: "튀르키예어 여성 목소리. AI가 설계했으며 실제 사람의 목소리가 아닙니다.",

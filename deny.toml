@@ -29,7 +29,7 @@ crate = "sqlcipher-src"
 allow = ["blessing", "WTFPL"]
 
 [licenses.private]
-# Workspace crates carry no license until one is chosen for the project.
+# The LICENSE at the root holds for the crates of the workspace; they name none.
 ignore = true
 
 [bans]

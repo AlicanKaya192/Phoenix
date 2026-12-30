@@ -56,7 +56,8 @@ export const id: HakkindaMetinleri = {
     },
   },
   parcalar: "Suara dan cuaca",
-  parcalarNot: "Model suara tidak disertakan dalam Phoenix; diunduh saat Anda memintanya.",
+  parcalarNot:
+    "Model suara disertakan dalam berkas instalasi yang besar; pada yang kecil, model diunduh saat kamu memintanya.",
   whisper: "Mengubah ucapan Anda menjadi teks.",
   supertonic:
     "Suara Phoenix. Dihasilkan AI dan tidak boleh disajikan sebagai suara orang sungguhan.",

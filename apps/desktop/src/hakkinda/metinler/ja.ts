@@ -55,7 +55,8 @@ export const ja: HakkindaMetinleri = {
     },
   },
   parcalar: "音声と天気",
-  parcalarNot: "音声モデルは Phoenix に付属せず、必要なときにダウンロードします。",
+  parcalarNot:
+    "音声モデルは大きいほうのインストーラーに含まれています。小さいほうでは、必要なときにダウンロードします。",
   whisper: "話したことを文字にします。",
   supertonic: "Phoenix の声。AI が作った声で、実在の人の声として示すことはできません。",
   ema: "トルコ語の女性の声。AI が設計したもので、実在の人の声ではありません。",

@@ -39,7 +39,7 @@ export const zh: HakkindaMetinleri = {
     telefon: { ad: "你的手机", aciklama: "在同一网络中直接连接这台电脑，中间没有服务器。" },
   },
   parcalar: "语音和天气",
-  parcalarNot: "语音模型不随 Phoenix 附带，在你需要时下载。",
+  parcalarNot: "语音模型随较大的安装包附带；使用较小的安装包时，在你需要时下载。",
   whisper: "把你说的话转成文字。",
   supertonic: "Phoenix 的声音。由 AI 生成，不得冒充真人的声音。",
   ema: "土耳其语女声。由 AI 设计，不属于任何真人。",

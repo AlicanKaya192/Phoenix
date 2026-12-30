@@ -55,7 +55,8 @@ export const ptBR: HakkindaMetinleri = {
     },
   },
   parcalar: "Voz e tempo",
-  parcalarNot: "Os modelos de voz não vêm com o Phoenix; são baixados quando você pede.",
+  parcalarNot:
+    "Os modelos de voz vêm no instalador maior; no menor, são baixados quando você pede.",
   whisper: "Transforma a sua fala em texto.",
   supertonic:
     "A voz do Phoenix. É gerada por IA e não pode ser apresentada como a de uma pessoa real.",

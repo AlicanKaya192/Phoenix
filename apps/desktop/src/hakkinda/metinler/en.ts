@@ -58,7 +58,8 @@ export const en: HakkindaMetinleri = {
     },
   },
   parcalar: "Voice and weather",
-  parcalarNot: "The voice models do not come with Phoenix; they are fetched when you ask for them.",
+  parcalarNot:
+    "The voice models come with the larger installer; with the smaller one they are fetched when you ask for them.",
   whisper: "Turns what you say into text.",
   supertonic:
     "The voice of Phoenix. It is made by AI and may not be passed off as a real person's.",

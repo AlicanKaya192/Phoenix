@@ -59,7 +59,7 @@ export const de: HakkindaMetinleri = {
   },
   parcalar: "Sprache und Wetter",
   parcalarNot:
-    "Die Sprachmodelle sind nicht in Phoenix enthalten; sie werden auf deinen Wunsch geladen.",
+    "Die Modelle für Hören und Sprechen liegen dem größeren Installationsprogramm bei; beim kleineren werden sie auf deinen Wunsch geladen.",
   whisper: "Wandelt deine Sprache in Text um.",
   supertonic:
     "Die Stimme von Phoenix. Sie wird von KI erzeugt und darf nicht als die einer echten Person ausgegeben werden.",

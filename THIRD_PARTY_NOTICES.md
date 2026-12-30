@@ -59,7 +59,7 @@ Parts of Phoenix were written after the source of other projects. What came from
 
 ## Whisper
 
-<https://github.com/openai/whisper>, MIT, copyright (c) 2022 OpenAI. The models are fetched by the user and do not come with Phoenix. After its `whisper/audio.py` and `whisper/decoding.py`:
+<https://github.com/openai/whisper>, MIT, copyright (c) 2022 OpenAI. After its `whisper/audio.py` and `whisper/decoding.py`:
 
 - `crates/phoenix-ear/src/picture.rs`: what the model sees of a sound.
 - `crates/phoenix-ear/src/scribe.rs`: in which order its models are asked, and which of its words are none.
@@ -108,11 +108,11 @@ The marks of Claude (Anthropic), OpenAI, which stands for Codex, and Gemini (Goo
 
 # Models
 
-Phoenix comes without these. It fetches them from huggingface.co once the user asks for it, and they stay on the user's computer.
+The larger of Phoenix's installers for Windows brings these, unchanged. Without it Phoenix fetches them from huggingface.co once the user asks for it. They stay on the user's computer either way. What only a graphics card needs is always fetched.
 
-- Whisper `base` and `large-v3-turbo` of OpenAI, as `ggerganov/whisper.cpp` offers them: MIT.
-- Supertonic 3 of Supertone Inc.: code under MIT, the models under the BigScience Open RAIL-M license, <https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE>. It allows use and passing on, also commercially, but not for what its Attachment A names, such as passing somebody else's voice off as real. Who hears the voice has to be able to know that a machine made it; Phoenix says so where the voice is chosen.
-- EMA Lightning of canberkkkkkk, as `ozcancelik/ema-lightning-onnx` offers it in ONNX: Apache License, Version 2.0. It says Turkish. Its voice was designed by a machine and is nobody's.
+- Whisper `base` and `large-v3-turbo` of OpenAI, as `ggerganov/whisper.cpp` offers them, and for a graphics card as `onnx-community/whisper-large-v3-turbo` does: MIT, copyright (c) 2022 OpenAI, with the permission notice above.
+- Supertonic 3 of Supertone Inc.: code under MIT, the models under the BigScience Open RAIL-M license, which stands in `licenses/supertonic-3.txt`. It allows use and passing on, also commercially, but not for what its Attachment A names, such as passing somebody else's voice off as real. Who hears the voice has to be able to know that a machine made it; Phoenix says so where the voice is chosen.
+- EMA Lightning of canberkkkkkk, as `ozcancelik/ema-lightning-onnx` offers it in ONNX: Apache License, Version 2.0, in `licenses/apache-2.0.txt`, with its notice in `licenses/ema-lightning-NOTICE.txt`. It says Turkish. Its voice was designed by a machine and is nobody's.
 
 # Services
 

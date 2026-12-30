@@ -54,7 +54,7 @@ export const tr = {
     },
   },
   parcalar: "Ses ve hava durumu",
-  parcalarNot: "Ses modelleri Phoenix'le gelmez; sen isteyince iner.",
+  parcalarNot: "Ses modelleri büyük kurulum dosyasında hazır gelir; küçüğünde sen isteyince iner.",
   whisper: "Konuşmanı yazıya çevirir.",
   supertonic:
     "Phoenix'in sesi. Yapay zekâyla üretilir; gerçek bir kişinin sesiymiş gibi sunulamaz.",
