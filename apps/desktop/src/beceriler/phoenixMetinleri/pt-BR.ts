@@ -35,7 +35,8 @@ export const ptBR: PhoenixBeceriMetinleri = {
   metniGizle: "Ocultar o texto",
   indirVeEkle: "Baixar e adicionar",
   sayfasi: "Abrir a página no GitHub",
-  gizliMetin: "O texto tem caracteres invisíveis, então não pode ser adicionada.",
+  gizliMetin:
+    "O texto tem caracteres invisíveis: um agente os lê, mas você não os vê. Você ainda pode adicioná-la.",
   yalnizProgram: "Só o programa que lê esta skill a usa.",
   phoenixeEkle: "Adicionar ao Phoenix",
   degismedi: "A skill não foi adicionada",

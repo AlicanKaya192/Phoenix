@@ -35,7 +35,8 @@ export const id: PhoenixBeceriMetinleri = {
   metniGizle: "Sembunyikan teks",
   indirVeEkle: "Unduh dan tambah",
   sayfasi: "Buka halamannya di GitHub",
-  gizliMetin: "Teksnya berisi karakter tak terlihat, jadi tidak bisa ditambahkan.",
+  gizliMetin:
+    "Teksnya berisi karakter tak terlihat: agen membacanya, kamu tidak melihatnya. Kamu tetap bisa menambahkannya.",
   yalnizProgram: "Skill ini hanya dipakai program yang membacanya.",
   phoenixeEkle: "Tambah ke Phoenix",
   degismedi: "Skill tidak ditambahkan",

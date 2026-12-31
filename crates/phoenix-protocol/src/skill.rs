@@ -129,7 +129,8 @@ pub enum SkillProblem {
     TooLarge,
     /// A link is among its files; Phoenix does not follow it.
     Link,
-    /// A part of its text cannot be seen, though an agent would read it.
+    /// A part of its text cannot be seen, though an agent would read it. An
+    /// older Phoenix added none of these, and its records still say so.
     HiddenText,
     /// Not all of it came over the network.
     Unreachable,
@@ -155,7 +156,8 @@ pub struct FoundSkill {
     pub files: u32,
     /// How many of the files are programs. Phoenix runs none.
     pub scripts: u32,
-    /// It cannot be added: a part of the text is not to be seen.
+    /// A part of the text is not shown as it is: it cannot be seen, or looks
+    /// like a secret. The user is told before they add it.
     pub hidden_text: bool,
     /// Phoenix has a skill of this name.
     pub taken: bool,

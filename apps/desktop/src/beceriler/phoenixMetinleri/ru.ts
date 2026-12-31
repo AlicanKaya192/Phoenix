@@ -35,7 +35,8 @@ export const ru: PhoenixBeceriMetinleri = {
   metniGizle: "Скрыть текст",
   indirVeEkle: "Скачать и добавить",
   sayfasi: "Открыть страницу на GitHub",
-  gizliMetin: "В тексте есть невидимые символы, добавить нельзя.",
+  gizliMetin:
+    "В тексте есть невидимые символы: агент их читает, а вы не видите. Навык всё равно можно добавить.",
   yalnizProgram: "Этим навыком пользуется только программа, которая его читает.",
   phoenixeEkle: "Добавить в Phoenix",
   degismedi: "Навык не добавлен",

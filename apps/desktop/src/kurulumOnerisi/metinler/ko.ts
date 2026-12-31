@@ -6,8 +6,9 @@ export const ko: KurulumMetinleri = {
   eklenmedi: "추가 안 됨",
   ajan: {
     baslik: (ad) => `에이전트 제안: ${ad}`,
-    yetki:
-      "이 에이전트는 기본 권한으로 추가되며 파일 읽기만 할 수 있습니다. 권한은 설정 › 에이전트에서 바꿉니다.",
+    model: "모델",
+    yetkiler: "권한",
+    sec: "모델과 권한을 여기서 고르세요. 나중에 설정 › 에이전트에서도 바꿀 수 있습니다.",
     nerede: "설정 › 에이전트에 있습니다. 거기서 바꾸거나 삭제할 수 있습니다.",
     roluAc: "소개 전체 보기",
     roluKapat: "소개 닫기",
@@ -27,7 +28,8 @@ export const ko: KurulumMetinleri = {
     yok: "이 주소에는 스킬이 없습니다.",
     ulasilamadi: "주소에 연결할 수 없습니다. 저장소가 공개되어 있어야 합니다. 연결도 확인하세요.",
     zatenVar: "이미 있음",
-    gosterilemiyor: "내용의 일부를 여기에 표시할 수 없어 추가할 수 없습니다.",
+    gosterilemiyor:
+      "내용의 일부가 그대로 표시되지 않습니다. 가려진 예시 비밀번호이거나 보이지 않는 문자일 수 있습니다. 그래도 추가할 수 있습니다.",
     disarida: (n) =>
       `여기에 표시되지 않은 스킬이 ${n.toLocaleString("ko")}개 더 있습니다. 에이전트에게 해당 폴더를 요청하세요.`,
     secilenleriEkle: "선택한 항목 추가",

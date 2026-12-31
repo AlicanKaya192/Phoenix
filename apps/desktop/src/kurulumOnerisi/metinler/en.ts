@@ -6,8 +6,9 @@ export const en: KurulumMetinleri = {
   eklenmedi: "not added",
   ajan: {
     baslik: (ad) => `Agent suggestion: ${ad}`,
-    yetki:
-      "This agent is added with the default permission: it only reads files. You change its permissions in Settings › Agents.",
+    model: "Its model",
+    yetkiler: "What it may do",
+    sec: "Choose its model and permissions here; you can change them later in Settings › Agents.",
     nerede: "It is in Settings › Agents, where you can change or delete it.",
     roluAc: "Show the whole introduction",
     roluKapat: "Close the introduction",
@@ -28,7 +29,8 @@ export const en: KurulumMetinleri = {
     ulasilamadi:
       "The address could not be reached. The repository has to be public; check your connection too.",
     zatenVar: "already there",
-    gosterilemiyor: "Part of its text can't be shown here, so it can't be added.",
+    gosterilemiyor:
+      "Part of its text isn't shown here as it is: it may be a masked sample password or invisible characters. You can still add it.",
     disarida: (n) =>
       n === 1
         ? "There is 1 more skill that is not shown here. Ask the agent for its folder."

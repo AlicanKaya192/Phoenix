@@ -6,7 +6,9 @@ export const zh: KurulumMetinleri = {
   eklenmedi: "未添加",
   ajan: {
     baslik: (ad) => `智能体建议：${ad}`,
-    yetki: "该智能体以默认权限添加：只能读取文件。你可以在“设置 › 智能体”中更改权限。",
+    model: "模型",
+    yetkiler: "权限",
+    sec: "在这里选择模型和权限；之后也可以在“设置 › 智能体”中更改。",
     nerede: "它在“设置 › 智能体”中，你可以在那里修改或删除。",
     roluAc: "查看完整介绍",
     roluKapat: "收起介绍",
@@ -25,7 +27,7 @@ export const zh: KurulumMetinleri = {
     yok: "此地址中没有技能。",
     ulasilamadi: "无法访问该地址。仓库必须是公开的，也请检查你的网络连接。",
     zatenVar: "已存在",
-    gosterilemiyor: "部分文本无法在此显示，因此不能添加。",
+    gosterilemiyor: "部分文本未按原样显示：可能是被遮盖的示例密码或不可见字符。你仍然可以添加。",
     disarida: (n) =>
       `还有 ${n.toLocaleString("zh")} 个技能未在此显示。请让智能体给出它们所在的文件夹。`,
     secilenleriEkle: "添加所选",

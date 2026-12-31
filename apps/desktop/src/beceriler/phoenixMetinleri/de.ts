@@ -35,7 +35,8 @@ export const de: PhoenixBeceriMetinleri = {
   metniGizle: "Text ausblenden",
   indirVeEkle: "Laden und hinzufügen",
   sayfasi: "Seite auf GitHub öffnen",
-  gizliMetin: "Der Text enthält unsichtbare Zeichen und kann nicht hinzugefügt werden.",
+  gizliMetin:
+    "Der Text enthält unsichtbare Zeichen: Ein Agent liest sie, du siehst sie nicht. Du kannst den Skill trotzdem hinzufügen.",
   yalnizProgram: "Diesen Skill nutzt nur das Programm, das ihn liest.",
   phoenixeEkle: "Zu Phoenix hinzufügen",
   degismedi: "Der Skill wurde nicht hinzugefügt",

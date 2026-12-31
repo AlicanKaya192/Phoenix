@@ -1,4 +1,44 @@
-/* The skills at an address an agent names: the list on its card. */
+/* What an agent shows to set Phoenix up: the choices for an agent, and the skills at an address. */
+
+.kon-secim {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kon-baslik {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.kon-model {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: start;
+}
+
+.kon-model .sm-secim {
+  justify-items: start;
+}
+
+.kon-yetkiler {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kon-yetkiler li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 13px;
+}
 
 .kon-liste {
   display: flex;

@@ -158,7 +158,7 @@ function BeceriSatiri({ beceri, secili, kapali, onSec }: BeceriSatiriProps) {
           <input
             type="checkbox"
             checked={secili}
-            disabled={kapali || taken || hidden_text}
+            disabled={kapali || taken}
             onChange={(olay) => onSec(olay.target.checked)}
           />
           <b className="mono">{name}</b>

@@ -1,7 +1,7 @@
 //! T31: an agent may show the user an agent of theirs and the skills at an
 //! address on GitHub, and nothing more. The user's list and Phoenix's skills
 //! change only by their answer to what they saw, a new agent starts with no
-//! more than one made in the settings, and an address they did not write is
+//! more than its card said, and an address they did not write is
 //! not even looked at before they say so.
 //!
 //! The product's core, server, helper and adapter run here for real; only
@@ -150,6 +150,7 @@ impl Card {
             suggestion_id: self.suggestion_id.clone(),
             fingerprint: self.fingerprint.clone(),
             add,
+            choice: None,
         }
     }
 
@@ -226,6 +227,7 @@ impl Rig {
                         fingerprint,
                         name,
                         role,
+                        ..
                     } => {
                         let card = Card {
                             session_id,

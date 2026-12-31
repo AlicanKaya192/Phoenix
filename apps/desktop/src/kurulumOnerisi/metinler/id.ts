@@ -6,8 +6,9 @@ export const id: KurulumMetinleri = {
   eklenmedi: "tidak ditambahkan",
   ajan: {
     baslik: (ad) => `Saran agen: ${ad}`,
-    yetki:
-      "Agen ini ditambahkan dengan izin bawaan: hanya membaca berkas. Ubah izinnya di Pengaturan › Agen.",
+    model: "Modelnya",
+    yetkiler: "Izinnya",
+    sec: "Pilih model dan izinnya di sini; nanti kamu juga bisa mengubahnya di Pengaturan › Agen.",
     nerede: "Agen ini ada di Pengaturan › Agen; di sana kamu bisa mengubah atau menghapusnya.",
     roluAc: "Lihat seluruh perkenalan",
     roluKapat: "Tutup perkenalan",
@@ -28,7 +29,8 @@ export const id: KurulumMetinleri = {
     ulasilamadi:
       "Alamat tidak dapat dijangkau. Repositorinya harus publik; periksa juga koneksimu.",
     zatenVar: "sudah ada",
-    gosterilemiyor: "Sebagian teksnya tidak bisa ditampilkan di sini, jadi tidak bisa ditambahkan.",
+    gosterilemiyor:
+      "Sebagian teksnya tidak tampil apa adanya di sini: mungkin contoh kata sandi yang disamarkan atau karakter tak terlihat. Kamu tetap bisa menambahkannya.",
     disarida: (n) =>
       `Ada ${n.toLocaleString("id")} keterampilan lagi yang tidak ditampilkan di sini. Minta foldernya kepada agen.`,
     secilenleriEkle: "Tambahkan yang dipilih",

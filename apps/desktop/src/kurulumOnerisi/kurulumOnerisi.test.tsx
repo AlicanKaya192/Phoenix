@@ -2,6 +2,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sohbetDurumu } from "../durum/sohbet";
+import { YENI_AJAN_YETKISI } from "../ekip/yetkiler";
+import type { Istemci } from "../protokol/istemci";
 import type { Event } from "../protokol/uretilen/Event";
 import type { FoundSkill } from "../protokol/uretilen/FoundSkill";
 import { AjanOnerisiKarti } from "./AjanOnerisiKarti";
@@ -24,6 +26,7 @@ const AJAN: AjanOnerisi = {
   parmakIzi: "iz",
   ad: "Testçi",
   rol: "Testleri koşar.",
+  secim: { permissions: YENI_AJAN_YETKISI, runs_on: undefined },
   sonuc: null,
 };
 const KAYNAK: BeceriKaynagi = {
@@ -58,6 +61,9 @@ const bulunan = (skills: FoundSkill[], left_out = 0): BeceriKaynagi["bulunan"] =
 
 function sahteIslevler() {
   return {
+    cekirdek: {
+      istek: vi.fn(async () => ({ type: "models", models: [] })) as unknown as Istemci["istek"],
+    },
     ajaniYanitla: vi.fn<KurulumIslevleri["ajaniYanitla"]>().mockResolvedValue(null),
     adreseBak: vi.fn<KurulumIslevleri["adreseBak"]>().mockResolvedValue(),
     becerileriEkle: vi.fn<KurulumIslevleri["becerileriEkle"]>().mockResolvedValue([]),
@@ -89,31 +95,53 @@ const kutu = (name: string) => screen.getByRole<HTMLInputElement>("checkbox", { 
 const tikla = (name: string) => userEvent.click(screen.getByRole("button", { name }));
 
 describe("the card of an agent", () => {
-  it("shows the whole agent and what it may do, and adds it on a yes", async () => {
+  it("shows the whole agent and adds it on a yes, and it only reads", async () => {
     const { ajaniYanitla } = ajanKarti();
     expect(screen.getByRole("group", { name: "Ajan önerisi: Testçi" })).toBeTruthy();
     expect(screen.getByText("Testleri koşar.")).toBeTruthy();
-    expect(screen.getByText(/yalnızca dosya okur/)).toBeTruthy();
+    const acik = screen.getAllByRole("switch").filter(({ ariaChecked }) => ariaChecked === "true");
+    expect(acik.map((biri) => biri.getAttribute("aria-label"))).toEqual(["Dosya okuma"]);
+    expect(screen.getByText(/^Seçmezsen en son/)).toBeTruthy();
 
     await tikla("Ekle");
-    expect(ajaniYanitla).toHaveBeenCalledExactlyOnceWith(AJAN, true);
+    expect(ajaniYanitla).toHaveBeenCalledExactlyOnceWith(AJAN, AJAN.secim);
+  });
+
+  it("starts with the model and permissions that are suggested, and adds what the user leaves", async () => {
+    const runs_on = { agent: "claude", model: "sonnet" } as const;
+    const permissions = { ...YENI_AJAN_YETKISI, run_commands: true };
+    const { ajaniYanitla } = ajanKarti({ secim: { permissions, runs_on } });
+    expect(screen.queryByText(/^Seçmezsen en son/)).toBeNull();
+    expect(await screen.findByText("sonnet")).toBeTruthy();
+    const anahtar = (name: string) => screen.getByRole("switch", { name });
+    expect(anahtar("Kabuk komutu").ariaChecked).toBe("true");
+
+    await userEvent.click(anahtar("Kabuk komutu"));
+    await userEvent.click(anahtar("Dosya yazma"));
+    await tikla("Ekle");
+    const yazar = { ...YENI_AJAN_YETKISI, write_files: true };
+    expect(ajaniYanitla.mock.lastCall?.[1]).toEqual({ permissions: yazar, runs_on });
+
+    await tikla("Seçimi kaldır");
+    await tikla("Ekle");
+    expect(ajaniYanitla.mock.lastCall?.[1]).toEqual({ permissions: yazar });
   });
 
   it("can be put aside", async () => {
     const { ajaniYanitla } = ajanKarti();
     await tikla("Ekleme");
-    expect(ajaniYanitla).toHaveBeenCalledExactlyOnceWith(AJAN, false);
+    expect(ajaniYanitla).toHaveBeenCalledExactlyOnceWith(AJAN, null);
   });
 
-  it("adds an agent with a long role only once all of it is open", async () => {
+  it("adds an agent with a long role at once, and shows all of it to who wants to read", async () => {
     const rol = "Uzun bir tanıtım. ".repeat(40).trim();
     const { ajaniYanitla } = ajanKarti({ rol });
-    expect(dugme("Ekle")).toBeNull();
+    expect(screen.getByText(/^Uzun bir tanıtım\..*…$/)).toBeTruthy();
+    await tikla("Ekle");
+    expect(ajaniYanitla).toHaveBeenCalledOnce();
 
     await tikla("Tanıtımın tamamını gör");
     expect(document.querySelector("pre")?.textContent).toBe(rol);
-    await tikla("Ekle");
-    expect(ajaniYanitla).toHaveBeenCalledOnce();
   });
 
   it("says why it was not added and stays open", async () => {
@@ -183,13 +211,13 @@ describe("the card of an address", () => {
     expect(becerileriEkle).toHaveBeenCalledExactlyOnceWith({ ...KAYNAK, ...kaynak }, ["b"]);
   });
 
-  it("lets nobody pick a skill that is there already or cannot be shown whole", () => {
+  it("lets the user pick all but what is there already, and says what is not shown whole", () => {
     kaynakKarti({
       bulunan: bulunan([beceri("a", { taken: true }), beceri("b", { hidden_text: true })]),
     });
-    expect(kutu("beceri-a").disabled && kutu("beceri-b").disabled).toBe(true);
+    expect([kutu("beceri-a").disabled, kutu("beceri-b").disabled]).toEqual([true, false]);
     expect(screen.getByText("zaten var")).toBeTruthy();
-    expect(screen.getByText(/gösterilemiyor; eklenemez/)).toBeTruthy();
+    expect(screen.getByText(/olduğu gibi görünmüyor/)).toBeTruthy();
   });
 
   it("tells an address without skills from one that is out of reach", async () => {
@@ -251,6 +279,7 @@ describe("the events of the session", () => {
       fingerprint: "iz",
       name: "Testçi",
       role: "Testleri koşar.",
+      permissions: YENI_AJAN_YETKISI,
     });
     const bitti = olay(2, {
       type: "agent_suggestion_settled",
@@ -315,9 +344,16 @@ describe("what the cards ask of the core", () => {
 
   it("tells an agent that was added from one whose name is taken", async () => {
     cekirdek.istek.mockResolvedValue({ type: "agent_suggestion_answered", adding: "taken" });
-    expect(await islevler.ajaniYanitla(AJAN, true)).toBe("taken");
+    expect(await islevler.ajaniYanitla(AJAN, AJAN.secim)).toBe("taken");
+    const kart = { session_id: "s-1", suggestion_id: "o-1", fingerprint: "iz" };
+    expect(cekirdek.istek.mock.lastCall?.[0].params).toEqual({
+      ...kart,
+      add: true,
+      choice: AJAN.secim,
+    });
     cekirdek.istek.mockResolvedValue({ type: "accepted" });
-    expect(await islevler.ajaniYanitla(AJAN, false)).toBeNull();
+    expect(await islevler.ajaniYanitla(AJAN, null)).toBeNull();
+    expect(cekirdek.istek.mock.lastCall?.[0].params).toEqual({ ...kart, add: false });
   });
 });
 

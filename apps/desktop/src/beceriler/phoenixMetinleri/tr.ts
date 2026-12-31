@@ -33,7 +33,8 @@ export const tr = {
   metniGizle: "Metni gizle",
   indirVeEkle: "İndir ve ekle",
   sayfasi: "GitHub'daki sayfasını aç",
-  gizliMetin: "Metninde görünmeyen karakterler var; eklenemez.",
+  gizliMetin:
+    "Metninde görünmeyen karakterler var: ajan okur, sen göremezsin. İstersen yine de ekle.",
   yalnizProgram: "Bu beceriyi yalnızca onu okuyan program kullanır.",
   phoenixeEkle: "Phoenix'e ekle",
   degismedi: "Beceri eklenemedi",

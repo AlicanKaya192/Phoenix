@@ -5,8 +5,9 @@ export const tr = {
   eklenmedi: "eklenmedi",
   ajan: {
     baslik: (ad: string) => `Ajan önerisi: ${ad}`,
-    yetki:
-      "Bu ajan varsayılan yetkiyle eklenir: yalnızca dosya okur. Yetkisini Ayarlar › Ajanlar'dan değiştirirsin.",
+    model: "Modeli",
+    yetkiler: "Yetkileri",
+    sec: "Modelini ve yetkilerini buradan seç; sonra Ayarlar › Ajanlar'dan da değiştirirsin.",
     nerede: "Ayarlar › Ajanlar'da duruyor; oradan değiştirebilir ya da silebilirsin.",
     roluAc: "Tanıtımın tamamını gör",
     roluKapat: "Tanıtımı kapat",
@@ -26,7 +27,8 @@ export const tr = {
     yok: "Bu adreste beceri yok.",
     ulasilamadi: "Adrese ulaşılamadı. Depo herkese açık olmalı; bağlantını da denetle.",
     zatenVar: "zaten var",
-    gosterilemiyor: "Metninin bir kısmı burada gösterilemiyor; eklenemez.",
+    gosterilemiyor:
+      "Metninin bir kısmı burada olduğu gibi görünmüyor: gizlenmiş bir örnek parola ya da görünmeyen karakter olabilir. İstersen yine de ekle.",
     disarida: (n: number) =>
       `${n.toLocaleString("tr")} beceri daha var ama burada gösterilmiyor. Ajandan alt klasörünü iste.`,
     secilenleriEkle: "Seçilenleri ekle",

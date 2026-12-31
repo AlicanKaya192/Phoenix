@@ -1,6 +1,8 @@
 //! Setting Phoenix up from a chat: an agent shows the user an agent of their
 //! own, or the skills in a repository on GitHub, and they add them or not.
 
+use crate::asked::AskedModel;
+use crate::settings::AgentPermissions;
 use crate::skill::{FoundSkill, SkillProblem};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -12,8 +14,9 @@ pub const SUGGEST_AGENT_TOOL: &str = "suggest_agent";
 pub fn suggest_agent_description() -> &'static str {
     "Suggests to the user a new agent for Phoenix's list of their agents. Call it only when the \
      user asks for agents or has you set Phoenix or a second brain up for them, never of your own \
-     accord. The user sees all of it and adds it or not; nothing is kept without their yes, and \
-     they alone choose its model and permissions. For the notes of a second brain use \
+     accord. Say which model it should run on and what it may do beside reading files where its \
+     work asks for that. The user sees all of it, changes what they like and adds it or not; \
+     nothing is kept without their yes. For the notes of a second brain use \
      vault_write, and propose_memory for what is to be remembered, where you have these tools. \
      Put no secret in it."
 }
@@ -31,9 +34,36 @@ pub fn suggest_agent_schema() -> Value {
                 "description": "What the agent does and how it goes about it, in a few sentences. \
                     It is read as one paragraph.",
             },
+            "permissions": {
+                "type": "array",
+                "items": { "type": "string", "enum": ["write_files", "run_commands", "use_web"] },
+                "description": "What it needs beside reading files, which it always may. Only \
+                    what its role cannot do without; leave it out for one that only reads.",
+            },
+            "program": {
+                "type": "string",
+                "enum": ["claude", "codex", "gemini"],
+                "description": "Whose model it runs on. Give it together with model.",
+            },
+            "model": {
+                "type": "string",
+                "description": "The id of the model as that program takes it, such as opus, \
+                    sonnet or haiku for claude. Leave both out where any will do.",
+            },
         },
         "required": ["name", "role"],
     })
+}
+
+/// What the user left on the card of a suggested agent.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct AgentChoice {
+    pub permissions: AgentPermissions,
+    /// `None`: whichever model the user picks when they start it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub runs_on: Option<AskedModel>,
 }
 
 pub const SUGGEST_SKILLS_FROM_TOOL: &str = "suggest_skills_from";
@@ -109,16 +139,16 @@ pub struct RefusedSkill {
 mod tests {
     use super::*;
 
-    /// Model and permissions are the user's to choose.
     #[test]
-    fn an_agent_can_suggest_a_name_and_a_role_and_nothing_else() {
+    fn an_agent_has_to_say_only_the_name_and_the_role() {
         let schema = suggest_agent_schema();
-        let fields: Vec<&String> = schema["properties"]
-            .as_object()
-            .expect("an object")
-            .keys()
-            .collect();
-        assert_eq!(fields, ["name", "role"]);
+        assert_eq!(schema["required"], json!(["name", "role"]));
+        let known = json!(AgentPermissions::ALL);
+        let offered = &schema["properties"]["permissions"]["items"]["enum"];
+        for one in offered.as_array().expect("a list") {
+            let name = one.as_str().expect("a name");
+            assert!(known.get(name).is_some(), "{name}");
+        }
     }
 
     #[test]

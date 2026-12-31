@@ -376,6 +376,13 @@ pub enum EventKind {
         fingerprint: String,
         name: String,
         role: String,
+        /// What it would be allowed; the user can change it on the card.
+        #[serde(default = "AgentPermissions::of_a_new_agent")]
+        permissions: AgentPermissions,
+        /// The model it would run on, if one was named.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        runs_on: Option<AskedModel>,
     },
     AgentSuggestionSettled {
         suggestion_id: String,

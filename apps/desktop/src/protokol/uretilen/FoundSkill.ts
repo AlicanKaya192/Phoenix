@@ -26,7 +26,8 @@ page: string, files: number,
  */
 scripts: number, 
 /**
- * It cannot be added: a part of the text is not to be seen.
+ * A part of the text is not shown as it is: it cannot be seen, or looks
+ * like a secret. The user is told before they add it.
  */
 hidden_text: boolean, 
 /**

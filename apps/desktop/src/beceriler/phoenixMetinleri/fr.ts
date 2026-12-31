@@ -36,7 +36,8 @@ export const fr: PhoenixBeceriMetinleri = {
   metniGizle: "Masquer le texte",
   indirVeEkle: "Télécharger et ajouter",
   sayfasi: "Ouvrir sa page sur GitHub",
-  gizliMetin: "Son texte contient des caractères invisibles ; elle ne peut pas être ajoutée.",
+  gizliMetin:
+    "Son texte contient des caractères invisibles : un agent les lit, mais vous ne les voyez pas. Vous pouvez quand même l’ajouter.",
   yalnizProgram: "Seul le programme qui lit cette compétence l'utilise.",
   phoenixeEkle: "Ajouter à Phoenix",
   degismedi: "La compétence n'a pas été ajoutée",

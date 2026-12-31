@@ -14,10 +14,15 @@ export function kurulumIslevleri(
   // The list stands for itself once there is one; before that only the address was shown.
   const gorulen = ({ bulunan, adresIzi }: BeceriKaynagi) => bulunan?.parmakIzi ?? adresIzi;
   return {
-    ajaniYanitla: async (oneri, add) => {
+    cekirdek,
+    ajaniYanitla: async (oneri, secim) => {
       const cevap = await cekirdek.istek({
         method: "answer_agent_suggestion",
-        params: { ...kart(oneri.oneriKimligi, oneri.parmakIzi), add },
+        params: {
+          ...kart(oneri.oneriKimligi, oneri.parmakIzi),
+          add: secim !== null,
+          ...(secim && { choice: secim }),
+        },
       });
       return cevap.type === "agent_suggestion_answered" ? cevap.adding : null;
     },

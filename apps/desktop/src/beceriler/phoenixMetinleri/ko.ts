@@ -35,7 +35,8 @@ export const ko: PhoenixBeceriMetinleri = {
   metniGizle: "내용 숨기기",
   indirVeEkle: "내려받아 추가",
   sayfasi: "GitHub 페이지 열기",
-  gizliMetin: "보이지 않는 문자가 있어 추가할 수 없습니다.",
+  gizliMetin:
+    "보이지 않는 문자가 있습니다. 에이전트는 읽지만 당신은 볼 수 없습니다. 그래도 추가할 수 있습니다.",
   yalnizProgram: "이 스킬은 그것을 읽는 프로그램만 사용합니다.",
   phoenixeEkle: "Phoenix에 추가",
   degismedi: "스킬을 추가하지 못했습니다",

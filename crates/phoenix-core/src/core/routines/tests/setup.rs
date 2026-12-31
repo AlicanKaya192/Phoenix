@@ -5,7 +5,9 @@ use super::*;
 use crate::core::NewSession;
 use crate::library::fakes::{CHANGELOG, Shelf, hub_on, shelf};
 use crate::library::{OwnSkills, SkillAnswer, SuggestionError};
-use phoenix_protocol::{AgentAdding, AgentPermissions, SkillSourceFinds, WorkspaceSettings};
+use phoenix_protocol::{
+    AgentAdding, AgentChoice, AgentPermissions, AskedModel, SkillSourceFinds, WorkspaceSettings,
+};
 
 const ADDRESS: &str = "https://github.com/bir/beceriler";
 /// The window's own default for an agent the user makes there.
@@ -161,11 +163,11 @@ async fn suggested_agent_joins_the_list_only_by_the_users_yes_and_only_reads() {
     assert!(setup.suggests_agent(&session).await);
     assert_eq!(core.agent_definitions(), []);
     let (id, fingerprint) = setup.agent_card(&session).expect("a card");
-    let other = core.answer_agent_suggestion(&session, &id, "0", true);
+    let other = core.answer_agent_suggestion(&session, &id, "0", true, None);
     assert!(matches!(other, Err(SuggestionError::NotWhatWasShown)));
     assert_eq!(core.agent_definitions(), []);
 
-    let added = core.answer_agent_suggestion(&session, &id, &fingerprint, true);
+    let added = core.answer_agent_suggestion(&session, &id, &fingerprint, true, None);
     assert_eq!(added.expect("answered"), Some(AgentAdding::Added));
     let agents = core.agent_definitions();
     let [agent] = &agents[..] else {
@@ -178,10 +180,50 @@ async fn suggested_agent_joins_the_list_only_by_the_users_yes_and_only_reads() {
     // What the window sends back is taken.
     core.save_agent_definitions(agents).await.expect("valid");
 
-    let twice = core.answer_agent_suggestion(&session, &id, &fingerprint, true);
+    let twice = core.answer_agent_suggestion(&session, &id, &fingerprint, true, None);
     assert!(matches!(twice, Err(SuggestionError::NotOpen)));
     assert!(!setup.suggests_agent(&session).await, "the name is taken");
     assert_eq!(core.agent_definitions().len(), 1);
+}
+
+#[tokio::test]
+async fn suggested_agent_has_the_model_and_the_permissions_left_on_its_card() {
+    let setup = setup("ajan-secim");
+    let core = &setup.rig.core;
+    let session = setup.chat("Bana iki ajan kur").await;
+    let wanted = |name: &str| {
+        json!({
+            "name": name, "role": "Testleri koşar.",
+            "permissions": ["run_commands"], "program": "claude", "model": "sonnet",
+        })
+    };
+    let runs = AgentPermissions {
+        run_commands: true,
+        ..AgentPermissions::OF_A_NEW_AGENT
+    };
+    let on = |model: &str| {
+        Some(AskedModel {
+            agent: AgentKind::Claude,
+            model: model.to_owned(),
+        })
+    };
+    let changed = AgentChoice {
+        permissions: AgentPermissions::OF_A_NEW_AGENT,
+        runs_on: on("opus"),
+    };
+    for (name, choice) in [("Bir", None), ("İki", Some(changed))] {
+        assert!(setup.calls(&session, "suggest_agent", wanted(name)).await);
+        let (id, fingerprint) = setup.agent_card(&session).expect("a card");
+        core.answer_agent_suggestion(&session, &id, &fingerprint, true, choice)
+            .expect("answered");
+    }
+    let agents = core.agent_definitions();
+    let given: Vec<_> = agents
+        .iter()
+        .map(|agent| (agent.permissions, agent.runs_on.clone()))
+        .collect();
+    let only_reads = AgentPermissions::OF_A_NEW_AGENT;
+    assert_eq!(given, [(runs, on("sonnet")), (only_reads, on("opus"))]);
 }
 
 #[tokio::test]
@@ -195,7 +237,7 @@ async fn suggested_agent_is_not_added_beside_one_that_took_its_name_meanwhile() 
     let second = setup.agent_card(&session).expect("a card");
 
     let answer = |(id, fingerprint): &(String, String), add| {
-        let answered = core.answer_agent_suggestion(&session, id, fingerprint, add);
+        let answered = core.answer_agent_suggestion(&session, id, fingerprint, add, None);
         answered.expect("answered")
     };
     assert_eq!(answer(&second, true), Some(AgentAdding::Added));

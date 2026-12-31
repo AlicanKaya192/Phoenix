@@ -37,7 +37,7 @@ use crate::settings::{
     AgentDefinition, AgentLimits, AgentRole, AgentStanding, CommandTrial, Guideline,
     GuidelineCandidate, PermissionConfig, SavedRule,
 };
-use crate::setup::{AgentAdding, RefusedSkill};
+use crate::setup::{AgentAdding, AgentChoice, RefusedSkill};
 use crate::skill::{SkillChange, SkillChanged, SkillFinds};
 use crate::thread::ThreadTool;
 use crate::tree::{BranchSummary, SessionTree, SuggestedSession};
@@ -511,6 +511,10 @@ pub enum Request {
         suggestion_id: String,
         fingerprint: String,
         add: bool,
+        /// What the user changed on the card; without it all is as suggested.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        choice: Option<AgentChoice>,
     },
     /// The agent wants the user to see the skills at an address on GitHub.
     SuggestSkillsFrom {

@@ -177,7 +177,7 @@ pub use rpc::{
     SessionSummary, SnippetPart, SpokenChat, TurnSpend, UserDecision,
 };
 pub use setup::{
-    AgentAdding, AgentSuggestionOutcome, RefusedSkill, SUGGEST_AGENT_TOOL,
+    AgentAdding, AgentChoice, AgentSuggestionOutcome, RefusedSkill, SUGGEST_AGENT_TOOL,
     SUGGEST_SKILLS_FROM_TOOL, SkillSourceFinds, suggest_agent_description, suggest_agent_schema,
     suggest_skills_from_description, suggest_skills_from_schema,
 };

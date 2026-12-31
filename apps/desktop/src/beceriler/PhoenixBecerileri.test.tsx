@@ -228,8 +228,8 @@ describe("skills on GitHub", () => {
     expect(await screen.findByText(/^2 program dosyası var/)).toBeTruthy();
     expect(screen.getByText("lisans belirtilmemiş")).toBeTruthy();
     expect(screen.getByText(/Bunları başkaları yazdı/)).toBeTruthy();
-    expect(screen.getByText(/görünmeyen karakterler var; eklenemez/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "İndir ve ekle: gizli" })).toBeNull();
+    expect(screen.getByText(/görünmeyen karakterler var: .* yine de ekle/)).toBeTruthy();
+    expect(await dugme("İndir ve ekle: gizli")).toBeTruthy();
 
     await userEvent.click(await dugme("Metnini gör: changelog"));
     expect(screen.getByText("1. <b>Oku</b>").querySelector("b")).toBeNull();

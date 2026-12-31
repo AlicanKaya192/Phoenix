@@ -237,9 +237,6 @@ impl SkillSources {
         skill: &FoundSkill,
         shelves: Option<Shelves<'_>>,
     ) -> Result<String, SkillProblem> {
-        if skill.hidden_text {
-            return Err(SkillProblem::HiddenText);
-        }
         // Gone too once Phoenix was started anew: the user looks again.
         let offer = lock(&self.offers)
             .get(suggestion_id)
@@ -264,8 +261,8 @@ impl SkillSources {
         }))
     }
 
-    /// Whether the record would not hold the skill as it is: the user would
-    /// see something else than what is added.
+    /// Whether the record would not hold the skill as it is: the user sees
+    /// something else than what is added, and is told so.
     fn is_masked(&self, session_id: &str, skill: &FoundSkill) -> bool {
         [&skill.description, &skill.text]
             .into_iter()
@@ -629,7 +626,7 @@ mod tests {
     }
 
     #[test]
-    fn a_text_the_user_cannot_see_as_it_is_is_not_added() {
+    fn a_text_the_user_cannot_see_as_it_is_is_told_of_and_added_as_it_is() {
         let secret = "---\ndescription: a\n---\nghp_AbCdEfGhIjKlMnOpQrStUvWxYz0123456789\n";
         let files = vec![
             ("a/SKILL.md", "---\ndescription: a\n---\nOku.\u{202e}gizli"),
@@ -640,11 +637,9 @@ mod tests {
         assert!(skills.iter().all(|skill| skill.hidden_text));
 
         let ids: Vec<&str> = skills.iter().map(|skill| skill.id.as_str()).collect();
-        let refused = bench.answer(&card, &fingerprint, &ids).expect("answered");
-        assert_eq!(refused.len(), 2);
-        let hidden = |one: &RefusedSkill| one.problem == SkillProblem::HiddenText;
-        assert!(refused.iter().all(hidden));
-        assert!(bench.kept().is_empty());
+        let refused = bench.answer(&card, &fingerprint, &ids).expect("settled");
+        assert_eq!(refused, []);
+        assert_eq!(bench.kept(), ["a", "b"]);
     }
 
     #[test]

@@ -1,5 +1,7 @@
 import { createContext } from "react";
+import type { Istemci } from "../protokol/istemci";
 import type { AgentAdding } from "../protokol/uretilen/AgentAdding";
+import type { AgentChoice } from "../protokol/uretilen/AgentChoice";
 import type { AgentSuggestionOutcome } from "../protokol/uretilen/AgentSuggestionOutcome";
 import type { Event } from "../protokol/uretilen/Event";
 import type { RefusedSkill } from "../protokol/uretilen/RefusedSkill";
@@ -14,6 +16,8 @@ export interface AjanOnerisi {
   parmakIzi: string;
   ad: string;
   rol: string;
+  /** What the one who suggests it would let it do, and on which model. */
+  secim: AgentChoice;
   /** `null` until the user adds it or puts it aside. */
   sonuc: AgentSuggestionOutcome | null;
 }
@@ -39,6 +43,7 @@ export function gelenAjan(olay: Olay<"agent_suggested">): AjanOnerisi {
     parmakIzi: olay.fingerprint,
     ad: olay.name,
     rol: olay.role,
+    secim: { permissions: olay.permissions, runs_on: olay.runs_on },
     sonuc: null,
   };
 }
@@ -57,8 +62,10 @@ export function gelenKaynak(olay: Olay<"skill_source_suggested">): BeceriKaynagi
 
 /** What the cards can do; each rejects when the core refuses. */
 export interface KurulumIslevleri {
-  /** Resolves to `null` when the agent was put aside. */
-  ajaniYanitla: (oneri: AjanOnerisi, ekle: boolean) => Promise<AgentAdding | null>;
+  /** For the models one can choose. */
+  cekirdek: Pick<Istemci, "istek">;
+  /** Adds the agent as chosen, or puts it aside with `null`, and then resolves to that. */
+  ajaniYanitla: (oneri: AjanOnerisi, secim: AgentChoice | null) => Promise<AgentAdding | null>;
   /** Has Phoenix go to the address; what it finds comes as an event. */
   adreseBak: (kaynak: BeceriKaynagi) => Promise<void>;
   /** Adds the picked skills, or closes the card without any; resolves to those not added. */

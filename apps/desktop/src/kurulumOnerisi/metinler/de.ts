@@ -6,8 +6,9 @@ export const de: KurulumMetinleri = {
   eklenmedi: "nicht hinzugefügt",
   ajan: {
     baslik: (ad) => `Agenten-Vorschlag: ${ad}`,
-    yetki:
-      "Dieser Agent wird mit der Standardberechtigung hinzugefügt: Er liest nur Dateien. Seine Berechtigungen änderst du unter Einstellungen › Agenten.",
+    model: "Modell",
+    yetkiler: "Berechtigungen",
+    sec: "Wähle hier Modell und Berechtigungen; später änderst du sie unter Einstellungen › Agenten.",
     nerede: "Er steht unter Einstellungen › Agenten; dort kannst du ihn ändern oder löschen.",
     roluAc: "Ganze Vorstellung anzeigen",
     roluKapat: "Vorstellung schließen",
@@ -29,7 +30,7 @@ export const de: KurulumMetinleri = {
       "Die Adresse war nicht erreichbar. Das Repository muss öffentlich sein; prüfe auch deine Verbindung.",
     zatenVar: "schon vorhanden",
     gosterilemiyor:
-      "Ein Teil des Textes lässt sich hier nicht anzeigen, deshalb kann er nicht hinzugefügt werden.",
+      "Ein Teil des Textes erscheint hier nicht im Original: Es kann ein verdecktes Beispielpasswort sein oder unsichtbare Zeichen. Du kannst den Skill trotzdem hinzufügen.",
     disarida: (n) =>
       n === 1
         ? "Ein weiterer Skill wird hier nicht angezeigt. Bitte den Agenten um seinen Ordner."

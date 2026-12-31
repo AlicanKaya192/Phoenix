@@ -7,7 +7,7 @@ use crate::agent_suggestion::{SuggestedAgent, is_taken};
 use crate::library::{Shelves, SkillAnswer, SkillHub, SourceCard, SuggestionError};
 use crate::session::{lock, new_id};
 use phoenix_protocol::{
-    AgentAdding, AgentDefinition, AgentKind, AgentPermissions, Event, EventKind, NetworkAccess,
+    AgentAdding, AgentChoice, AgentDefinition, AgentKind, Event, EventKind, NetworkAccess,
     RefusedSkill, RoomAuthor,
 };
 use phoenix_store::StoreError;
@@ -112,8 +112,8 @@ impl Shared {
         })
     }
 
-    /// Puts an agent the user said yes to on their list. It may do what every
-    /// new one may; no running session is touched.
+    /// Puts an agent the user said yes to on their list, with what stood on
+    /// its card then; no running session is touched.
     fn add_agent(&self, agent: SuggestedAgent) -> Result<AgentAdding, StoreError> {
         let mut agents = lock(&self.definitions);
         if is_taken(&agent.name, &agents) {
@@ -124,9 +124,9 @@ impl Shared {
             id: new_id(),
             name: agent.name,
             role: agent.role,
-            permissions: AgentPermissions::OF_A_NEW_AGENT,
+            permissions: agent.permissions,
             role_id: None,
-            runs_on: None,
+            runs_on: agent.runs_on,
             character: None,
         });
         store_definitions(&self.recorder, &with_it)?;
@@ -181,16 +181,18 @@ impl<L: AgentLauncher> Core<L> {
         }
     }
 
-    /// Adds the agent the user saw, or puts it aside; `None` for the latter.
+    /// Adds the agent the user saw, with what they chose for it on the card,
+    /// or puts it aside; `None` for the latter.
     pub fn answer_agent_suggestion(
         &self,
         session_id: &str,
         suggestion_id: &str,
         fingerprint: &str,
         add: bool,
+        choice: Option<AgentChoice>,
     ) -> Result<Option<AgentAdding>, SuggestionError> {
         let shared = &self.shared;
-        let add = add.then_some(|agent| shared.add_agent(agent));
+        let add = add.then_some(|agent: SuggestedAgent| shared.add_agent(agent.with(choice)));
         shared
             .new_agents
             .answer(session_id, suggestion_id, fingerprint, add)

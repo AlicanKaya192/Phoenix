@@ -34,7 +34,7 @@ export const zh: PhoenixBeceriMetinleri = {
   metniGizle: "隐藏文本",
   indirVeEkle: "下载并添加",
   sayfasi: "打开 GitHub 页面",
-  gizliMetin: "文本中含有不可见字符，无法添加。",
+  gizliMetin: "文本中含有不可见字符：代理能读到，你却看不到。你仍然可以添加。",
   yalnizProgram: "只有读取该技能的程序会使用它。",
   phoenixeEkle: "添加到 Phoenix",
   degismedi: "未能添加技能",

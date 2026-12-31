@@ -35,7 +35,8 @@ export const ja: PhoenixBeceriMetinleri = {
   metniGizle: "文章を隠す",
   indirVeEkle: "ダウンロードして追加",
   sayfasi: "GitHub のページを開く",
-  gizliMetin: "見えない文字が含まれているため追加できません。",
+  gizliMetin:
+    "見えない文字が含まれています。エージェントは読みますが、あなたには見えません。それでも追加できます。",
   yalnizProgram: "このスキルを使うのは、それを読み込むプログラムだけです。",
   phoenixeEkle: "Phoenix に追加",
   degismedi: "スキルを追加できませんでした",

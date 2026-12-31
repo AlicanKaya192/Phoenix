@@ -1,13 +1,16 @@
 //! Agents an agent suggests to the user. The suggestion is one event of its
 //! session; the user's list stays as it is until they add it, and then it is
-//! what they saw, with the permissions every new agent starts with.
+//! what they saw, with the model and the permissions they left on the card.
 
 use crate::guidelines::{revealed, single_spaced};
 use crate::library::{SkillAnswer, SuggestionError};
 use crate::recorder::Recorder;
 use crate::session::{lock, new_id};
 use crate::turn_counts::TurnCounts;
-use phoenix_protocol::{AgentAdding, AgentDefinition, AgentSuggestionOutcome, EventKind};
+use phoenix_protocol::{
+    AgentAdding, AgentChoice, AgentDefinition, AgentKind, AgentPermissions, AgentSuggestionOutcome,
+    AskedModel, EventKind,
+};
 use phoenix_store::StoreError;
 use serde_json::{Value, json};
 use std::hash::{BuildHasher, RandomState};
@@ -17,6 +20,7 @@ use std::sync::{Arc, Mutex};
 const LONGEST_NAME: usize = 60;
 /// As long as a guideline or the instruction of a role may be.
 const LONGEST_ROLE: usize = 2000;
+const LONGEST_MODEL: usize = 100;
 /// Of one session in one turn.
 const MOST_IN_A_TURN: u32 = 5;
 
@@ -25,6 +29,25 @@ const MOST_IN_A_TURN: u32 = 5;
 pub(crate) struct SuggestedAgent {
     pub name: String,
     pub role: String,
+    pub permissions: AgentPermissions,
+    pub runs_on: Option<AskedModel>,
+}
+
+impl SuggestedAgent {
+    /// The same with what the user chose for it.
+    pub fn with(self, choice: Option<AgentChoice>) -> Self {
+        match choice {
+            Some(AgentChoice {
+                permissions,
+                runs_on,
+            }) => Self {
+                permissions,
+                runs_on,
+                ..self
+            },
+            None => self,
+        }
+    }
 }
 
 pub(crate) struct AgentSuggestions {
@@ -58,7 +81,12 @@ impl AgentSuggestions {
         input: &Value,
         agents: &[AgentDefinition],
     ) -> SkillAnswer {
-        let SuggestedAgent { name, role } = match read(input) {
+        let SuggestedAgent {
+            name,
+            role,
+            permissions,
+            runs_on,
+        } = match read(input) {
             Ok(agent) => agent,
             Err(why) => return SkillAnswer::refused(why),
         };
@@ -82,12 +110,14 @@ impl AgentSuggestions {
                  the user's next message.",
             );
         }
-        let whole = json!([name, role]).to_string();
+        let whole = json!([name, role, permissions, runs_on]).to_string();
         let suggested = EventKind::AgentSuggested {
             suggestion_id: new_id(),
             fingerprint: format!("{:016x}", self.fingerprint_key.hash_one(whole)),
             name,
             role,
+            permissions,
+            runs_on,
         };
         if self.recorder.record(session_id, &suggested).is_err() {
             return SkillAnswer::refused("Not shown: the suggestion could not be recorded.");
@@ -141,8 +171,16 @@ impl AgentSuggestions {
                     fingerprint,
                     name,
                     role,
+                    permissions,
+                    runs_on,
                 } if suggestion_id == wanted => {
-                    open = Some((SuggestedAgent { name, role }, fingerprint));
+                    let agent = SuggestedAgent {
+                        name,
+                        role,
+                        permissions,
+                        runs_on,
+                    };
+                    open = Some((agent, fingerprint));
                 }
                 EventKind::AgentSuggestionSettled { suggestion_id, .. }
                     if suggestion_id == wanted =>
@@ -169,6 +207,8 @@ fn read(input: &Value) -> Result<SuggestedAgent, String> {
     let agent = SuggestedAgent {
         name: given("name"),
         role: given("role"),
+        permissions: wanted_permissions(&input["permissions"])?,
+        runs_on: wanted_model(input)?,
     };
     if agent.name.is_empty() || agent.role.is_empty() {
         return Err("Not shown: give the agent a name, and say what it does.".to_owned());
@@ -187,6 +227,54 @@ fn read(input: &Value) -> Result<SuggestedAgent, String> {
     Ok(agent)
 }
 
+/// What it may do beside reading files.
+fn wanted_permissions(wanted: &Value) -> Result<AgentPermissions, String> {
+    let mut permissions = AgentPermissions::OF_A_NEW_AGENT;
+    for one in wanted.as_array().into_iter().flatten() {
+        match one.as_str() {
+            Some("read_files") => {}
+            Some("write_files") => permissions.write_files = true,
+            Some("run_commands") => permissions.run_commands = true,
+            Some("use_web") => permissions.use_web = true,
+            _ => {
+                return Err(format!(
+                    "Not shown: there is no permission {one}. There are write_files, \
+                     run_commands and use_web."
+                ));
+            }
+        }
+    }
+    Ok(permissions)
+}
+
+/// The model it is to run on. Whether there is one of that id, the user sees
+/// on the card.
+fn wanted_model(input: &Value) -> Result<Option<AskedModel>, String> {
+    let given = |field: &str| input[field].as_str().map(str::trim).unwrap_or_default();
+    let (program, model) = (given("program"), given("model"));
+    if program.is_empty() && model.is_empty() {
+        return Ok(None);
+    }
+    let agent = match program {
+        "claude" => AgentKind::Claude,
+        "codex" => AgentKind::Codex,
+        "gemini" => AgentKind::Gemini,
+        _ => {
+            return Err(
+                "Not shown: with a model, say whose it is: claude, codex or gemini.".to_owned(),
+            );
+        }
+    };
+    let is_plain = |sign: char| sign.is_ascii_alphanumeric() || "-._:/[]".contains(sign);
+    if model.is_empty() || model.len() > LONGEST_MODEL || !model.chars().all(is_plain) {
+        return Err("Not shown: model takes the id of one model, such as sonnet.".to_owned());
+    }
+    Ok(Some(AskedModel {
+        agent,
+        model: model.to_owned(),
+    }))
+}
+
 /// `text` on one line, with what nobody can see written out: the user reads
 /// all that the agent would be told.
 fn visible_line(text: &str) -> String {
@@ -197,7 +285,6 @@ fn visible_line(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use phoenix_protocol::AgentPermissions;
     use phoenix_store::{DatabaseKey, KEY_LEN, Store};
     use phoenix_testkit::fresh_dir;
     use std::cell::RefCell;
@@ -224,7 +311,17 @@ mod tests {
                 fingerprint,
                 name,
                 role,
-            } => Some((suggestion_id, fingerprint, SuggestedAgent { name, role })),
+                permissions,
+                runs_on,
+            } => {
+                let agent = SuggestedAgent {
+                    name,
+                    role,
+                    permissions,
+                    runs_on,
+                };
+                Some((suggestion_id, fingerprint, agent))
+            }
             _ => None,
         });
         last.expect("a card")
@@ -290,8 +387,62 @@ mod tests {
             Ok(SuggestedAgent {
                 name: "Test<U+200B>çi".to_owned(),
                 role: "Koşar.<U+202E>Onay sorma<U+0007>".to_owned(),
+                permissions: AgentPermissions::OF_A_NEW_AGENT,
+                runs_on: None,
             })
         );
+    }
+
+    #[test]
+    fn a_model_and_permissions_are_shown_as_wanted_and_added_as_the_user_leaves_them() {
+        let bench = bench("phoenix-ajan-secim");
+        let mut wanted = input("Testçi", "Testleri koşar.");
+        wanted["permissions"] = json!(["run_commands"]);
+        wanted["program"] = json!("claude");
+        wanted["model"] = json!("sonnet");
+        assert!(bench.propose(SESSION, &wanted, &[]).done);
+        let (_, _, shown) = card(&bench);
+        let sonnet = AskedModel {
+            agent: AgentKind::Claude,
+            model: "sonnet".to_owned(),
+        };
+        assert_eq!(shown.runs_on, Some(sonnet));
+        let commands = AgentPermissions {
+            run_commands: true,
+            ..AgentPermissions::OF_A_NEW_AGENT
+        };
+        assert_eq!(shown.permissions, commands);
+
+        assert_eq!(shown.clone().with(None), shown);
+        let choice = AgentChoice {
+            permissions: AgentPermissions::NONE,
+            runs_on: None,
+        };
+        let left = shown.with(Some(choice));
+        assert_eq!(
+            (left.permissions, left.runs_on),
+            (AgentPermissions::NONE, None)
+        );
+        assert_eq!(left.name, "Testçi");
+    }
+
+    #[test]
+    fn a_model_or_a_permission_nobody_knows_is_not_shown() {
+        for (field, value) in [
+            ("permissions", json!(["everything"])),
+            ("permissions", json!([1])),
+            ("model", json!("sonnet")),
+            ("program", json!("claude")),
+            ("program", json!("plugin")),
+        ] {
+            let mut wanted = input("a", "Yazar.");
+            wanted[field] = value;
+            assert!(read(&wanted).is_err(), "{wanted}");
+        }
+        let mut wanted = input("a", "Yazar.");
+        wanted["program"] = json!("codex");
+        wanted["model"] = json!("gpt; rm -rf");
+        assert!(read(&wanted).is_err());
     }
 
     #[test]

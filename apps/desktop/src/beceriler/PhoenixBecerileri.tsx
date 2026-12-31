@@ -432,18 +432,16 @@ function Bulunan({ bulunan, ekli, iniyor, bekliyor, onEkle, onSayfaAc }: Bulunan
           {ekli ? (
             <Eklendi />
           ) : (
-            !bulunan.hidden_text && (
-              <button
-                type="button"
-                className="btn2 pri bcr-kucuk"
-                aria-label={`${m.indirVeEkle}: ${name}`}
-                aria-busy={iniyor || undefined}
-                disabled={bekliyor}
-                onClick={onEkle}
-              >
-                {m.indirVeEkle}
-              </button>
-            )
+            <button
+              type="button"
+              className="btn2 pri bcr-kucuk"
+              aria-label={`${m.indirVeEkle}: ${name}`}
+              aria-busy={iniyor || undefined}
+              disabled={bekliyor}
+              onClick={onEkle}
+            >
+              {m.indirVeEkle}
+            </button>
           )}
         </div>
       </div>

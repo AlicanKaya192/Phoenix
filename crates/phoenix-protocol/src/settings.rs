@@ -246,6 +246,11 @@ impl AgentPermissions {
         ..Self::NONE
     };
 
+    /// What an agent that was suggested before it could ask for more has.
+    pub(crate) fn of_a_new_agent() -> Self {
+        Self::OF_A_NEW_AGENT
+    }
+
     /// What is left of these where `limit` holds too.
     pub fn within(self, limit: Self) -> Self {
         let Self {

@@ -6,8 +6,9 @@ export const fr: KurulumMetinleri = {
   eklenmedi: "non ajouté",
   ajan: {
     baslik: (ad) => `Suggestion d’agent : ${ad}`,
-    yetki:
-      "Cet agent est ajouté avec l’autorisation par défaut : il lit seulement les fichiers. Vous modifiez ses autorisations dans Paramètres › Agents.",
+    model: "Son modèle",
+    yetkiler: "Ses autorisations",
+    sec: "Choisissez ici son modèle et ses autorisations ; vous pourrez aussi les modifier dans Paramètres › Agents.",
     nerede: "Il se trouve dans Paramètres › Agents, où vous pouvez le modifier ou le supprimer.",
     roluAc: "Voir toute la présentation",
     roluKapat: "Fermer la présentation",
@@ -29,7 +30,7 @@ export const fr: KurulumMetinleri = {
       "L’adresse est inaccessible. Le dépôt doit être public ; vérifiez aussi votre connexion.",
     zatenVar: "déjà présente",
     gosterilemiyor:
-      "Une partie de son texte ne peut pas être affichée ici ; elle ne peut pas être ajoutée.",
+      "Une partie du texte n’apparaît pas ici telle quelle : ce peut être un exemple de mot de passe masqué ou des caractères invisibles. Vous pouvez quand même l’ajouter.",
     disarida: (n) =>
       n < 2
         ? "Une autre compétence n’est pas affichée ici. Demandez son dossier à l’agent."

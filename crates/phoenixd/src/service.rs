@@ -976,9 +976,10 @@ impl<L: AgentLauncher> CoreService<L> {
                 suggestion_id,
                 fingerprint,
                 add,
+                choice,
             } => self
                 .core
-                .answer_agent_suggestion(&session_id, &suggestion_id, &fingerprint, add)
+                .answer_agent_suggestion(&session_id, &suggestion_id, &fingerprint, add, choice)
                 .map(|adding| match adding {
                     Some(adding) => ResponseBody::AgentSuggestionAnswered { adding },
                     None => ResponseBody::Accepted,

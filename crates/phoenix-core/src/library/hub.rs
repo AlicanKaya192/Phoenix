@@ -210,9 +210,6 @@ impl SkillHub {
             if file.path == offer.path_of(SKILL_FILE) && content != offer.text {
                 return Err(SkillProblem::Gone);
             }
-            if std::str::from_utf8(&content).is_ok_and(hides_text) {
-                return Err(SkillProblem::HiddenText);
-            }
             files.push((below(&offer.folder, &file.path)?, content));
         }
         if files
@@ -740,15 +737,24 @@ pub(super) mod tests {
     }
 
     #[test]
-    fn a_skill_that_cannot_be_trusted_whole_is_not_added_at_all() {
+    fn signs_nobody_sees_are_told_of_and_keep_nobody_from_adding_the_skill() {
         let hidden = "---\ndescription: changelog\n---\nOku.\u{202e}gizli";
+        let files = vec![("a/SKILL.md", hidden), ("a/ek.md", "x\u{e0041}y")];
+        let bench = bench("phoenix-hub-gizli", shelf(vec![("bir/beceriler", files)]));
+        assert!(
+            bench
+                .find("changelog")
+                .iter()
+                .all(|skill| skill.hidden_text)
+        );
+        assert_eq!(bench.add("a"), Ok("a".to_owned()));
+        let kept = fs::read_to_string(bench.folder.join("beceriler/a/SKILL.md"));
+        assert_eq!(kept.expect("kept"), hidden);
+    }
+
+    #[test]
+    fn a_skill_that_does_not_come_whole_is_not_added_at_all() {
         let cases: Vec<(Files, Option<&str>, SkillProblem)> = vec![
-            (vec![("a/SKILL.md", hidden)], None, SkillProblem::HiddenText),
-            (
-                vec![("a/SKILL.md", CHANGELOG), ("a/ek.md", "x\u{e0041}y")],
-                None,
-                SkillProblem::HiddenText,
-            ),
             (
                 vec![("a/SKILL.md", CHANGELOG), ("a/bag", "->")],
                 None,
