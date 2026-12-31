@@ -26,6 +26,8 @@ class RutinCekirdegi {
   /** Answers instead of the list. */
   cevap: ((istek: RoutineRequest) => RoutineReply | null) | null = null;
   okunmaz = false;
+  /** An answer to a permission is under way until this is done. */
+  yolda: Promise<void> = Promise.resolve();
 
   istek = async (istek: Request): Promise<ResponseBody> => {
     if (istek.method === "routines") {
@@ -45,6 +47,7 @@ class RutinCekirdegi {
     }
     if (istek.method === "answer_permission") {
       this.cevaplar.push(istek);
+      await this.yolda;
       return { type: "accepted" };
     }
     if (istek.method === "get_agent_definitions") {
@@ -268,11 +271,16 @@ describe("what waits for the user", () => {
 
   it("answers a request outside the rules once, with the print of what is shown", async () => {
     const cekirdek = ac();
+    let ulasti = () => {};
+    cekirdek.yolda = new Promise((coz) => {
+      ulasti = coz;
+    });
     expect(await screen.findByText("git push origin rutin/gece-testleri-1217")).toBeTruthy();
     await tikla("Bir kez izin ver");
     // The same request is not answered twice while the first answer is under way.
     await tikla("Reddet");
     expect(cekirdek.cevaplar).toHaveLength(1);
+    ulasti();
     await waitFor(() => expect(dugme("Reddet").hasAttribute("disabled")).toBe(false));
     await tikla("Reddet");
 
