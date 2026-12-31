@@ -250,7 +250,7 @@ Phoenix tidak memasang program agen sendiri. Setelah pemasangan:
 2. Buka Phoenix dan hubungkan agennya. Kamu masuk ke akun di layar milik agen; Phoenix tidak melihat kata sandimu.
 3. Tulis pesan pertamamu. Untuk bicara, nyalakan “Dengarkan saat dipanggil ‘Phoenix’” di Pengaturan → Jendela pulau.
 
-Paket untuk macOS dan Linux juga dibuat, tetapi belum dicoba. Fitur bicara dan pemakaian komputer tidak berfungsi di kedua sistem ini. Phoenix memeriksa sendiri apakah ada versi baru. Ia tidak memasangnya sebelum kamu memilih “Perbarui”, dan tidak pernah memasang berkas yang tanda tangannya tidak terverifikasi.
+Paket untuk macOS dan Linux belum ada. Fitur bicara dan pemakaian komputer tidak berfungsi di kedua sistem ini. Phoenix memeriksa sendiri apakah ada versi baru. Ia tidak memasangnya sebelum kamu memilih “Perbarui”, dan tidak pernah memasang berkas yang tanda tangannya tidak terverifikasi.
 
 ## Membangun dari kode sumber
 

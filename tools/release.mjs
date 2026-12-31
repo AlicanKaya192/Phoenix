@@ -9,7 +9,10 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const PACKAGES = "https://github.com/AlicanKaya192/Phoenix/releases/download";
-/** The package an update consists of, by the system it is for. */
+/**
+ * The package an update consists of, by the system it is for. Windows has to be there; another
+ * system without one is not named, and hears of no newer version.
+ */
 const UPDATES = {
   "windows-x86_64": /_x64-setup\.exe$/,
   "linux-x86_64": /_amd64\.AppImage$/,
@@ -35,8 +38,11 @@ function only(pattern) {
 
 const url = (file) => `${PACKAGES}/v${version}/${encodeURIComponent(file)}`;
 
+const there = Object.entries(UPDATES).filter(
+  ([system, pattern]) => system.startsWith("windows") || files.some((file) => pattern.test(file)),
+);
 const platforms = Object.fromEntries(
-  Object.entries(UPDATES).map(([system, pattern]) => {
+  there.map(([system, pattern]) => {
     const file = only(pattern);
     const signature = readFileSync(join(folder, `${file}.sig`), "utf8").trim();
     return [system, { url: url(file), signature }];

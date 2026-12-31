@@ -250,7 +250,7 @@ O Phoenix não instala os programas dos agentes por conta própria. Depois da in
 2. Abra o Phoenix e conecte o agente. O login é feito na tela do próprio agente; o Phoenix não vê a sua senha.
 3. Escreva a primeira mensagem. Para falar, ative “Ouvir quando disser ‘Phoenix’” em Configurações → Janela ilha.
 
-Também são gerados pacotes para macOS e Linux, mas eles ainda não foram testados. A fala e o uso do computador não funcionam nesses dois sistemas. O Phoenix verifica sozinho se há versão nova. Ele não instala nada até você escolher “Atualizar”, e nunca instala um arquivo cuja assinatura não foi verificada.
+Ainda não há pacotes para macOS e Linux. A fala e o uso do computador não funcionam nesses dois sistemas. O Phoenix verifica sozinho se há versão nova. Ele não instala nada até você escolher “Atualizar”, e nunca instala um arquivo cuja assinatura não foi verificada.
 
 ## Compilar a partir do código-fonte
 

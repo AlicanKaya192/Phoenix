@@ -250,7 +250,7 @@ Die Programme der Agenten installiert Phoenix nicht selbst. Nach der Installatio
 2. Öffne Phoenix und verbinde den Agenten. Du meldest dich im Fenster des Agenten selbst an; Phoenix sieht dein Passwort nicht.
 3. Schreib deine erste Nachricht. Zum Sprechen schaltest du unter Einstellungen → Inselfenster die Option **Auf „Phoenix“ hören** ein.
 
-Pakete für macOS und Linux werden ebenfalls gebaut, sind aber noch nicht ausprobiert. Sprechen und die Bedienung des Computers funktionieren auf diesen beiden Systemen nicht. Phoenix sucht selbst nach einer neuen Version. Es installiert sie erst, wenn du „Aktualisieren“ sagst, und eine Datei, deren Signatur nicht geprüft ist, installiert es nie.
+Für macOS und Linux gibt es noch keine Pakete. Sprechen und die Bedienung des Computers funktionieren auf diesen beiden Systemen nicht. Phoenix sucht selbst nach einer neuen Version. Es installiert sie erst, wenn du „Aktualisieren“ sagst, und eine Datei, deren Signatur nicht geprüft ist, installiert es nie.
 
 ## Aus dem Quellcode bauen
 

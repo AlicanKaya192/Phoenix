@@ -250,7 +250,7 @@ Phoenix does not install the agent programs itself. After the installation:
 2. Open Phoenix and connect the agent. You sign in on the agent's own screen; Phoenix does not see your password.
 3. Write your first message. To talk, turn on “Listen for ‘Phoenix’” in Settings → Island window.
 
-Packages for macOS and Linux are built too, but they have not been tried yet. Talking and using the computer do not work on these two systems. Phoenix checks for a new version by itself. It does not install one until you say “Update”, and it never installs a file whose signature is not verified.
+There are no packages for macOS and Linux yet. Talking and using the computer do not work on these two systems. Phoenix checks for a new version by itself. It does not install one until you say “Update”, and it never installs a file whose signature is not verified.
 
 ## Building from source
 

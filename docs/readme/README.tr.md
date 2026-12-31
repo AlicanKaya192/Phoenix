@@ -250,7 +250,7 @@ Phoenix ajan programlarını kendisi kurmaz. Kurulumdan sonra:
 2. Phoenix'i aç ve ajanı bağla. Giriş, ajanın kendi ekranında yapılır; Phoenix parolanı görmez.
 3. İlk mesajını yaz. Sesle konuşmak için Ayarlar → Ada penceresi sayfasında “‘Phoenix’ deyince dinle” ayarını aç.
 
-macOS ve Linux paketleri de derlenir ama henüz denenmedi. Sesle konuşma ve bilgisayarı kullanma bu iki sistemde çalışmaz. Phoenix yeni sürüm olup olmadığına kendisi bakar. Sen “Güncelle” demeden kurmaz; imzası doğrulanmayan dosyayı hiç kurmaz.
+macOS ve Linux paketleri henüz yok. Sesle konuşma ve bilgisayarı kullanma bu iki sistemde çalışmaz. Phoenix yeni sürüm olup olmadığına kendisi bakar. Sen “Güncelle” demeden kurmaz; imzası doğrulanmayan dosyayı hiç kurmaz.
 
 ## Kaynaktan derleme
 

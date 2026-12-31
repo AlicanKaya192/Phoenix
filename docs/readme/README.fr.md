@@ -250,7 +250,7 @@ Phoenix n’installe pas lui-même les programmes des agents. Après l’install
 2. Ouvrez Phoenix et connectez l’agent. Vous vous identifiez sur l’écran de l’agent lui-même ; Phoenix ne voit pas votre mot de passe.
 3. Écrivez votre premier message. Pour parler, activez **Écouter quand on dit « Phoenix »** dans Réglages → Fenêtre îlot.
 
-Des paquets pour macOS et Linux sont aussi compilés, mais ils n’ont pas encore été essayés. La voix et l’utilisation de l’ordinateur ne fonctionnent pas sur ces deux systèmes. Phoenix vérifie lui-même s’il existe une nouvelle version. Il ne l’installe pas tant que vous n’avez pas dit « Mettre à jour », et il n’installe jamais un fichier dont la signature n’est pas vérifiée.
+Il n’y a pas encore de paquets pour macOS et Linux. La voix et l’utilisation de l’ordinateur ne fonctionnent pas sur ces deux systèmes. Phoenix vérifie lui-même s’il existe une nouvelle version. Il ne l’installe pas tant que vous n’avez pas dit « Mettre à jour », et il n’installe jamais un fichier dont la signature n’est pas vérifiée.
 
 ## Compiler depuis les sources
 
