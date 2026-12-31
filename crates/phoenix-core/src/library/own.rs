@@ -5,7 +5,7 @@
 //! Nothing of a skill is run by Phoenix.
 
 use super::place::{Found, Place};
-use super::ready::READY;
+use super::ready::{READY, Ready};
 use super::scan::{FILE_LIMIT, SKILL_FILE, own_entries, skill_folders};
 use super::text::decoded;
 use crate::recorder::now_ms;
@@ -15,6 +15,7 @@ use phoenix_git::{is_link, is_secret, look, true_path};
 use phoenix_protocol::{AgentKind, LibraryEntry, ReadySkill, SkillChanged, SkillProblem};
 use phoenix_vault::read_within;
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 use std::ffi::OsStr;
 use std::fs;
 use std::io;
@@ -29,11 +30,15 @@ const MOST_FOLDERS_DEEP: usize = 6;
 const MOST_NAMED: usize = 50;
 /// How many skills an agent is told of when it starts.
 const MOST_TOLD: usize = 60;
+/// How many versions of a program an agent is told of.
+const MOST_VERSIONS: usize = 4;
+/// Beside the files of a ready skill: what they were when Phoenix wrote them.
+const WRITTEN: &str = ".written-by-phoenix";
 /// Names Windows keeps for devices, with or without an ending.
 const DEVICES: &[&str] = &["con", "prn", "aux", "nul"];
 
 const PREAMBLE: &str = "## Skills\n\
-     The user added these skills to Phoenix. Before work that fits one, get it with the tool \
+     The user has these skills in Phoenix. Before work that fits one, get it with the tool \
      use_skill and follow it. They come before your own: where one of yours has the same name, \
      use the one of Phoenix. For everything else use your own skills as you always do.";
 
@@ -56,12 +61,23 @@ impl SkillAnswer {
     }
 }
 
+/// A program on this computer that a ready skill is about.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InstalledProgram {
+    pub skill: &'static str,
+    /// One for each version, the newest first.
+    pub paths: Vec<PathBuf>,
+}
+
+type LookForPrograms = Box<dyn Fn() -> Vec<InstalledProgram> + Send + Sync>;
+
 pub struct OwnSkills {
     folder: PathBuf,
     /// Holds what was removed.
     removed: PathBuf,
     /// Where the agents' programs have the user's skills.
     home: Option<PathBuf>,
+    programs: LookForPrograms,
     /// Held while a skill is added or removed.
     changing: Mutex<()>,
 }
@@ -72,8 +88,20 @@ impl OwnSkills {
             folder,
             removed,
             home,
+            programs: Box::new(Vec::new),
             changing: Mutex::default(),
         }
+    }
+
+    /// With the skill of each program that `look` finds. It is asked again
+    /// for every session, so that a program installed meanwhile counts.
+    #[must_use]
+    pub fn with_programs(
+        mut self,
+        look: impl Fn() -> Vec<InstalledProgram> + Send + Sync + 'static,
+    ) -> Self {
+        self.programs = Box::new(look);
+        self
     }
 
     pub(super) fn folder(&self) -> &Path {
@@ -86,13 +114,56 @@ impl OwnSkills {
     }
 
     pub(super) fn ready(&self) -> Vec<ReadySkill> {
+        self.keep_up(&(self.programs)());
         READY
             .iter()
-            .map(|(name, _)| ReadySkill {
+            .map(|Ready { name, .. }| ReadySkill {
                 name: (*name).to_owned(),
                 added: self.has(name),
             })
             .collect()
+    }
+
+    /// Adds the skill of each program that is here, unless the user took it
+    /// away, and brings those up to date that an earlier Phoenix wrote.
+    fn keep_up(&self, programs: &[InstalledProgram]) {
+        for ready in READY {
+            let is_missing = match self.place_of(ready.name) {
+                Some(place) => is_outdated(&place, ready) && self.set_aside(&place, ready.name),
+                None => {
+                    programs.iter().any(|program| program.skill == ready.name)
+                        && !self.was_removed(ready.name)
+                }
+            };
+            if is_missing {
+                // Without it the agent works as it did before.
+                let _ = self.put(ready.name, &as_written(ready));
+            }
+        }
+    }
+
+    fn was_removed(&self, name: &str) -> bool {
+        fs::read_dir(&self.removed).is_ok_and(|kept| {
+            kept.flatten().any(|entry| {
+                let kept = entry.file_name();
+                kept.to_string_lossy().splitn(3, '-').nth(2) == Some(name)
+            })
+        })
+    }
+
+    /// Makes room for the newer one. The name it is kept under is not the one
+    /// of a skill the user removed.
+    fn set_aside(&self, place: &Place, name: &str) -> bool {
+        let _alone = lock(&self.changing);
+        self.move_out(place, &format!("before-{name}")).is_ok()
+    }
+
+    fn move_out(&self, place: &Place, name: &str) -> io::Result<PathBuf> {
+        let at = utc(now_ms()).replace(['-', ':'], "");
+        let kept = self.removed.join(format!("{at}-{}-{name}", new_id()));
+        fs::create_dir_all(&self.removed)?;
+        fs::rename(place.path(), &kept)?;
+        Ok(kept)
     }
 
     /// What an agent is told when it starts; `None` without a skill, and for
@@ -101,6 +172,8 @@ impl OwnSkills {
         if !agent.takes_tools() {
             return None;
         }
+        let programs = (self.programs)();
+        self.keep_up(&programs);
         let lines: Vec<String> = own_entries(&self.folder)
             .into_iter()
             .filter(|entry| entry.problem.is_none())
@@ -108,7 +181,10 @@ impl OwnSkills {
             .map(
                 |LibraryEntry {
                      name, description, ..
-                 }| format!("- {name}: {description}"),
+                 }| {
+                    let here = paths_told(&programs, &name);
+                    format!("- {name}: {description}{here}")
+                },
             )
             .collect();
         (!lines.is_empty()).then(|| format!("{PREAMBLE}\n{}", lines.join("\n")))
@@ -132,7 +208,7 @@ impl OwnSkills {
             return SkillAnswer::refused(format!("The skill has no readable file {asked:?}."));
         };
         let from = if is_own {
-            "Phoenix has this skill, which the user added there.".to_owned()
+            "The user has this skill in Phoenix.".to_owned()
         } else {
             format!(
                 "Phoenix has no skill of this name; this is the one in {}.",
@@ -170,11 +246,10 @@ impl OwnSkills {
     }
 
     pub fn add_ready(&self, name: &str) -> SkillChanged {
-        let Some((name, text)) = READY.iter().find(|(ready, _)| *ready == name) else {
+        let Some(ready) = READY.iter().find(|ready| ready.name == name) else {
             return refused(SkillProblem::Gone);
         };
-        let text = text.replace("\r\n", "\n");
-        answered(self.put(name, &vec![(SKILL_FILE.into(), text.into_bytes())]))
+        answered(self.put(ready.name, &as_written(ready)))
     }
 
     /// Takes over the skill in `folder` with all its files.
@@ -192,12 +267,8 @@ impl OwnSkills {
         let Some(place) = self.place_of(name) else {
             return refused(SkillProblem::Gone);
         };
-        let at = utc(now_ms()).replace(['-', ':'], "");
-        let kept = self.removed.join(format!("{at}-{}-{}", new_id(), name));
-        let moved =
-            fs::create_dir_all(&self.removed).and_then(|()| fs::rename(place.path(), &kept));
-        match moved {
-            Ok(()) => SkillChanged::Done {
+        match self.move_out(&place, name) {
+            Ok(kept) => SkillChanged::Done {
                 name: name.to_owned(),
                 kept_at: Some(kept.display().to_string()),
             },
@@ -256,6 +327,61 @@ impl OwnSkills {
                 .find(holds_a_skill)
         };
         below(project, true).or_else(|| below(self.home.as_deref()?, false))
+    }
+}
+
+/// Its files, and what they are now, so that a later Phoenix sees whether
+/// the user has changed them.
+fn as_written(ready: &Ready) -> SkillFiles {
+    let mut files = ready.files();
+    let written = fingerprint(&files);
+    files.push((WRITTEN.into(), written.into_bytes()));
+    files
+}
+
+/// Whether Phoenix wrote it, the user left it as it was, and this Phoenix has
+/// another text for it.
+fn is_outdated(place: &Place, ready: &Ready) -> bool {
+    let Ok(mut files) = files_of(&place.path()) else {
+        return false;
+    };
+    let Some(at) = files
+        .iter()
+        .position(|(name, _)| name == Path::new(WRITTEN))
+    else {
+        return false;
+    };
+    let (_, written) = files.remove(at);
+    let now = fingerprint(&files);
+    now.as_bytes() == written && now != fingerprint(&ready.files())
+}
+
+fn fingerprint(files: &SkillFiles) -> String {
+    let mut files: Vec<_> = files.iter().collect();
+    files.sort();
+    let mut digest = Sha256::new();
+    for (name, content) in files {
+        digest.update(name.to_string_lossy().as_bytes());
+        digest.update([0]);
+        digest.update((content.len() as u64).to_le_bytes());
+        digest.update(content);
+    }
+    let digest = digest.finalize();
+    digest.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+fn paths_told(programs: &[InstalledProgram], skill: &str) -> String {
+    let paths: Vec<String> = programs
+        .iter()
+        .filter(|program| program.skill == skill)
+        .flat_map(|program| &program.paths)
+        .take(MOST_VERSIONS)
+        .map(|path| path.display().to_string())
+        .collect();
+    if paths.is_empty() {
+        String::new()
+    } else {
+        format!(" On this computer: {}", paths.join("; "))
     }
 }
 
@@ -335,7 +461,7 @@ fn others_of(skill: &Place, asked: &str) -> Vec<String> {
     files
         .into_iter()
         .map(|(file, _)| file.to_string_lossy().replace('\\', "/"))
-        .filter(|file| file != asked && !is_secret(file))
+        .filter(|file| file != asked && file != WRITTEN && !is_secret(file))
         .take(MOST_NAMED)
         .collect()
 }
@@ -436,10 +562,108 @@ mod tests {
 
     #[test]
     fn every_ready_skill_can_be_added_and_says_when_to_use_it() {
-        for (name, text) in READY {
-            assert_eq!(plain_name(name).as_deref(), Some(*name));
-            let text = text.replace("\r\n", "\n");
-            assert!(text.starts_with(&format!("---\nname: {name}\ndescription: \"Use ")));
+        for ready in READY {
+            let name = ready.name;
+            assert_eq!(plain_name(name).as_deref(), Some(name));
+            let files = ready.files();
+            let (first, text) = &files[0];
+            assert_eq!(first, Path::new(SKILL_FILE));
+            let start = format!("---\nname: {name}\ndescription: \"Use ");
+            assert!(text.starts_with(start.as_bytes()), "{name}");
+            // Each of its other files is spoken of, or nobody would get it.
+            let text = String::from_utf8_lossy(text);
+            for (file, _) in &files[1..] {
+                assert!(text.contains(&*file.to_string_lossy()), "{name}: {file:?}");
+            }
         }
+    }
+
+    fn with_blender(folder: &Path) -> OwnSkills {
+        OwnSkills::new(folder.join("beceriler"), folder.join("eski"), None).with_programs(|| {
+            vec![InstalledProgram {
+                skill: "blender",
+                paths: vec!["C:/Programlar/blender.exe".into()],
+            }]
+        })
+    }
+
+    fn told_to_claude(own: &OwnSkills) -> String {
+        own.told(AgentKind::Claude).unwrap_or_default()
+    }
+
+    fn bench(name: &str) -> PathBuf {
+        phoenix_testkit::fresh_dir(&std::env::temp_dir().to_string_lossy(), name)
+    }
+
+    #[test]
+    fn a_program_that_is_here_brings_its_skill_and_the_agent_hears_where_it_is() {
+        let folder = bench("phoenix-program-skill");
+        let own = with_blender(&folder);
+
+        let told = told_to_claude(&own);
+
+        assert!(told.contains("- blender: Use "), "{told}");
+        assert!(told.contains("On this computer: C:/Programlar/blender.exe"));
+        assert!(!told.contains("- unity"), "that one is not installed");
+        let ask = |file: &str| {
+            let input = serde_json::json!({ "name": "blender", "file": file });
+            own.serve(&input, AgentKind::Claude, &folder)
+        };
+        let skill = ask(SKILL_FILE);
+        assert!(skill.done && skill.text.contains("live.py"));
+        assert!(!skill.text.contains(WRITTEN), "nothing for the agent");
+        assert!(ask("live.py").text.contains("def listen():"));
+        // Asked again nothing is added twice.
+        assert_eq!(told_to_claude(&own), told);
+        assert!(!folder.join("eski").exists());
+    }
+
+    #[test]
+    fn the_skill_of_a_program_the_user_took_away_does_not_come_back_by_itself() {
+        let folder = bench("phoenix-program-skill-gone");
+        let own = with_blender(&folder);
+        told_to_claude(&own);
+
+        assert!(matches!(own.remove("blender"), SkillChanged::Done { .. }));
+
+        assert_eq!(told_to_claude(&own), "");
+        assert!(own.ready().iter().all(|ready| !ready.added));
+        assert!(matches!(
+            own.add_ready("blender"),
+            SkillChanged::Done { .. }
+        ));
+        assert!(told_to_claude(&own).contains("- blender"));
+    }
+
+    #[test]
+    fn a_ready_skill_follows_phoenix_until_the_user_changes_it() {
+        let folder = bench("phoenix-ready-skill-newer");
+        let own = with_blender(&folder);
+        let old: SkillFiles = vec![(SKILL_FILE.into(), b"eski metin".to_vec())];
+        let write_old = |name: &str| {
+            let mut files = old.clone();
+            files.push((WRITTEN.into(), fingerprint(&old).into_bytes()));
+            own.put(name, &files).expect("written");
+        };
+        write_old("blender");
+        write_old("clean-code");
+        let skill = |name: &str| folder.join("beceriler").join(name).join(SKILL_FILE);
+        fs::write(skill("clean-code"), "benim metnim").expect("written");
+
+        own.ready();
+
+        let text = fs::read_to_string(skill("blender")).expect("read");
+        assert!(text.contains("# Blender"));
+        assert!(skill("blender").with_file_name("live.py").is_file());
+        assert_eq!(
+            fs::read_to_string(skill("clean-code")).expect("read"),
+            "benim metnim"
+        );
+        // The earlier one is kept, and is not taken for one the user removed.
+        assert_eq!(
+            fs::read_dir(folder.join("eski")).expect("listed").count(),
+            1
+        );
+        assert!(!own.was_removed("blender"));
     }
 }

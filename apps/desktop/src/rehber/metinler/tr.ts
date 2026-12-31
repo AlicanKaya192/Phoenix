@@ -19,7 +19,7 @@ export const tr = {
     ad: (sohbet: string, kod: string) => `${sohbet} ve ${kod}`,
     baslik: (sohbet: string, kod: string) => `Soru için ${sohbet}, proje için ${kod}`,
     metin: (sohbet: string, kod: string) =>
-      `Sol üstteki iki simge taraf değiştirir. ${sohbet} tarafında soru sorar, yazı ve dosya hazırlatırsın. ${kod} tarafında bir klasör seçersin; ajan o klasördeki dosyalarla çalışır.`,
+      `Sol üstteki iki simge taraf değiştirir. ${sohbet} tarafında soru sorar, yazı ve dosya hazırlatırsın. ${kod} tarafında bir klasör seçersin; ajan o klasördeki dosyalarla çalışır. Bilgisayarında Blender, Unity ya da Unreal Engine varsa ajan o programda da çalışabilir.`,
     sohbetOrnekleri: ["Bu metni sadeleştir", "Aylık bütçe tablosu hazırla"],
     kodOrnekleri: ["Testler neden kalıyor, bul ve düzelt", "Giriş sayfasını yeniden düzenle"],
   },

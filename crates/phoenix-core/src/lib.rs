@@ -93,7 +93,7 @@ pub use core::{
 };
 pub use draft::{DraftError, DraftReply};
 pub use folder_trust::{FolderTrust, TrustFault};
-pub use library::{Library, OwnSkills, SkillAnswer, SkillHub, SuggestionError};
+pub use library::{InstalledProgram, Library, OwnSkills, SkillAnswer, SkillHub, SuggestionError};
 pub use limits::{Limits, Surface};
 pub use local_api::{LocalApi, LocalApiFault};
 pub use login::{LoginFault, Logins};

@@ -20,7 +20,7 @@ export const ja: RehberMetinleri = {
     ad: (sohbet, kod) => `${sohbet}と${kod}`,
     baslik: (sohbet, kod) => `質問は${sohbet}、プロジェクトは${kod}`,
     metin: (sohbet, kod) =>
-      `左上の二つのアイコンで切り替えます。${sohbet}では質問をしたり、文章やファイルを作らせたりします。${kod}ではフォルダーを選び、エージェントがその中のファイルで作業します。`,
+      `左上の二つのアイコンで切り替えます。${sohbet}では質問をしたり、文章やファイルを作らせたりします。${kod}ではフォルダーを選び、エージェントがその中のファイルで作業します。Blender、Unity、Unreal Engine がコンピューターにあれば、エージェントはそのプログラムの中でも作業できます。`,
     sohbetOrnekleri: ["この文章を簡単にして", "毎月の予算表を作って"],
     kodOrnekleri: ["テストが失敗する原因を見つけて直して", "ログインページを作り直して"],
   },

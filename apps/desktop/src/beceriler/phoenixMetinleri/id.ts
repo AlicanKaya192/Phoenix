@@ -11,7 +11,8 @@ export const id: PhoenixBeceriMetinleri = {
   yeni: "Skill baru",
   githubAra: "Cari di GitHub",
   hazirlar: "Skill siap pakai",
-  hazirAnlatim: "Datang bersama Phoenix dan nonaktif. Yang kamu tambahkan menjadi aktif.",
+  hazirAnlatim:
+    "Datang bersama Phoenix dan nonaktif. Yang kamu tambahkan menjadi aktif. Skill untuk Blender, Unity, dan Unreal aktif sendiri jika programnya ada di komputer ini; yang kamu hapus tetap nonaktif.",
   ekle: "Tambah",
   eklendi: "Ditambahkan",
   ad: "Nama",
@@ -86,6 +87,12 @@ export const id: PhoenixBeceriMetinleri = {
     "release-notes": {
       ad: "Catatan rilis",
       anlatim: "Menulis perubahan dari sudut pandang pengguna",
+    },
+    blender: { ad: "Blender", anlatim: "Membuat model, adegan, dan render di Blender" },
+    unity: { ad: "Unity", anlatim: "Membuat skrip, adegan, tes, dan build di proyek Unity" },
+    unreal: {
+      ad: "Unreal Engine",
+      anlatim: "Membuat level, objek, dan C++ di proyek Unreal Engine",
     },
   },
 };

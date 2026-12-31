@@ -251,7 +251,7 @@ describe("skills on GitHub", () => {
 
 it("every ready skill has its words in every language", () => {
   const adlar = Object.keys(ceviriler.tr.hazir);
-  expect(adlar).toHaveLength(6);
+  expect(adlar).toHaveLength(9);
   for (const metinler of Object.values(ceviriler)) {
     expect(Object.keys(metinler.hazir)).toEqual(adlar);
   }

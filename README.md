@@ -205,6 +205,7 @@ A new task, the triggers and the finish notice come switched off. Phoenix has to
 - **Agent browser:** The agent visits sites you allow in a separate browser that starts empty. It can fill in sign-in forms with your approval and without seeing your password. It comes switched off.
 - **MCP:** The Model Context Protocol is a common way to give agents tools from outside. You add a server, import the ones you have, or connect your account at a service.
 - **Skills:** Skills are texts that tell an agent how to do a certain kind of work. You turn on the ready ones, write your own or search GitHub.
+- **Blender, Unity and Unreal Engine:** If one of these programs is on your computer, Phoenix turns on the skill for it by itself. The agent makes the model, the scene or the code in the background, or, if you like, in the open program while you watch. It asks before its commands as it always does. You can remove the skill at any time. The Blender part was tried with the Python package of Blender 5.3. The parts for Unity and Unreal Engine follow their makers' documentation and have not been tried in the real programs yet.
 - **Plugins:** A plugin is installed from a folder on your computer and runs as a separate program. The [plugin guide](docs/plugins.md) explains how to write one.
 - **Local API and browser tab:** A script of your own can read the chats, but it cannot start work or give approval. You can also use Phoenix in a tab of the browser on the same computer. Both come switched off.
 

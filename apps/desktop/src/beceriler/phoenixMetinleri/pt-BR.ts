@@ -11,7 +11,8 @@ export const ptBR: PhoenixBeceriMetinleri = {
   yeni: "Nova skill",
   githubAra: "Buscar no GitHub",
   hazirlar: "Skills prontas",
-  hazirAnlatim: "Vêm com o Phoenix e ficam desativadas. As que você adiciona ficam ativas.",
+  hazirAnlatim:
+    "Vêm com o Phoenix e ficam desativadas. As que você adiciona ficam ativas. As de Blender, Unity e Unreal se ativam sozinhas quando o programa está neste computador; a que você remove continua desativada.",
   ekle: "Adicionar",
   eklendi: "Adicionada",
   ad: "Nome",
@@ -86,6 +87,15 @@ export const ptBR: PhoenixBeceriMetinleri = {
     "release-notes": {
       ad: "Notas de versão",
       anlatim: "Faz descrever as mudanças do ponto de vista de quem usa",
+    },
+    blender: { ad: "Blender", anlatim: "Faz criar modelos, cenas e renders no Blender" },
+    unity: {
+      ad: "Unity",
+      anlatim: "Faz criar scripts, cenas, testes e builds em um projeto Unity",
+    },
+    unreal: {
+      ad: "Unreal Engine",
+      anlatim: "Faz criar fases, objetos e C++ em um projeto Unreal Engine",
     },
   },
 };

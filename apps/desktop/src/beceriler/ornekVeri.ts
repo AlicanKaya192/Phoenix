@@ -125,6 +125,9 @@ export const PHOENIXLI: LibraryListing = {
     "review-a-change",
     "plan-first",
     "release-notes",
+    "blender",
+    "unity",
+    "unreal",
   ].map((name) => ({ name, added: name === "clean-code" })),
 };
 

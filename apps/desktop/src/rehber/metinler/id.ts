@@ -20,7 +20,7 @@ export const id: RehberMetinleri = {
     ad: (sohbet, kod) => `${sohbet} dan ${kod}`,
     baslik: (sohbet, kod) => `${sohbet} untuk pertanyaan, ${kod} untuk proyek`,
     metin: (sohbet, kod) =>
-      `Dua ikon di kiri atas berpindah sisi. Di ${sohbet} kamu bertanya serta meminta teks dan berkas. Di ${kod} kamu memilih folder, lalu agen bekerja dengan berkas di dalamnya.`,
+      `Dua ikon di kiri atas berpindah sisi. Di ${sohbet} kamu bertanya serta meminta teks dan berkas. Di ${kod} kamu memilih folder, lalu agen bekerja dengan berkas di dalamnya. Jika Blender, Unity, atau Unreal Engine ada di komputermu, agen juga bisa bekerja di program itu.`,
     sohbetOrnekleri: ["Sederhanakan teks ini", "Buat tabel anggaran bulanan"],
     kodOrnekleri: ["Cari tahu kenapa tes gagal, lalu perbaiki", "Tata ulang halaman masuk"],
   },

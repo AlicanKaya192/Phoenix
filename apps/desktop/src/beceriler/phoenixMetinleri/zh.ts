@@ -11,7 +11,8 @@ export const zh: PhoenixBeceriMetinleri = {
   yeni: "新技能",
   githubAra: "在 GitHub 上搜索",
   hazirlar: "现成技能",
-  hazirAnlatim: "随 Phoenix 提供，默认关闭。添加后即启用。",
+  hazirAnlatim:
+    "随 Phoenix 提供，默认关闭。添加后即启用。如果这台电脑上有 Blender、Unity 或 Unreal，对应的技能会自动启用；你移除的会保持关闭。",
   ekle: "添加",
   eklendi: "已添加",
   ad: "名称",
@@ -67,5 +68,8 @@ export const zh: PhoenixBeceriMetinleri = {
     "review-a-change": { ad: "审查改动", anlatim: "分几遍审查改动，并给出证据" },
     "plan-first": { ad: "先做计划", anlatim: "大任务之前先写一份可检查的简短计划" },
     "release-notes": { ad: "发布说明", anlatim: "从用户的角度写出改动" },
+    blender: { ad: "Blender", anlatim: "在 Blender 中制作模型、场景和渲染图" },
+    unity: { ad: "Unity", anlatim: "在 Unity 项目中编写脚本、搭建场景、测试和构建" },
+    unreal: { ad: "Unreal Engine", anlatim: "在 Unreal Engine 项目中制作关卡、对象和 C++" },
   },
 };

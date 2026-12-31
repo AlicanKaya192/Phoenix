@@ -9,7 +9,8 @@ export const tr = {
   yeni: "Yeni beceri",
   githubAra: "GitHub'da ara",
   hazirlar: "Hazır beceriler",
-  hazirAnlatim: "Phoenix'le gelir ve kapalıdır. Eklediğin beceri açılır.",
+  hazirAnlatim:
+    "Phoenix'le gelir ve kapalıdır. Eklediğin beceri açılır. Blender, Unity ve Unreal becerileri, program bu bilgisayarda varsa kendiliğinden açılır; kaldırırsan kapalı kalır.",
   ekle: "Ekle",
   eklendi: "Eklendi",
   ad: "Adı",
@@ -82,6 +83,12 @@ export const tr = {
       anlatim: "Büyük işten önce denetlenebilir adımlarla kısa plan yazdırır",
     },
     "release-notes": { ad: "Sürüm notu", anlatim: "Değişenleri kullanıcının gözünden yazdırır" },
+    blender: { ad: "Blender", anlatim: "Modeli, sahneyi ve görüntüyü Blender'da hazırlatır" },
+    unity: { ad: "Unity", anlatim: "Unity projesinde betik, sahne, test ve derleme yaptırır" },
+    unreal: {
+      ad: "Unreal Engine",
+      anlatim: "Unreal Engine projesinde bölüm, nesne ve C++ yaptırır",
+    },
   },
 };
 

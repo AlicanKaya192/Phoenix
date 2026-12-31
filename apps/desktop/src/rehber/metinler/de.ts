@@ -20,7 +20,7 @@ export const de: RehberMetinleri = {
     ad: (sohbet, kod) => `${sohbet} und ${kod}`,
     baslik: (sohbet, kod) => `${sohbet} für Fragen, ${kod} für Projekte`,
     metin: (sohbet, kod) =>
-      `Mit den zwei Symbolen oben links wechselst du die Seite. In ${sohbet} stellst du Fragen und lässt Texte und Dateien erstellen. In ${kod} wählst du einen Ordner, und der Agent arbeitet mit den Dateien darin.`,
+      `Mit den zwei Symbolen oben links wechselst du die Seite. In ${sohbet} stellst du Fragen und lässt Texte und Dateien erstellen. In ${kod} wählst du einen Ordner, und der Agent arbeitet mit den Dateien darin. Wenn Blender, Unity oder Unreal Engine auf deinem Computer ist, kann der Agent auch in diesem Programm arbeiten.`,
     sohbetOrnekleri: ["Vereinfache diesen Text", "Erstelle eine monatliche Budgettabelle"],
     kodOrnekleri: [
       "Finde heraus, warum die Tests scheitern, und behebe es",

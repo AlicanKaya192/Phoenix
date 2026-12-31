@@ -25,9 +25,9 @@ use phoenix_platform::{SleepInhibitor, policy_file};
 use phoenix_store::{DatabaseKey, OsKeyVault, OsSecretVault, Store, load_or_create_key};
 use phoenixd::{
     API_PORTS, AuditSources, CoreService, OtherPrograms, PhonePlace, Server, ThisBrowser,
-    WEB_PAGE_PORTS, WEBHOOK_PORTS, Workspace, keep_checkpoints, merge_memories, tell_finishes,
-    tend_bridge, tend_github, tend_hooks, tend_later, tend_plugins, tend_routines, usage,
-    watch_agents,
+    WEB_PAGE_PORTS, WEBHOOK_PORTS, Workspace, keep_checkpoints, making_programs, merge_memories,
+    tell_finishes, tend_bridge, tend_github, tend_hooks, tend_later, tend_plugins, tend_routines,
+    usage, watch_agents,
 };
 use serde_json::json;
 use std::env;
@@ -281,11 +281,14 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
             ),
         ],
     };
-    let skills = Arc::new(OwnSkills::new(
+    let skills = OwnSkills::new(
         data_dir.join(SKILLS_FOLDER),
         data_dir.join(REMOVED_SKILLS_FOLDER),
         home_dir().ok(),
-    ));
+    );
+    let skills = Arc::new(
+        skills.with_programs(|| making_programs(|name| env::var_os(name).map(PathBuf::from))),
+    );
     let skill_hub = Arc::new(SkillHub::new(data_dir.join(SKILLS_ON_THE_WAY_FOLDER)));
     let claude = ClaudeLauncher {
         broker: broker.clone(),

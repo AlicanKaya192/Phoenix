@@ -12,7 +12,7 @@ export const fr: PhoenixBeceriMetinleri = {
   githubAra: "Chercher sur GitHub",
   hazirlar: "Compétences prêtes",
   hazirAnlatim:
-    "Elles viennent avec Phoenix et sont désactivées. Celles que vous ajoutez sont actives.",
+    "Elles viennent avec Phoenix et sont désactivées. Celles que vous ajoutez sont actives. Celles de Blender, Unity et Unreal s’activent d’elles-mêmes si le programme est sur cet ordinateur ; une compétence retirée reste désactivée.",
   ekle: "Ajouter",
   eklendi: "Ajoutée",
   ad: "Nom",
@@ -90,6 +90,15 @@ export const fr: PhoenixBeceriMetinleri = {
     "release-notes": {
       ad: "Notes de version",
       anlatim: "Fait décrire les changements du point de vue des utilisateurs",
+    },
+    blender: { ad: "Blender", anlatim: "Fait créer modèles, scènes et rendus dans Blender" },
+    unity: {
+      ad: "Unity",
+      anlatim: "Fait créer scripts, scènes, tests et builds dans un projet Unity",
+    },
+    unreal: {
+      ad: "Unreal Engine",
+      anlatim: "Fait créer niveaux, objets et C++ dans un projet Unreal Engine",
     },
   },
 };

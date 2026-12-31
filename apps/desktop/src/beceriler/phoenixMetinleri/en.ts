@@ -11,7 +11,8 @@ export const en: PhoenixBeceriMetinleri = {
   yeni: "New skill",
   githubAra: "Search GitHub",
   hazirlar: "Ready-made skills",
-  hazirAnlatim: "They come with Phoenix and are off. The ones you add are on.",
+  hazirAnlatim:
+    "They come with Phoenix and are off. The ones you add are on. The skills for Blender, Unity and Unreal turn on by themselves when the program is on this computer; one you remove stays off.",
   ekle: "Add",
   eklendi: "Added",
   ad: "Name",
@@ -86,6 +87,15 @@ export const en: PhoenixBeceriMetinleri = {
     "release-notes": {
       ad: "Release notes",
       anlatim: "Has the changes written from the user's point of view",
+    },
+    blender: { ad: "Blender", anlatim: "Has models, scenes and renders made in Blender" },
+    unity: {
+      ad: "Unity",
+      anlatim: "Has scripts, scenes, tests and builds made in a Unity project",
+    },
+    unreal: {
+      ad: "Unreal Engine",
+      anlatim: "Has levels, objects and C++ made in an Unreal Engine project",
     },
   },
 };

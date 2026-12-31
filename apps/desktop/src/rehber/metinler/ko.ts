@@ -20,7 +20,7 @@ export const ko: RehberMetinleri = {
     ad: (sohbet, kod) => `${sohbet} / ${kod}`,
     baslik: (sohbet, kod) => `질문은 ${sohbet}, 프로젝트는 ${kod}`,
     metin: (sohbet, kod) =>
-      `왼쪽 위의 두 아이콘으로 전환합니다. ${sohbet}에서는 질문하고 글과 파일을 만들게 합니다. ${kod}에서는 폴더를 고르면 에이전트가 그 안의 파일로 작업합니다.`,
+      `왼쪽 위의 두 아이콘으로 전환합니다. ${sohbet}에서는 질문하고 글과 파일을 만들게 합니다. ${kod}에서는 폴더를 고르면 에이전트가 그 안의 파일로 작업합니다. Blender, Unity, Unreal Engine이 컴퓨터에 있으면 에이전트가 그 프로그램에서도 작업할 수 있습니다.`,
     sohbetOrnekleri: ["이 글을 쉽게 고쳐 줘", "월 예산표를 만들어 줘"],
     kodOrnekleri: ["테스트가 실패하는 이유를 찾아 고쳐 줘", "로그인 페이지를 다시 만들어 줘"],
   },

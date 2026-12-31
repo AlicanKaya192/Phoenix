@@ -205,6 +205,7 @@ Yeni görev, tetikleyiciler ve bitiş bildirimi kapalı gelir. Görevin çalış
 - **Ajan tarayıcısı:** Ajan, izin verdiğin siteleri boş açılan ayrı bir tarayıcıda gezer. Giriş formlarını, parolanı görmeden ve senin onayınla doldurabilir. Kapalı gelir.
 - **MCP:** Model Context Protocol, ajanlara dışarıdan araç veren ortak yoldur. Sunucu ekler, var olanları içe aktarır ya da bir hizmetteki hesabını bağlarsın.
 - **Beceriler:** Ajanın bir işi nasıl yapacağını anlatan metinlerdir. Hazır gelenleri açar, kendin yazar ya da GitHub'da ararsın.
+- **Blender, Unity ve Unreal Engine:** Bu programlardan biri bilgisayarındaysa Phoenix onun becerisini kendiliğinden açar. Ajan modeli, sahneyi ya da kodu arka planda hazırlar; istersen açık olan programda, gözünün önünde yapar. Komutları için her zamanki gibi izin ister. Beceriyi istediğin zaman kaldırırsın. Blender kısmı Blender 5.3'ün Python paketiyle denendi. Unity ve Unreal Engine kısımları üreticilerin belgelerine göre yazıldı, gerçek programda henüz denenmedi.
 - **Eklentiler:** Bilgisayarındaki bir klasörden kurulur ve ayrı bir program olarak çalışır. Nasıl yazılacağı [eklenti kılavuzunda](../plugins.tr.md) anlatılır.
 - **Yerel API ve tarayıcı sekmesi:** Kendi betiğin sohbetleri okuyabilir ama iş başlatamaz ve onay veremez. Phoenix'i aynı bilgisayardaki tarayıcının bir sekmesinde de kullanabilirsin. İkisi de kapalı gelir.
 

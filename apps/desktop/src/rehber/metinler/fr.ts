@@ -20,7 +20,7 @@ export const fr: RehberMetinleri = {
     ad: (sohbet, kod) => `${sohbet} et ${kod}`,
     baslik: (sohbet, kod) => `${sohbet} pour les questions, ${kod} pour les projets`,
     metin: (sohbet, kod) =>
-      `Les deux icônes en haut à gauche changent de côté. Dans ${sohbet}, vous posez des questions et faites préparer des textes et des fichiers. Dans ${kod}, vous choisissez un dossier et l’agent travaille avec les fichiers qu’il contient.`,
+      `Les deux icônes en haut à gauche changent de côté. Dans ${sohbet}, vous posez des questions et faites préparer des textes et des fichiers. Dans ${kod}, vous choisissez un dossier et l’agent travaille avec les fichiers qu’il contient. Si Blender, Unity ou Unreal Engine est sur votre ordinateur, l’agent peut aussi travailler dans ce programme.`,
     sohbetOrnekleri: ["Simplifie ce texte", "Prépare un tableau de budget mensuel"],
     kodOrnekleri: ["Trouve pourquoi les tests échouent et corrige", "Refais la page de connexion"],
   },

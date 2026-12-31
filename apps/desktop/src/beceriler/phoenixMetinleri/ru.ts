@@ -11,7 +11,8 @@ export const ru: PhoenixBeceriMetinleri = {
   yeni: "Новый навык",
   githubAra: "Искать на GitHub",
   hazirlar: "Готовые навыки",
-  hazirAnlatim: "Идут вместе с Phoenix и выключены. Добавленные включаются.",
+  hazirAnlatim:
+    "Идут вместе с Phoenix и выключены. Добавленные включаются. Навыки для Blender, Unity и Unreal включаются сами, если программа есть на этом компьютере; удалённый навык остаётся выключенным.",
   ekle: "Добавить",
   eklendi: "Добавлен",
   ad: "Имя",
@@ -87,5 +88,8 @@ export const ru: PhoenixBeceriMetinleri = {
       ad: "Заметки о выпуске",
       anlatim: "Изменения описываются с точки зрения пользователя",
     },
+    blender: { ad: "Blender", anlatim: "Модели, сцены и рендеры создаются в Blender" },
+    unity: { ad: "Unity", anlatim: "Скрипты, сцены, тесты и сборки в проекте Unity" },
+    unreal: { ad: "Unreal Engine", anlatim: "Уровни, объекты и C++ в проекте Unreal Engine" },
   },
 };

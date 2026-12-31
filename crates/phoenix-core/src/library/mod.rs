@@ -23,7 +23,7 @@ use crate::session::lock;
 use crate::vault::utc;
 use difference::Difference;
 pub use hub::SkillHub;
-pub use own::{OwnSkills, SkillAnswer};
+pub use own::{InstalledProgram, OwnSkills, SkillAnswer};
 use phoenix_protocol::{
     FindProblem, LibraryListing, LibraryOpening, LibraryPreview, LibraryProblem, LibrarySave,
     SkillChange, SkillChanged, SkillFinds, SkillProblem,

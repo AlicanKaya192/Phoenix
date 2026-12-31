@@ -11,7 +11,8 @@ export const ja: PhoenixBeceriMetinleri = {
   yeni: "新しいスキル",
   githubAra: "GitHub で検索",
   hazirlar: "用意されたスキル",
-  hazirAnlatim: "Phoenix に付属し、最初はオフです。追加するとオンになります。",
+  hazirAnlatim:
+    "Phoenix に付属し、最初はオフです。追加するとオンになります。Blender、Unity、Unreal のスキルは、そのプログラムがこのコンピューターにあれば自動でオンになります。削除したものはオフのままです。",
   ekle: "追加",
   eklendi: "追加済み",
   ad: "名前",
@@ -79,5 +80,14 @@ export const ja: PhoenixBeceriMetinleri = {
       anlatim: "大きな作業の前に、確認できる手順の短い計画を書かせます",
     },
     "release-notes": { ad: "リリースノート", anlatim: "変更を利用者の目線で書かせます" },
+    blender: { ad: "Blender", anlatim: "Blender でモデル、シーン、レンダリングを作らせます" },
+    unity: {
+      ad: "Unity",
+      anlatim: "Unity プロジェクトでスクリプト、シーン、テスト、ビルドを作らせます",
+    },
+    unreal: {
+      ad: "Unreal Engine",
+      anlatim: "Unreal Engine プロジェクトでレベル、オブジェクト、C++ を作らせます",
+    },
   },
 };

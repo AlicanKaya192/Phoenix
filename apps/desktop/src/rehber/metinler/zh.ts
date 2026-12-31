@@ -20,7 +20,7 @@ export const zh: RehberMetinleri = {
     ad: (sohbet, kod) => `${sohbet}和${kod}`,
     baslik: (sohbet, kod) => `提问用${sohbet}，做项目用${kod}`,
     metin: (sohbet, kod) =>
-      `左上角的两个图标用来切换。在${sohbet}一侧，你可以提问，让它准备文字和文件。在${kod}一侧，你选择一个文件夹，智能体就处理其中的文件。`,
+      `左上角的两个图标用来切换。在${sohbet}一侧，你可以提问，让它准备文字和文件。在${kod}一侧，你选择一个文件夹，智能体就处理其中的文件。如果你的电脑上有 Blender、Unity 或 Unreal Engine，智能体也能在这些程序里工作。`,
     sohbetOrnekleri: ["把这段文字改简单些", "做一张每月预算表"],
     kodOrnekleri: ["找出测试失败的原因并修复", "重新设计登录页面"],
   },

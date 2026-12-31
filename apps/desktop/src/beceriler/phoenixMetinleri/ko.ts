@@ -11,7 +11,8 @@ export const ko: PhoenixBeceriMetinleri = {
   yeni: "새 스킬",
   githubAra: "GitHub에서 검색",
   hazirlar: "준비된 스킬",
-  hazirAnlatim: "Phoenix와 함께 제공되며 꺼져 있습니다. 추가하면 켜집니다.",
+  hazirAnlatim:
+    "Phoenix와 함께 제공되며 꺼져 있습니다. 추가하면 켜집니다. Blender, Unity, Unreal 스킬은 이 컴퓨터에 프로그램이 있으면 저절로 켜집니다. 제거한 스킬은 꺼진 채로 남습니다.",
   ekle: "추가",
   eklendi: "추가됨",
   ad: "이름",
@@ -81,5 +82,14 @@ export const ko: PhoenixBeceriMetinleri = {
       anlatim: "큰 작업 전에 확인할 수 있는 짧은 계획을 쓰게 합니다",
     },
     "release-notes": { ad: "릴리스 노트", anlatim: "변경 사항을 사용자 관점에서 쓰게 합니다" },
+    blender: { ad: "Blender", anlatim: "Blender에서 모델, 장면, 렌더링을 만들게 합니다" },
+    unity: {
+      ad: "Unity",
+      anlatim: "Unity 프로젝트에서 스크립트, 장면, 테스트, 빌드를 만들게 합니다",
+    },
+    unreal: {
+      ad: "Unreal Engine",
+      anlatim: "Unreal Engine 프로젝트에서 레벨, 오브젝트, C++를 만들게 합니다",
+    },
   },
 };
