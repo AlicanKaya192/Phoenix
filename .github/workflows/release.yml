@@ -129,5 +129,4 @@ jobs:
           gh release download "$TAG" --dir packages
           gh release view "$TAG" --json body --jq .body > notes.md
           node tools/release.mjs "${TAG#v}" packages notes.md
-          (cd packages && sha256sum -- *.exe *.AppImage *.dmg *.apk > SHA256SUMS)
-          gh release upload "$TAG" packages/latest.json packages/SHA256SUMS
+          gh release upload "$TAG" packages/latest.json
