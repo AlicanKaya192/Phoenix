@@ -11,7 +11,7 @@
 
 <p align="center"><a href="../video/phoenix.mp4"><img src="../images/video.webp" alt="Regarder la présentation de Phoenix" width="820"></a></p>
 
-Vous dites « Phoenix, open Paint and draw a house » (ouvre Paint et dessine une maison). Phoenix ouvre le programme, dessine la maison et vous prévient quand c’est fait. Pendant ce temps, une petite fenêtre en haut de l’écran, l’île, montre à quelle étape il en est.
+Vous dites « Phoenix, open VS Code and write a neural network from scratch » (ouvre VS Code et écris un réseau de neurones en partant de zéro). Phoenix ouvre le programme, écrit le code, l’exécute et vous prévient quand c’est fait. Pendant ce temps, une petite fenêtre en haut de l’écran, l’île, montre à quelle étape il en est.
 
 Le même logiciel vous sert à écrire à Claude, Codex, Gemini et aux modèles installés sur votre ordinateur. On les appelle des agents : une IA qui répond aux questions et qui peut aussi écrire des fichiers, lancer des commandes et utiliser des programmes. Les agents travaillent avec votre compte, sur votre ordinateur. Phoenix ne vend pas de comptes et ne fait rien payer.
 
@@ -32,13 +32,13 @@ L’île est une petite fenêtre en haut de l’écran. Quel que soit le program
 3. **L’île montre les étapes.** L’étape en cours est écrite en mots simples. Laissez le pointeur sur l’île pour voir les étapes et le numéro de celle en cours.
 4. **Vous entendez le résultat.** Quand le travail est fini, Phoenix le dit en une courte phrase. Quand il vous pose une question, vous pouvez répondre sans dire son nom.
 
-![Phoenix dessine une maison dans Paint, avec l’étape en cours sur l’île](../images/computer.png)
+![Phoenix écrit un réseau de neurones dans VS Code, avec l’étape en cours sur l’île](../images/computer.png)
 
 ### Ce que vous pouvez dire
 
 | Vous dites | Ce qui se passe |
 |---|---|
-| « Phoenix, open Paint and draw a house » (ouvre Paint et dessine une maison) | Il ouvre Paint, dessine la maison et vous prévient quand c’est fait |
+| « Phoenix, open VS Code and write a neural network from scratch » (ouvre VS Code et écris un réseau de neurones en partant de zéro) | Il ouvre VS Code, écrit le code, l’exécute et vous prévient quand c’est fait |
 | « Phoenix, open the calculator » (ouvre la calculatrice) | Le programme s’ouvre sans passer par une IA |
 | « Phoenix, will it rain tomorrow? » (va-t-il pleuvoir demain ?) | Il vous donne la météo en quelques mots ; la première fois, il demande votre ville |
 | « Phoenix, remind me to turn off the oven in twenty minutes » (rappelle-moi d’éteindre le four dans vingt minutes) | Il vous le rappelle à l’heure dite |

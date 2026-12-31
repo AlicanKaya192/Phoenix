@@ -11,7 +11,7 @@
 
 <p align="center"><a href="../video/phoenix.mp4"><img src="../images/video.webp" alt="Phoenix 소개 영상 보기" width="820"></a></p>
 
-“Phoenix, open Paint and draw a house”(그림판을 열고 집을 그려 줘)라고 말합니다. 그러면 Phoenix가 프로그램을 열어 집을 그리고, 다 되면 알려 줍니다. 그동안 화면 위쪽의 작은 창인 아일랜드에 지금 어느 단계인지 표시됩니다.
+“Phoenix, open VS Code and write a neural network from scratch”(VS Code를 열고 신경망을 처음부터 작성해 줘)라고 말합니다. 그러면 Phoenix가 프로그램을 열어 코드를 작성하고 실행한 뒤, 다 되면 알려 줍니다. 그동안 화면 위쪽의 작은 창인 아일랜드에 지금 어느 단계인지 표시됩니다.
 
 같은 프로그램에서 Claude, Codex, Gemini, 그리고 내 컴퓨터의 모델과 글로 대화할 수도 있습니다. 이들을 에이전트라고 부릅니다. 질문에 답할 뿐 아니라 파일을 쓰고, 명령을 실행하고, 프로그램을 사용할 수 있는 AI입니다. 에이전트는 사용자의 계정으로, 사용자의 컴퓨터에서 작동합니다. Phoenix는 계정을 팔지 않으며 요금을 받지 않습니다.
 
@@ -32,13 +32,13 @@
 3. **아일랜드가 단계를 보여 줍니다.** 지금 단계가 쉬운 말로 적힙니다. 아일랜드에 포인터를 올리면 단계 목록과 지금이 몇 번째인지 보입니다.
 4. **결과를 듣습니다.** 일이 끝나면 Phoenix가 짧은 문장으로 알려 줍니다. Phoenix가 질문할 때는 이름을 부르지 않고 바로 답하면 됩니다.
 
-![Phoenix가 그림판에서 집을 그리고 아일랜드에 현재 단계가 표시된 모습](../images/computer.png)
+![Phoenix가 VS Code에서 신경망을 작성하고 아일랜드에 현재 단계가 표시된 모습](../images/computer.png)
 
 ### 이렇게 말할 수 있습니다
 
 | 하는 말 | 일어나는 일 |
 |---|---|
-| “Phoenix, open Paint and draw a house”(그림판을 열고 집을 그려 줘) | 그림판을 열어 집을 그리고, 다 되면 알려 줍니다 |
+| “Phoenix, open VS Code and write a neural network from scratch”(VS Code를 열고 신경망을 처음부터 작성해 줘) | VS Code를 열어 코드를 작성하고 실행한 뒤, 다 되면 알려 줍니다 |
 | “Phoenix, open the calculator”(계산기를 열어 줘) | AI에게 묻지 않고 프로그램이 열립니다 |
 | “Phoenix, will it rain tomorrow?”(내일 비 와?) | 날씨를 짧게 알려 줍니다. 처음에는 사는 도시를 묻습니다 |
 | “Phoenix, remind me to turn off the oven in twenty minutes”(20분 뒤에 오븐 끄라고 알려 줘) | 시간이 되면 알려 줍니다 |

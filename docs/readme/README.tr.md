@@ -11,7 +11,7 @@
 
 <p align="center"><a href="../video/phoenix.tr.mp4"><img src="../images/video.tr.webp" alt="Phoenix tanıtım videosunu izle" width="820"></a></p>
 
-“Phoenix, Paint'i aç ve bir ev çiz” dersin. Phoenix programı açar, evi çizer ve bitince sana söyler. Bu sırada hangi adımda olduğunu ekranın üstündeki küçük pencerede, yani adada görürsün.
+“Phoenix, VS Code'u aç ve sıfırdan bir sinir ağı yaz” dersin. Phoenix programı açar, kodu yazar, çalıştırır ve bitince sana söyler. Bu sırada hangi adımda olduğunu ekranın üstündeki küçük pencerede, yani adada görürsün.
 
 Aynı program Claude, Codex, Gemini ve kendi bilgisayarındaki modellerle yazışman için de kullanılır. Bunlara ajan denir: soruya cevap vermenin yanında dosya yazan, komut çalıştıran ve program kullanan yapay zekâ. Ajanlar senin hesabınla, senin bilgisayarında çalışır. Phoenix hesap satmaz ve ücret almaz.
 
@@ -32,13 +32,13 @@ Ada, ekranın üst kenarında duran küçük bir penceredir. Hangi programda olu
 3. **Ada adımları gösterir.** O anki adım sade sözlerle yazar. Fareyi adanın üstüne getirince adımlar ve kaçıncı adımda olduğu görünür.
 4. **Sonucu duyarsın.** İş bitince Phoenix bunu kısa bir cümleyle söyler. Soru sorduğunda adını söylemeden cevap verebilirsin.
 
-![Phoenix'in Paint'te ev çizdiği ekran; adada o anki adım yazıyor](../images/computer.png)
+![Phoenix'in VS Code'da sinir ağı yazdığı ekran; adada o anki adım yazıyor](../images/computer.png)
 
 ### Neler söyleyebilirsin
 
 | Söylediğin | Ne olur |
 |---|---|
-| “Phoenix, Paint'i aç ve bir ev çiz” | Paint'i açar, evi çizer, bitince haber verir |
+| “Phoenix, VS Code'u aç ve sıfırdan bir sinir ağı yaz” | VS Code'u açar, kodu yazar, çalıştırır, bitince haber verir |
 | “Phoenix, hesap makinesini aç” | Program, yapay zekâya sorulmadan açılır |
 | “Phoenix, yarın yağmur yağacak mı?” | Hava durumunu birkaç sözle söyler; ilk seferde şehrini sorar |
 | “Phoenix, yirmi dakika sonra fırını kapatmamı hatırlat” | Süre dolunca hatırlatır |

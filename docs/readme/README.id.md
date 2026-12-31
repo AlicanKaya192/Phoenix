@@ -11,7 +11,7 @@
 
 <p align="center"><a href="../video/phoenix.mp4"><img src="../images/video.webp" alt="Tonton video pengenalan Phoenix" width="820"></a></p>
 
-Kamu bilang “Phoenix, open Paint and draw a house” (Phoenix, buka Paint dan gambar sebuah rumah). Phoenix membuka programnya, menggambar rumah itu, dan memberi tahu kalau sudah selesai. Sementara itu, jendela kecil di bagian atas layar, yaitu pulau, menampilkan langkah yang sedang dikerjakan.
+Kamu bilang “Phoenix, open VS Code and write a neural network from scratch” (Phoenix, buka VS Code dan tulis jaringan saraf dari nol). Phoenix membuka programnya, menulis kodenya, menjalankannya, dan memberi tahu kalau sudah selesai. Sementara itu, jendela kecil di bagian atas layar, yaitu pulau, menampilkan langkah yang sedang dikerjakan.
 
 Program yang sama juga kamu pakai untuk mengobrol dengan Claude, Codex, Gemini, dan model di komputermu sendiri. Semua ini disebut agen: AI yang menjawab pertanyaan dan juga bisa menulis berkas, menjalankan perintah, dan memakai program. Agen bekerja dengan akunmu, di komputermu. Phoenix tidak menjual akun dan tidak memungut biaya.
 
@@ -32,13 +32,13 @@ Pulau adalah jendela kecil di tepi atas layar. Di program apa pun kamu berada, d
 3. **Pulau menampilkan langkahnya.** Langkah yang sedang berjalan ditulis dengan bahasa sederhana. Arahkan kursor ke pulau untuk melihat semua langkah dan nomor langkah saat ini.
 4. **Kamu mendengar hasilnya.** Setelah pekerjaan selesai, Phoenix mengatakannya dalam satu kalimat pendek. Kalau ia menanyakan sesuatu, kamu bisa menjawab tanpa menyebut namanya.
 
-![Phoenix menggambar rumah di Paint, dengan langkah yang sedang berjalan tampil di pulau](../images/computer.png)
+![Phoenix menulis jaringan saraf di VS Code, dengan langkah yang sedang berjalan tampil di pulau](../images/computer.png)
 
 ### Yang bisa kamu ucapkan
 
 | Kamu bilang | Yang terjadi |
 |---|---|
-| “Phoenix, open Paint and draw a house” (Phoenix, buka Paint dan gambar sebuah rumah) | Ia membuka Paint, menggambar rumah, dan memberi tahu kalau sudah selesai |
+| “Phoenix, open VS Code and write a neural network from scratch” (Phoenix, buka VS Code dan tulis jaringan saraf dari nol) | Ia membuka VS Code, menulis kodenya, menjalankannya, dan memberi tahu kalau sudah selesai |
 | “Phoenix, open the calculator” (Phoenix, buka kalkulator) | Programnya terbuka tanpa bertanya ke AI |
 | “Phoenix, will it rain tomorrow?” (Phoenix, besok hujan tidak?) | Ia menyebutkan cuaca secara singkat; pertama kali, ia menanyakan kotamu |
 | “Phoenix, remind me to turn off the oven in twenty minutes” (Phoenix, ingatkan aku mematikan oven dua puluh menit lagi) | Ia mengingatkanmu saat waktunya tiba |

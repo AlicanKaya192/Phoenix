@@ -11,7 +11,7 @@
 
 <p align="center"><a href="../video/phoenix.mp4"><img src="../images/video.webp" alt="观看 Phoenix 介绍视频" width="820"></a></p>
 
-你说“Phoenix, open Paint and draw a house”（Phoenix，打开画图，画一座房子）。Phoenix 打开程序，画好房子，完成后告诉你。在这期间，屏幕顶部的一个小窗口（叫作“岛”）会显示它做到了哪一步。
+你说“Phoenix, open VS Code and write a neural network from scratch”（Phoenix，打开 VS Code，从零写一个神经网络）。Phoenix 打开程序，写好代码并运行，完成后告诉你。在这期间，屏幕顶部的一个小窗口（叫作“岛”）会显示它做到了哪一步。
 
 你也用这个程序和 Claude、Codex、Gemini 以及你电脑上的模型对话。它们统称智能体：这种 AI 不仅回答问题，还能写文件、运行命令、使用程序。智能体用你自己的账户，在你自己的电脑上工作。Phoenix 不卖账户，也不收任何费用。
 
@@ -32,13 +32,13 @@
 3. **岛显示步骤。** 当前步骤用大白话写出来。把指针停在岛上，可以看到各个步骤和当前是第几步。
 4. **你听到结果。** 做完后，Phoenix 用一句简短的话告诉你。它向你提问时，你不用叫它的名字就能回答。
 
-![Phoenix 在画图中画房子，岛上显示当前步骤](../images/computer.png)
+![Phoenix 在 VS Code 中编写神经网络，岛上显示当前步骤](../images/computer.png)
 
 ### 你可以说什么
 
 | 你说 | 会发生什么 |
 |---|---|
-| “Phoenix, open Paint and draw a house”（Phoenix，打开画图，画一座房子） | 打开画图，画好房子，完成后告诉你 |
+| “Phoenix, open VS Code and write a neural network from scratch”（Phoenix，打开 VS Code，从零写一个神经网络） | 打开 VS Code，写好代码并运行，完成后告诉你 |
 | “Phoenix, open the calculator”（Phoenix，打开计算器） | 直接打开程序，不经过 AI |
 | “Phoenix, will it rain tomorrow?”（Phoenix，明天会下雨吗？） | 用几句话告诉你天气；第一次会问你在哪个城市 |
 | “Phoenix, remind me to turn off the oven in twenty minutes”（Phoenix，二十分钟后提醒我关烤箱） | 时间到了提醒你 |

@@ -11,7 +11,7 @@
 
 <p align="center"><a href="../video/phoenix.mp4"><img src="../images/video.webp" alt="Phoenix の紹介動画を見る" width="820"></a></p>
 
-「Phoenix, open Paint and draw a house」（ペイントを開いて家を描いて）と話しかけます。Phoenix はプログラムを開いて家を描き、終わったら知らせます。その間、画面の上にある小さなウィンドウ「アイランド」に、今どの手順なのかが表示されます。
+「Phoenix, open VS Code and write a neural network from scratch」（VS Code を開いて、ニューラルネットワークをゼロから書いて）と話しかけます。Phoenix はプログラムを開いてコードを書き、実行して、終わったら知らせます。その間、画面の上にある小さなウィンドウ「アイランド」に、今どの手順なのかが表示されます。
 
 同じプログラムで、Claude、Codex、Gemini や、お使いのコンピューター上のモデルと文章でやり取りすることもできます。これらをエージェントと呼びます。質問に答えるだけでなく、ファイルを書き、コマンドを実行し、プログラムを操作できる AI です。エージェントは、あなたのアカウントを使い、あなたのコンピューターで動きます。Phoenix はアカウントを販売せず、料金もかかりません。
 
@@ -32,13 +32,13 @@
 3. **アイランドに手順が表示されます。** 今の手順がわかりやすい言葉で表示されます。アイランドにポインターを重ねると、手順の一覧と、今が何番目かがわかります。
 4. **結果を声で聞きます。** 作業が終わると、Phoenix が短い一文で知らせます。Phoenix から質問されたときは、名前を呼ばなくても答えられます。
 
-![Phoenix がペイントで家を描き、アイランドに今の手順が表示されている](../images/computer.png)
+![Phoenix が VS Code でニューラルネットワークを書き、アイランドに今の手順が表示されている](../images/computer.png)
 
 ### こんなことを頼めます
 
 | 話す言葉 | 起こること |
 |---|---|
-| 「Phoenix, open Paint and draw a house」（ペイントを開いて家を描いて） | ペイントを開いて家を描き、終わったら知らせます |
+| 「Phoenix, open VS Code and write a neural network from scratch」（VS Code を開いて、ニューラルネットワークをゼロから書いて） | VS Code を開いてコードを書き、実行して、終わったら知らせます |
 | 「Phoenix, open the calculator」（電卓を開いて） | AI に尋ねずにプログラムが開きます |
 | 「Phoenix, will it rain tomorrow?」（明日は雨が降る？） | 天気を手短に答えます。初回は都市名を尋ねます |
 | 「Phoenix, remind me to turn off the oven in twenty minutes」（20分後にオーブンを切るように知らせて） | 時間になると知らせます |

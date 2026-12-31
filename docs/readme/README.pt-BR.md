@@ -11,7 +11,7 @@
 
 <p align="center"><a href="../video/phoenix.mp4"><img src="../images/video.webp" alt="Assista à apresentação do Phoenix" width="820"></a></p>
 
-Você diz “Phoenix, open Paint and draw a house” (Phoenix, abra o Paint e desenhe uma casa). O Phoenix abre o programa, desenha a casa e avisa quando termina. Enquanto isso, uma janelinha no topo da tela, a ilha, mostra em que passo ele está.
+Você diz “Phoenix, open VS Code and write a neural network from scratch” (Phoenix, abra o VS Code e escreva uma rede neural do zero). O Phoenix abre o programa, escreve o código, executa e avisa quando termina. Enquanto isso, uma janelinha no topo da tela, a ilha, mostra em que passo ele está.
 
 Você usa o mesmo programa para conversar com o Claude, o Codex, o Gemini e os modelos do seu próprio computador. Eles são chamados de agentes: IA que responde a perguntas e também grava arquivos, executa comandos e usa programas. Os agentes trabalham com a sua conta, no seu computador. O Phoenix não vende contas e não cobra nada.
 
@@ -32,13 +32,13 @@ A ilha é uma janelinha na borda superior da tela. Em qualquer programa que voc�
 3. **A ilha mostra os passos.** O passo atual aparece escrito em palavras simples. Pare o ponteiro sobre a ilha para ver os passos e o número do atual.
 4. **Você ouve o resultado.** Quando o trabalho termina, o Phoenix avisa em uma frase curta. Quando ele pergunta algo, você pode responder sem dizer o nome dele.
 
-![O Phoenix desenhando uma casa no Paint, com o passo atual na ilha](../images/computer.png)
+![O Phoenix escrevendo uma rede neural no VS Code, com o passo atual na ilha](../images/computer.png)
 
 ### O que você pode dizer
 
 | Você diz | O que acontece |
 |---|---|
-| “Phoenix, open Paint and draw a house” (Phoenix, abra o Paint e desenhe uma casa) | Ele abre o Paint, desenha a casa e avisa quando termina |
+| “Phoenix, open VS Code and write a neural network from scratch” (Phoenix, abra o VS Code e escreva uma rede neural do zero) | Ele abre o VS Code, escreve o código, executa e avisa quando termina |
 | “Phoenix, open the calculator” (Phoenix, abra a calculadora) | O programa abre sem consultar uma IA |
 | “Phoenix, will it rain tomorrow?” (Phoenix, vai chover amanhã?) | Ele diz como vai estar o tempo em poucas palavras; na primeira vez, pergunta a sua cidade |
 | “Phoenix, remind me to turn off the oven in twenty minutes” (Phoenix, daqui a vinte minutos me lembre de desligar o forno) | Ele lembra você quando o tempo acaba |

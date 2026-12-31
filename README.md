@@ -11,7 +11,7 @@
 
 <p align="center"><a href="docs/video/phoenix.mp4"><img src="docs/images/video.webp" alt="Watch the introduction to Phoenix" width="820"></a></p>
 
-You say “Phoenix, open Paint and draw a house”. Phoenix opens the program, draws the house and tells you when it is done. Meanwhile a small window at the top of the screen, the island, shows which step it is on.
+You say “Phoenix, open VS Code and write a neural network from scratch”. Phoenix opens the program, writes the code, runs it and tells you when it is done. Meanwhile a small window at the top of the screen, the island, shows which step it is on.
 
 You use the same program to write with Claude, Codex, Gemini and the models on your own computer. These are called agents: AI that answers questions and can also write files, run commands and use programs. The agents work with your account, on your computer. Phoenix sells no accounts and charges nothing.
 
@@ -32,13 +32,13 @@ The island is a small window at the top edge of the screen. Whatever program you
 3. **The island shows the steps.** The current step is written in plain words. Rest the pointer on the island to see the steps and the number of the current one.
 4. **You hear the result.** When the work is done, Phoenix says so in a short sentence. When it asks you something, you can answer without saying its name.
 
-![Phoenix drawing a house in Paint, with the current step on the island](docs/images/computer.png)
+![Phoenix writing a neural network in VS Code, with the current step on the island](docs/images/computer.png)
 
 ### What you can say
 
 | You say | What happens |
 |---|---|
-| “Phoenix, open Paint and draw a house” | It opens Paint, draws the house and tells you when it is done |
+| “Phoenix, open VS Code and write a neural network from scratch” | It opens VS Code, writes the code, runs it and tells you when it is done |
 | “Phoenix, open the calculator” | The program opens without asking an AI |
 | “Phoenix, will it rain tomorrow?” | It tells you the weather in a few words; the first time, it asks for your city |
 | “Phoenix, remind me to turn off the oven in twenty minutes” | It reminds you when the time is up |

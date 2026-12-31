@@ -11,7 +11,7 @@
 
 <p align="center"><a href="../video/phoenix.mp4"><img src="../images/video.webp" alt="Das Vorstellungsvideo zu Phoenix ansehen" width="820"></a></p>
 
-Du sagst „Phoenix, open Paint and draw a house“ (öffne Paint und zeichne ein Haus). Phoenix öffnet das Programm, zeichnet das Haus und sagt dir Bescheid, wenn es fertig ist. Währenddessen zeigt ein kleines Fenster am oberen Bildschirmrand, die Insel, bei welchem Schritt Phoenix gerade ist.
+Du sagst „Phoenix, open VS Code and write a neural network from scratch“ (öffne VS Code und schreib ein neuronales Netz von Grund auf). Phoenix öffnet das Programm, schreibt den Code, führt ihn aus und sagt dir Bescheid, wenn es fertig ist. Währenddessen zeigt ein kleines Fenster am oberen Bildschirmrand, die Insel, bei welchem Schritt Phoenix gerade ist.
 
 Im selben Programm schreibst du auch mit Claude, Codex, Gemini und den Modellen auf deinem eigenen Computer. Sie heißen Agenten: eine KI, die Fragen beantwortet und außerdem Dateien schreiben, Befehle ausführen und Programme bedienen kann. Die Agenten arbeiten mit deinem Konto und auf deinem Computer. Phoenix verkauft keine Konten und kostet nichts.
 
@@ -32,13 +32,13 @@ Die Insel ist ein kleines Fenster am oberen Bildschirmrand. Egal in welchem Prog
 3. **Die Insel zeigt die Schritte.** Der aktuelle Schritt steht dort in einfachen Worten. Hältst du den Mauszeiger auf die Insel, siehst du die Schritte und die Nummer des aktuellen.
 4. **Du hörst das Ergebnis.** Ist die Arbeit fertig, sagt Phoenix das in einem kurzen Satz. Fragt es dich etwas, kannst du antworten, ohne seinen Namen zu sagen.
 
-![Phoenix zeichnet in Paint ein Haus, auf der Insel steht der aktuelle Schritt](../images/computer.png)
+![Phoenix schreibt in VS Code ein neuronales Netz, auf der Insel steht der aktuelle Schritt](../images/computer.png)
 
 ### Was du sagen kannst
 
 | Du sagst | Was passiert |
 |---|---|
-| „Phoenix, open Paint and draw a house“ (öffne Paint und zeichne ein Haus) | Es öffnet Paint, zeichnet das Haus und sagt Bescheid, wenn es fertig ist |
+| „Phoenix, open VS Code and write a neural network from scratch“ (öffne VS Code und schreib ein neuronales Netz von Grund auf) | Es öffnet VS Code, schreibt den Code, führt ihn aus und sagt Bescheid, wenn es fertig ist |
 | „Phoenix, open the calculator“ (öffne den Rechner) | Das Programm öffnet sich, ohne dass eine KI gefragt wird |
 | „Phoenix, will it rain tomorrow?“ (regnet es morgen?) | Es sagt dir das Wetter in wenigen Worten; beim ersten Mal fragt es nach deiner Stadt |
 | „Phoenix, remind me to turn off the oven in twenty minutes“ (erinnere mich in zwanzig Minuten daran, den Ofen auszuschalten) | Es erinnert dich, wenn die Zeit um ist |
