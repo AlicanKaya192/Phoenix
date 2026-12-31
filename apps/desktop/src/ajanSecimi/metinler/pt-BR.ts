@@ -26,16 +26,8 @@ export const ptBR: SecimMetinleri = {
   dahaFazla: "Mais modelos",
   geri: "Voltar",
   degistirilemedi: "Não foi possível trocar o modelo; a conversa continua como antes.",
-  baska: {
-    baslik: (ad) => `Esta conversa continua com ${ad}`,
-    tasinir: (ad) => `A conversa vai para ${ad}; antes você vê o que seria enviado.`,
-    kapali: (ad) =>
-      `Para continuar com ${ad}, é preciso permitir mover conversas; agora está desligado.`,
-    tasinmaz: (ad) => `Uma conversa sem projeto não pode ir para ${ad}.`,
-    tasi: (ad) => `Continuar com ${ad}`,
-    ayar: "Abrir a configuração",
-    yeni: (ad) => `Nova conversa com ${ad}`,
-  },
+  calisiyor: (ad) =>
+    `${ad} está trabalhando. Você pode trocar quando terminar ou quando você parar.`,
   yeniModel: {
     cikti: (model) => `Novo modelo: ${model}`,
     degisti: (model) => `O modelo padrão mudou: ${model}`,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AjanTuru } from "../ortak/ajanlar";
 import type { AgentModel } from "../protokol/uretilen/AgentModel";
-import { modelEmri, uygunCaba, yapacakOlan } from "./modelEmri";
+import { anlasilanModel, modelAnilirMi, modelEmri, uygunCaba, yapacakOlan } from "./modelEmri";
 
 const model = (id: string, name: string, ek: Partial<AgentModel> = {}): AgentModel => ({
   id,
@@ -134,6 +134,45 @@ describe("another model asked for aloud", () => {
     "use the high contrast theme",
   ])("leaves “%s” alone", (metin) => {
     expect(oku(metin)).toBeNull();
+  });
+});
+
+describe("the wish as it is really said", () => {
+  it.each([
+    ["Şu anda bu kullandığımız chat'i Opus 5.6 yapsana.", ["claude", "opus", null, ""]],
+    ["Doğrudan opus'a geç. 5.6", ["claude", "opus", null, ""]],
+    ["Opusaya geç.", ["claude", "opus", null, ""]],
+    ["Bu sohbeti Opus'a çevirsene", ["claude", "opus", null, ""]],
+    ["Şu anki sohbeti Opus 5.6 ile devam et", ["claude", "opus", null, ""]],
+    ["Mevcut sohbeti Sonnet'e geçirir misin?", ["claude", "sonnet", null, ""]],
+    ["Bu chat Opus 5.6 olsun, high", ["claude", "opus", "high", ""]],
+    ["Make this chat Opus 5.6", ["claude", "opus", null, ""]],
+    ["Continue this conversation with Opus", ["claude", "opus", null, ""]],
+  ])("“%s”", (metin, beklenen) => {
+    expect(oku(metin, "gemini")).toEqual(beklenen);
+  });
+
+  it.each([
+    "Opus'u kullandığımız dosyayı değiştir",
+    "Gemini ile devam etme",
+    "Opus ile Sonnet arasındaki fark ne?",
+    "Opus 5.6 çıkmış mı?",
+    "Burada kullandığımız rengi değiştir",
+    "Bu sohbeti kapat",
+  ])("is not in “%s”", (metin) => {
+    expect(oku(metin, "claude")).toBeNull();
+  });
+
+  it("is taken from the agent only as a name with an effort", () => {
+    const hangi = (adi: string) => {
+      const emir = anlasilanModel(adi, MODELLER, "gemini");
+      return emir.tur === "gec" ? [emir.ajan, emir.model?.id, emir.caba, emir.kalan] : emir.tur;
+    };
+    expect(hangi(" Opus 5.6 high")).toEqual(["claude", "opus", "high", ""]);
+    expect(hangi("Sonnet.")).toEqual(["claude", "sonnet", null, ""]);
+    expect(hangi("")).toBe("yok");
+    expect(modelAnilirMi("Şunu Opusla konuşayım", MODELLER)).toBe(true);
+    expect(modelAnilirMi("Bu sayfada ne yazıyor?", MODELLER)).toBe(false);
   });
 });
 

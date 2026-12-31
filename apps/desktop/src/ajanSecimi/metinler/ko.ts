@@ -26,15 +26,7 @@ export const ko: SecimMetinleri = {
   dahaFazla: "모델 더 보기",
   geri: "뒤로",
   degistirilemedi: "모델을 바꾸지 못했습니다. 대화는 이전 설정으로 계속됩니다.",
-  baska: {
-    baslik: (ad) => `이 채팅은 ${ad}(으)로 진행 중입니다`,
-    tasinir: (ad) => `대화가 ${ad}(으)로 옮겨집니다. 무엇이 전송되는지 먼저 볼 수 있습니다.`,
-    kapali: (ad) => `${ad}(으)로 이어 가려면 채팅 이동을 허용해야 합니다. 지금은 꺼져 있습니다.`,
-    tasinmaz: (ad) => `프로젝트가 없는 채팅은 ${ad}(으)로 옮길 수 없습니다.`,
-    tasi: (ad) => `${ad}(으)로 계속`,
-    ayar: "설정 열기",
-    yeni: (ad) => `${ad}(으)로 새 채팅`,
-  },
+  calisiyor: (ad) => `${ad}이(가) 작업 중입니다. 끝나거나 멈추면 바꿀 수 있습니다.`,
   yeniModel: {
     cikti: (model) => `새 모델: ${model}`,
     degisti: (model) => `기본 모델이 바뀌었습니다: ${model}`,

@@ -115,7 +115,6 @@ export const ptBR: MobilMetinleri = {
   ajanVeModel: "Agente e modelo",
   modellerAliniyor: "Carregando os modelos…",
   modelYok: (ad: string) => `Os modelos do ${ad} não estão disponíveis.`,
-  tasimaNerede: "Você pode ativar no computador em Configurações › Geral.",
   sohbetMenusu: "Menu da conversa",
   sohbetiSil: "Excluir conversa",
   silinsinMi: "Excluir esta conversa?",

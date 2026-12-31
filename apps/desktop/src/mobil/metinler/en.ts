@@ -116,7 +116,6 @@ export const en: MobilMetinleri = {
   ajanVeModel: "Agent and model",
   modellerAliniyor: "Getting the models…",
   modelYok: (ad: string) => `The models of ${ad} are not available.`,
-  tasimaNerede: "You can turn it on at the computer in Settings › General.",
   sohbetMenusu: "Chat menu",
   sohbetiSil: "Delete chat",
   silinsinMi: "Delete this chat?",

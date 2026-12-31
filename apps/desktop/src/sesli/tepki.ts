@@ -3,7 +3,7 @@ import type { SesliDil } from "./sesliAyari";
 
 /** What fits any wish. */
 const HEP: Record<SesliDil, readonly [string, string, string, string]> = {
-  tr: ["Peki efendim.", "Tabii efendim.", "Hemen yapıyorum.", "Elbette efendim."],
+  tr: ["Tamam.", "Tabii.", "Hemen yapıyorum.", "Olur."],
   en: ["Right away.", "Sure.", "On it.", "Of course."],
 };
 

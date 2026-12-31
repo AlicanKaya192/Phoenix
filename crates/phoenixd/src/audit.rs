@@ -60,7 +60,6 @@ pub(crate) fn audit<L: AgentLauncher>(
     }
     let count = u32::try_from(core.saved_rules()?.len()).unwrap_or(u32::MAX);
     findings.extend(settings(&core.permission_config(), count));
-    findings.push(moving_chats(core.workspace_settings().moving_chats_on));
     findings.push(model_routing(core.routing().on));
     findings.push(vault_for_agents(&core.vault().settings()));
     findings.push(memory(&core.memory_settings()));
@@ -114,17 +113,6 @@ fn starts_plain(database: &Path) -> io::Result<bool> {
     let mut header = [0u8; PLAIN_HEADER.len()];
     File::open(database)?.read_exact(&mut header)?;
     Ok(header == *PLAIN_HEADER)
-}
-
-fn moving_chats(on: bool) -> AuditFinding {
-    AuditFinding {
-        check: AuditCheck::MovingChats { on },
-        state: if on {
-            AuditState::Loosened
-        } else {
-            AuditState::Passed
-        },
-    }
 }
 
 fn model_routing(on: bool) -> AuditFinding {

@@ -70,14 +70,13 @@ fn permission_settings_saved_before_codex_had_its_own_read_as_the_strictest() {
 }
 
 #[test]
-fn workspace_settings_saved_before_chats_could_be_moved_read_as_off() {
-    let saved = r#"{"worktree_per_session": true}"#;
+fn workspace_settings_of_an_older_phoenix_are_read() {
+    let saved = r#"{"worktree_per_session": true, "moving_chats_on": true}"#;
 
     let settings: WorkspaceSettings = serde_json::from_str(saved).expect("the settings are read");
 
     assert!(settings.worktree_per_session);
-    assert!(!settings.moving_chats_on);
-    assert!(!WorkspaceSettings::default().moving_chats_on);
+    assert!(!settings.skill_suggestions_on);
 }
 
 #[test]

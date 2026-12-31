@@ -158,7 +158,6 @@ export const ru: YedekMetinleri = {
     memory_for_agents: () => "Доступ агентов к памяти",
     memories: (sayi) => `Записи памяти без вашего согласия: ${s(sayi)}`,
     rooms: (sayi) => `Открытые комнаты: ${s(sayi)}`,
-    moving_chats: () => "Перенос чата к другому провайдеру",
     skill_suggestions: () => "Предложения навыков от агентов",
     local_models: () => "Поиск и использование локальных моделей",
     model_routing: () => "Выбор модели по правилам",

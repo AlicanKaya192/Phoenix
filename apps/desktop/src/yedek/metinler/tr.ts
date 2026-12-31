@@ -137,7 +137,6 @@ export const tr = {
     memory_for_agents: () => "Hafızanın ajanlara açık olması",
     memories: (sayi: number) => `Onaysız geri gelen ${s(sayi)} hafıza kaydı`,
     rooms: (sayi: number) => `Açık olan ${s(sayi)} ekip odası`,
-    moving_chats: () => "Sohbeti başka sağlayıcıya taşıma",
     skill_suggestions: () => "Ajanların beceri önermesi",
     local_models: () => "Yerel modelleri arama ve kullanma",
     model_routing: () => "Modeli kuralların seçmesi",

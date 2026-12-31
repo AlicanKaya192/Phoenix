@@ -29,7 +29,7 @@ export const en: PolitikaMetinleri = {
   hicbiri: "The policy allows no provider.",
   kapatir: {
     mcp: "The policy turns MCP servers off.",
-    tasima: "The policy turns moving chats off.",
+    tasima: "The policy lets no other agent go on with a chat.",
     vault: "The policy closes the vault to agents.",
     kayit: "The policy turns keeping permissions off.",
     yerel: "The policy does not allow local models.",
@@ -46,7 +46,7 @@ export const en: PolitikaMetinleri = {
   yuzeyler: "What the policy covers",
   uzakErisim: "Remote access",
   rutinler: "Routines",
-  sohbetTasima: "Moving chats",
+  sohbetTasima: "Going on with another agent",
   vaultAjanlara: "Opening the vault to agents",
   not: "Only whoever edits the file can change the policy. Phoenix does not write to it and refuses the agents' calls that name it.",
 

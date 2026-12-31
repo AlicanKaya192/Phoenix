@@ -48,7 +48,6 @@ import type { McpLaunch } from "./McpLaunch";
 import type { McpReply } from "./McpReply";
 import type { MemoryReply } from "./MemoryReply";
 import type { MergeReply } from "./MergeReply";
-import type { MovePreview } from "./MovePreview";
 import type { PermissionConfig } from "./PermissionConfig";
 import type { PhoneReply } from "./PhoneReply";
 import type { PictureWindow } from "./PictureWindow";
@@ -90,7 +89,7 @@ import type { WorktreeInfo } from "./WorktreeInfo";
 import type { WorktreeRemoval } from "./WorktreeRemoval";
 import type { JsonValue } from "./serde_json/JsonValue";
 
-export type ResponseBody = { "type": "hello", protocol_version: number, } | { "type": "session_started", session_id: string, } | { "type": "accepted" } | { "type": "routing_held", held: RoutingHeld, } | { "type": "routing", settings: RoutingSettings, } | { "type": "routing_trial", trial: RoutingTrial, } | { "type": "handed_off", handoff_id: string, to_session_id: string, } | { "type": "move_preview", preview: MovePreview, } | { "type": "session_tree", tree: SessionTree, } | { "type": "branch_summary", summary: BranchSummary, } | { "type": "scratch_folder", path: string, } | { "type": "suggestions", suggestions: Array<SuggestedSession>, } | { "type": "sessions", sessions: Array<SessionSummary>, } | { "type": "search_results", results: Array<SearchResult>, 
+export type ResponseBody = { "type": "hello", protocol_version: number, } | { "type": "session_started", session_id: string, } | { "type": "accepted" } | { "type": "routing_held", held: RoutingHeld, } | { "type": "routing", settings: RoutingSettings, } | { "type": "routing_trial", trial: RoutingTrial, } | { "type": "handed_off", handoff_id: string, to_session_id: string, } | { "type": "session_tree", tree: SessionTree, } | { "type": "branch_summary", summary: BranchSummary, } | { "type": "scratch_folder", path: string, } | { "type": "suggestions", suggestions: Array<SuggestedSession>, } | { "type": "sessions", sessions: Array<SessionSummary>, } | { "type": "search_results", results: Array<SearchResult>, 
 /**
  * The same for the listed sessions of the agent CLI, under the
  * CLI's own ids; `seq` counts the transcript's events from one.

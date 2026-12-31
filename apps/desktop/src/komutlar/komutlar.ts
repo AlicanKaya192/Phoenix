@@ -60,7 +60,6 @@ export const ISTEK_SINIFI = {
   get_guidelines: "okur",
   read_guideline_file: "okur",
   preview_instructions: "okur",
-  preview_move: "okur",
   get_permission_settings: "okur",
   get_agent_limits: "okur",
   list_agent_history: "okur",
@@ -154,7 +153,6 @@ export const ISTEK_SINIFI = {
   run_with_secret: "onay",
   hand_off: "yerinde",
   hand_off_to_new: "yerinde",
-  move_session: "yerinde",
   resume_all: "yerinde",
   set_permission_settings: "onay",
   // The broker makes it for an agent, with the key of its session.
@@ -568,9 +566,6 @@ export const KOMUTLAR = komutlariKaydet({
     yer: "oturumMenusu",
     degistirir: ["set_plan_gate"],
   },
-  "tasi-claude": { grup: "oturum", simge: "arrow", yer: "oturumMenusu" },
-  "tasi-codex": { grup: "oturum", simge: "arrow", yer: "oturumMenusu" },
-  "tasi-gemini": { grup: "oturum", simge: "arrow", yer: "oturumMenusu" },
   "listeden-kaldir": {
     grup: "oturum",
     simge: "x",

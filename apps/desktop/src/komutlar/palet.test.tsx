@@ -20,7 +20,6 @@ import {
   BASLIK,
   BEKLEYEN_KARTLAR,
   durul,
-  IKINCI,
   kenar,
   oturumuAc,
   type SahteCekirdek,
@@ -215,8 +214,9 @@ describe("a command that cannot run now", () => {
     await oturumuAc();
     await durul();
     await paletiAc();
-    await userEvent.type(alan(), "taşı");
-    expect(satirlar()).toEqual(["Sohbeti Codex'e taşı", "Sohbeti Gemini'ye taşı"]);
+    await userEvent.type(alan(), "plan");
+    // Nothing asks for a plan yet, so there is nothing to stop.
+    expect(satirlar()).toEqual(["Önce plan iste"]);
   });
 });
 
@@ -304,9 +304,6 @@ const YERLER: Record<PaletKomutu, () => Promise<HTMLElement> | HTMLElement> = {
   devret: () => screen.getByRole("button", { name: "Devret" }),
   "once-plan": () => ogesi(BASLIK, "Önce plan iste"),
   "once-plan-kapat": () => ogesi(BASLIK, "Plan istemeyi bırak"),
-  "tasi-claude": () => ogesi(IKINCI, "Sohbeti Claude'a taşı"),
-  "tasi-codex": () => ogesi(BASLIK, "Sohbeti Codex'e taşı"),
-  "tasi-gemini": () => ogesi(BASLIK, "Sohbeti Gemini'ye taşı"),
   "listeden-kaldir": () => ogesi(BASLIK, "Listeden kaldır"),
   "ayar-ajanlar": () => ayarSayfasi("Ajanlar"),
   "ayar-kurallar": () => ayarSayfasi("Kurallar"),
@@ -348,7 +345,7 @@ async function hazirla(
   if (kimlik === "klasor-sec" || kimlik === "projesiz-oturum") {
     return cekirdek;
   }
-  await oturumuAc(kimlik === "tasi-claude" ? IKINCI : BASLIK);
+  await oturumuAc(BASLIK);
   await durul();
   if (kimlik === "once-plan-kapat") {
     cekirdek.yayinla("s-1", { type: "plan_gate_changed", on: true });
@@ -411,9 +408,6 @@ const ADLAR: Record<PaletKomutu, string> = {
   devret: "Devret",
   "once-plan": "Önce plan iste",
   "once-plan-kapat": "Plan istemeyi bırak",
-  "tasi-claude": "Sohbeti Claude'a taşı",
-  "tasi-codex": "Sohbeti Codex'e taşı",
-  "tasi-gemini": "Sohbeti Gemini'ye taşı",
   "listeden-kaldir": "Listeden kaldır",
   "ayar-ajanlar": "Ajanlar",
   "ayar-kurallar": "Kurallar",
@@ -483,7 +477,7 @@ describe("approvals", () => {
     const kartlar = BEKLEYEN_KARTLAR.filter(
       ({ type }) => kimlik !== "once-plan" || type !== "plan_proposed",
     );
-    cekirdek.yayinla(kimlik === "tasi-claude" ? "s-2" : "s-1", ...kartlar);
+    cekirdek.yayinla("s-1", ...kartlar);
     await durul();
     const once = cekirdek.istekler.length;
     const onceki = document.body.innerHTML;

@@ -25,15 +25,7 @@ export const zh: SecimMetinleri = {
   dahaFazla: "更多模型",
   geri: "返回",
   degistirilemedi: "无法更换模型；对话将照旧继续。",
-  baska: {
-    baslik: (ad) => `此会话正在使用 ${ad}`,
-    tasinir: (ad) => `对话会移到 ${ad}；你会先看到要发送的内容。`,
-    kapali: (ad) => `要用 ${ad} 继续，需先允许移动会话；目前已关闭。`,
-    tasinmaz: (ad) => `没有项目的会话不能移到 ${ad}。`,
-    tasi: (ad) => `用 ${ad} 继续`,
-    ayar: "打开设置",
-    yeni: (ad) => `用 ${ad} 新建会话`,
-  },
+  calisiyor: (ad) => `${ad} 正在工作。等它完成或你停止它后即可切换。`,
   yeniModel: {
     cikti: (model) => `新模型：${model}`,
     degisti: (model) => `默认模型已更改：${model}`,

@@ -91,12 +91,7 @@ import * as sonra from "../sonra/ornekSonra";
 import { SonrakiMesajlar } from "../sonra/SonrakiMesajlar";
 import { ZamanDugmesi } from "../sonra/ZamanDugmesi";
 import { TarifTasarimi } from "../tarif/TarifTasarimi";
-import {
-  ORNEK_ONIZLEME as ORNEK_TASIMA,
-  ORNEK_TASINAN,
-  UZUN_ONIZLEME,
-} from "../tasima/ornekTasima";
-import { TasimaPenceresi } from "../tasima/TasimaPenceresi";
+import { ORNEK_TASINAN } from "../tasima/ornekTasima";
 import { TerminalTasarimi } from "../terminal/TerminalTasarimi";
 import { VaultTasarimi } from "../vault/VaultTasarimi";
 import { SekmeTasarimi } from "../webSayfasi/SekmeTasarimi";
@@ -1191,26 +1186,8 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
           />
         </>
       );
-    case "sohbet-tasi":
-    case "sohbet-tasi-metin": {
-      const metin = ekran === "sohbet-tasi-metin";
-      return (
-        <>
-          <TasarimKipi ekran="sohbet" />
-          <TasimaPenceresi
-            hedef="codex"
-            durum={{ tur: "hazir", onizleme: metin ? UZUN_ONIZLEME : ORNEK_TASIMA }}
-            ilkAcik={metin}
-            onTasi={hicbirSey}
-            onKapat={hicbirSey}
-          />
-        </>
-      );
-    }
     case "sohbet-tasindi":
       return <DevirTasarimi ogeler={[ORNEK_TASINAN]} alici />;
-    case "ayarlar-tasima":
-      return <AyarlarTasarimi ekran="tasima" />;
     case "komut-paleti":
       return (
         <>

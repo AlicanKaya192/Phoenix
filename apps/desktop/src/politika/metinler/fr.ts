@@ -30,7 +30,7 @@ export const fr: PolitikaMetinleri = {
   hicbiri: "La politique n'autorise aucun fournisseur.",
   kapatir: {
     mcp: "La politique désactive les serveurs MCP.",
-    tasima: "La politique désactive le déplacement des discussions.",
+    tasima: "La politique ne laisse aucun autre agent continuer une discussion.",
     vault: "La politique ferme le vault aux agents.",
     kayit: "La politique désactive l'enregistrement des autorisations.",
     yerel: "La politique n'autorise pas les modèles locaux.",
@@ -47,7 +47,7 @@ export const fr: PolitikaMetinleri = {
   yuzeyler: "Ce que couvre la politique",
   uzakErisim: "Accès à distance",
   rutinler: "Tâches régulières",
-  sohbetTasima: "Déplacement des discussions",
+  sohbetTasima: "Continuer avec un autre agent",
   vaultAjanlara: "Ouverture du vault aux agents",
   not: "Seule la personne qui modifie le fichier peut changer la politique. Phoenix n'y écrit pas et refuse les appels des agents qui le nomment.",
 

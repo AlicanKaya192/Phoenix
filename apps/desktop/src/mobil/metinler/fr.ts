@@ -119,7 +119,6 @@ export const fr: MobilMetinleri = {
   ajanVeModel: "Agent et modèle",
   modellerAliniyor: "Chargement des modèles…",
   modelYok: (ad: string) => `Les modèles de ${ad} ne sont pas disponibles.`,
-  tasimaNerede: "Vous pouvez l’activer sur l’ordinateur dans Paramètres › Général.",
   sohbetMenusu: "Menu de la discussion",
   sohbetiSil: "Supprimer la discussion",
   silinsinMi: "Supprimer cette discussion ?",

@@ -1,8 +1,12 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { IstekHatasi } from "../protokol/istemci";
 import type { AgentHistoryEntry } from "../protokol/uretilen/AgentHistoryEntry";
+import type { AgentKind } from "../protokol/uretilen/AgentKind";
+import type { AgentModel } from "../protokol/uretilen/AgentModel";
 import type { AgentState } from "../protokol/uretilen/AgentState";
+import type { ErrorCode } from "../protokol/uretilen/ErrorCode";
 import type { Event } from "../protokol/uretilen/Event";
 import type { Request } from "../protokol/uretilen/Request";
 import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
@@ -22,6 +26,12 @@ const ozet = (session_id: string, agent: SessionSummary["agent"]): SessionSummar
   last_event_at_ms: SIMDI.getTime(),
   running: false,
 });
+
+const OPUS: AgentModel = { id: "opus", name: "Opus", description: "", is_default: false };
+const MODELLER: Partial<Record<AgentKind, AgentModel>> = {
+  claude: OPUS,
+  codex: { id: "luna", name: "Luna", description: "", is_default: false },
+};
 
 let seq = 0;
 function olay(oturum: string, govde: Record<string, unknown>): Event {
@@ -49,7 +59,8 @@ const tasinan = () => [
 
 class SahteCekirdek implements Cekirdek {
   readonly istekler: Request[] = [];
-  tasimaAcik = true;
+  /** Why no other agent goes on with the chat. */
+  ret: ErrorCode | null = null;
   codex: AgentState = { status: "ready" };
   oturumlar = [ozet("s-1", "claude")];
   gecmis: AgentHistoryEntry[] = [];
@@ -91,30 +102,16 @@ class SahteCekirdek implements Cekirdek {
           type: "workspace_settings",
           settings: {
             worktree_per_session: false,
-            moving_chats_on: this.tasimaAcik,
             skill_suggestions_on: false,
           },
         };
-      case "set_workspace_settings":
-        this.tasimaAcik = istek.params.settings.moving_chats_on;
+      case "list_models":
+        return { type: "models", models: [MODELLER[istek.params.agent] ?? OPUS] };
+      case "change_model":
+        if (this.ret) {
+          throw new IstekHatasi({ code: this.ret, message: "", agent_state: null });
+        }
         return { type: "accepted" };
-      case "preview_move":
-        return {
-          type: "move_preview",
-          preview: {
-            text: "gidecek metin",
-            fingerprint: "p-1",
-            opening: [{ from: { kind: "user" }, text: BASLIK }],
-            messages: 1,
-            approx_tokens: 90,
-            masked_lines: 0,
-            left_out: 0,
-            shortened: 0,
-          },
-        };
-      case "move_session":
-        this.oturumlar = [ozet("s-yeni", "codex"), ...this.oturumlar];
-        return { type: "session_started", session_id: "s-yeni" };
       default:
         return { type: "accepted" };
     }
@@ -173,109 +170,64 @@ async function menu(baslik = BASLIK): Promise<string[]> {
   return screen.getAllByRole("menuitem").map((oge) => oge.textContent ?? "");
 }
 
-const TASI = "Sohbeti Codex'e taşı";
+describe("the menu of agents and models in a chat that goes on", () => {
+  const secici = () => within(screen.getByRole("dialog", { name: "Ajan ve model" }));
+  const dugmesi = () => screen.findByRole("button", { name: /^Ajan ve model: / });
+  const codexinModeli = async () => {
+    await userEvent.click(await dugmesi());
+    await userEvent.click(secici().getByRole("button", { name: /^Codex CLI/ }));
+    await userEvent.click(await secici().findByRole("button", { name: /^Luna/ }));
+  };
+  const degistirilen = () => cekirdek.istekler.filter(({ method }) => method === "change_model");
 
-describe("the way to move a chat", () => {
-  it("is not there while the setting is off", async () => {
-    cekirdek.tasimaAcik = false;
+  it("has another agent go on with the same chat at once, and asks nothing", async () => {
     await sohbetiAc();
+    await codexinModeli();
 
-    expect(await menu()).toEqual([
-      "Alt sohbet aç",
-      "Değişiklikler",
-      "Kontrol noktaları",
-      "Oturum ağacı",
-      "Önce plan iste",
-    ]);
-    expect(cekirdek.istekler.map((istek) => istek.method)).not.toContain("preview_move");
-  });
-
-  it("appears once the user turns the setting on, without a restart", async () => {
-    cekirdek.tasimaAcik = false;
-    await sohbetiAc();
-    await userEvent.click(screen.getByRole("button", { name: "Ayarlar" }));
-    await userEvent.click(
-      await screen.findByRole("switch", { name: "Sohbeti başka sağlayıcıya taşıma" }),
-    );
-    await userEvent.click(screen.getByRole("button", { name: "Aç" }));
-    await waitFor(() => expect(cekirdek.tasimaAcik).toBe(true));
-    await userEvent.click(screen.getByRole("button", { name: "Sohbete dön" }));
-
-    await waitFor(async () => {
-      expect(await menu()).toContain(TASI);
-    });
-  });
-
-  describe("from the menu of agents and models", () => {
-    const secici = () => within(screen.getByRole("dialog", { name: "Ajan ve model" }));
-    const codexeBak = async () => {
-      await userEvent.click(await screen.findByRole("button", { name: /^Ajan ve model: / }));
-      await userEvent.click(secici().getByRole("button", { name: /^Codex CLI/ }));
-    };
-
-    it("shows what would go before anything does", async () => {
-      await sohbetiAc();
-      await codexeBak();
-      expect(secici().getByText("Bu sohbet Claude ile sürüyor")).toBeTruthy();
-      await userEvent.click(secici().getByRole("button", { name: "Codex ile sürdür" }));
-      expect(await screen.findByRole("dialog", { name: TASI })).toBeTruthy();
-      expect(cekirdek.istekler.map(({ method }) => method)).not.toContain("move_session");
-    });
-
-    it("leads to the setting while that is off, or to a new chat", async () => {
-      cekirdek.tasimaAcik = false;
-      await sohbetiAc();
-      await codexeBak();
-      expect(secici().queryByRole("button", { name: "Codex ile sürdür" })).toBeNull();
-      await userEvent.click(secici().getByRole("button", { name: "Ayarı aç" }));
-      expect(
-        await screen.findByRole("switch", { name: "Sohbeti başka sağlayıcıya taşıma" }),
-      ).toBeTruthy();
-      await userEvent.click(screen.getByRole("button", { name: "Sohbete dön" }));
-
-      await codexeBak();
-      await userEvent.click(secici().getByRole("button", { name: "Codex ile yeni sohbet" }));
-      expect(
-        (await screen.findByRole("button", { name: /^Ajan ve model: / })).textContent,
-      ).toContain("Codex");
-      expect(screen.queryByRole("dialog", { name: "Ajan ve model" })).toBeNull();
-    });
-  });
-
-  it("leads only to another provider's agent that can be started", async () => {
-    cekirdek.codex = { status: "cli_missing" };
-    await sohbetiAc();
-
-    expect(await menu()).toEqual([
-      "Alt sohbet aç",
-      "Değişiklikler",
-      "Kontrol noktaları",
-      "Oturum ağacı",
-      "Önce plan iste",
-    ]);
-  });
-
-  it("opens the preview, and after the user's yes the new session with the old one kept", async () => {
-    await sohbetiAc();
-    expect(await menu()).toContain(TASI);
-    await userEvent.click(screen.getByRole("menuitem", { name: TASI }));
-
-    const pencere = within(await screen.findByRole("dialog", { name: TASI }));
-    expect(cekirdek.istekler.map((istek) => istek.method)).not.toContain("move_session");
-    await userEvent.click(await pencere.findByRole("button", { name: "Taşı" }));
-
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(cekirdek.istekler.filter((istek) => istek.method === "move_session")).toEqual([
+    expect(degistirilen()).toEqual([
       {
-        method: "move_session",
-        params: { session_id: "s-1", agent: "codex", fingerprint: "p-1" },
+        method: "change_model",
+        params: { session_id: "s-1", agent: "codex", model: "luna", effort: null },
       },
     ]);
-    const kart = within(await screen.findByRole("region", { name: "Claude'dan taşınan sohbet" }));
-    expect(kart.getByText("Başa sarıyor.")).toBeTruthy();
-    expect(kart.getByText("en eski 4 mesaj gitmiyor")).toBeTruthy();
-    await userEvent.click(kart.getByRole("button", { name: BASLIK }));
-    expect(screen.queryByRole("region", { name: "Claude'dan taşınan sohbet" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: /Codex/ })).toBeNull();
+    cekirdek.yayinla(olay("s-1", { type: "agent_changed", agent: "codex" }));
+    cekirdek.yayinla(olay("s-1", { type: "model_changed", model: "luna", effort: null }));
+    expect((await dugmesi()).textContent).toContain("Luna");
+    expect(screen.getAllByText(BASLIK).length).toBeGreaterThan(0);
+
+    // Back to the one before is as short a way.
+    await userEvent.click(secici().getByRole("button", { name: /^Claude Code/ }));
+    await userEvent.click(await secici().findByRole("button", { name: /^Opus/ }));
+    expect(degistirilen().at(-1)).toMatchObject({ params: { session_id: "s-1", agent: "claude" } });
+  });
+
+  it("says that the one at work has to finish first", async () => {
+    cekirdek.ret = "agent_at_work";
+    await sohbetiAc();
+    await codexinModeli();
+
+    expect(await screen.findByText(/^Claude şu an çalışıyor/)).toBeTruthy();
+    expect(screen.queryByRole("dialog", { name: "Ajan ve model" })).toBeNull();
+  });
+
+  it("says that the policy does not allow it", async () => {
+    cekirdek.ret = "locked_by_policy";
+    await sohbetiAc();
+    await codexinModeli();
+
+    expect(
+      await screen.findByText("Politika bir sohbetin başka ajanla sürmesine izin vermiyor."),
+    ).toBeTruthy();
+  });
+
+  it("has nothing to pick of an agent that cannot be started", async () => {
+    cekirdek.codex = { status: "cli_missing" };
+    await sohbetiAc();
+    await userEvent.click(await dugmesi());
+    await userEvent.click(secici().getByRole("button", { name: /^Codex CLI/ }));
+
+    expect(secici().queryByRole("button", { name: /^Luna/ })).toBeNull();
   });
 });
 

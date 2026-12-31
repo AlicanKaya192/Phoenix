@@ -9,7 +9,7 @@ use phoenix_core::{
 use phoenix_local::Endpoint;
 use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentPermissions, Delivery, EndReason, Event, EventKind,
-    LocalModels, LocalNotice, LocalServer, WorkspaceSettings,
+    LocalModels, LocalNotice, LocalServer,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, MASK, SearchWords, Store};
 use phoenix_testkit::{ModelServer, Step, reply, silent_port, stream_head, stream_text};
@@ -459,26 +459,31 @@ async fn work_is_handed_to_a_local_session_and_from_it() {
 }
 
 #[tokio::test]
-async fn chat_with_a_local_model_can_be_moved_to_an_agent_but_not_to_a_local_model() {
+async fn local_model_goes_on_with_a_chat_it_reads_from_the_record() {
     let server = ModelServer::chatting(&[MODEL], |_| reply(&["cevap"]));
     let mut harness = harness("move", server.port);
     harness.switch_on().await;
-    harness
-        .core
-        .save_workspace_settings(WorkspaceSettings {
-            moving_chats_on: true,
-            ..WorkspaceSettings::default()
-        })
-        .expect("it is saved");
     let session = harness.start("soru").await.expect("it starts");
     harness.until_turn_ends().await;
+    let core = &harness.core;
 
-    let to_claude = harness.core.preview_move(&session, AgentKind::Claude);
-    let to_local = harness.core.preview_move(&session, AgentKind::Local);
+    let off = core
+        .change_agent(
+            &session,
+            AgentKind::Local,
+            Some("ollama/yok".to_owned()),
+            None,
+        )
+        .await;
+    core.change_agent(&session, AgentKind::Claude, None, None)
+        .await
+        .expect("it can go there");
+    let back = core
+        .change_agent(&session, AgentKind::Local, None, None)
+        .await;
 
-    let text = to_claude.expect("it can go").text;
-    assert!(text.contains("soru") && text.contains("cevap"), "{text}");
-    assert!(matches!(to_local, Err(CoreError::InvalidMove)));
+    assert!(matches!(off, Err(CoreError::LocalModelUnavailable)));
+    assert!(matches!(back, Err(CoreError::LocalModelUnavailable)));
 }
 
 /// It has no tools, so an agent that may do nothing can run on it.

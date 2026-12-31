@@ -8,7 +8,7 @@
 
 use crate::agent::AgentFork;
 use crate::core::CoreError;
-use crate::handoff::{agent_name, folder, fresh_mark, started_agent};
+use crate::handoff::{agent_name, folder, fresh_mark, since_agent_changed, started_agent};
 use crate::transfer::{body, conversation, title};
 use phoenix_protocol::{AgentKind, Event, EventKind};
 
@@ -19,8 +19,12 @@ pub(crate) fn begun(
     record: &[Event],
     seq: u64,
 ) -> Result<EventKind, CoreError> {
-    let agent = started_agent(record).ok_or(CoreError::UnknownSession)?;
+    if record.is_empty() {
+        return Err(CoreError::UnknownSession);
+    }
     let at = position(record, seq).ok_or(CoreError::InvalidFork)?;
+    // Another one may have gone on with the chat since.
+    let agent = started_agent(&record[..=at]).ok_or(CoreError::UnknownSession)?;
     let is_over = record[at..].iter().any(ends_a_turn);
     // A local model keeps no conversation Phoenix could branch, and one that
     // writes for minutes would read a copy of it all again.
@@ -65,10 +69,12 @@ pub(crate) fn place_in(record: &[Event], seq: u64) -> Option<AgentFork> {
                 agent,
                 agent_session_id: Some(id),
                 ..
-            } => Some((*agent, id.clone())),
+            } => Some(Some((*agent, id.clone()))),
+            // None of its programs has said yet which conversation is its.
+            EventKind::AgentChanged { .. } => Some(None),
             _ => None,
         });
-    let (agent, agent_session_id) = started?;
+    let (agent, agent_session_id) = started??;
     let turn = rest_of_turn.iter().find_map(|event| match &event.kind {
         EventKind::AgentTurn { agent_turn_id } => Some(agent_turn_id.clone()),
         _ => None,
@@ -109,6 +115,10 @@ pub(crate) fn waiting(record: &[Event]) -> Option<Waiting> {
             } => Some((from_session_id.clone(), *from_seq, *copied)),
             _ => None,
         })?;
+    // The CLI of another agent knows nothing of what was branched.
+    if since_agent_changed(record).len() < record.len() {
+        return None;
+    }
     let has = |wanted: fn(&EventKind) -> bool| record.iter().any(|event| wanted(&event.kind));
     let is_running_or_ran = has(|kind| {
         matches!(

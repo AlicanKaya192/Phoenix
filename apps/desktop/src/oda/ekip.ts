@@ -113,7 +113,11 @@ export function sonMesajlar(
     tanimAdi(olaylar.get(oturum) ?? []) ?? AJAN_ADLARI[ajan].ad;
   const kendi = adi(
     kimlik,
-    kayit.flatMap((olay) => (olay.type === "session_started" ? [olay.agent] : [])).at(-1) ??
+    kayit
+      .flatMap((olay) =>
+        olay.type === "session_started" || olay.type === "agent_changed" ? [olay.agent] : [],
+      )
+      .at(-1) ??
       oturumlar.find((oturum) => oturum.session_id === kimlik)?.agent ??
       "claude",
   );

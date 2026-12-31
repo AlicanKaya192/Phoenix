@@ -152,7 +152,6 @@ export const fr: YedekMetinleri = {
     memory_for_agents: () => "Mémoire ouverte aux agents",
     memories: (sayi) => `${adet(sayi, "souvenir", "souvenirs")} sans votre accord`,
     rooms: (sayi) => `${adet(sayi, "salle ouverte", "salles ouvertes")}`,
-    moving_chats: () => "Déplacer une discussion vers un autre fournisseur",
     skill_suggestions: () => "Suggestions de compétences par les agents",
     local_models: () => "Chercher et utiliser des modèles locaux",
     model_routing: () => "Choix du modèle par des règles",

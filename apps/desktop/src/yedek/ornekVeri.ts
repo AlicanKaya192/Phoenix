@@ -49,7 +49,6 @@ export const ONIZLEME: BackupPreview = {
     { kind: "allow_rules", count: 1 },
     { kind: "kept_answers", count: 2 },
     { kind: "vault_for_agents" },
-    { kind: "moving_chats" },
   ],
   fingerprint: "ornek",
 };

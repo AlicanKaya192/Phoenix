@@ -53,10 +53,10 @@ interface Karsiliklar {
   suAnki: (ad: string, caba: string | null) => string;
   /** Said once it is another one. */
   modelOldu: (ad: string, caba: string | null) => string;
-  /** The same where that begins another chat. */
-  modelYeni: (ad: string, caba: string | null) => string;
   modelYok: string;
   modelOlmadi: string;
+  /** The agent that is to be left has not finished. */
+  modelCalisiyor: string;
   /** Said as the one the user named takes a piece of work. */
   oYapacak: (ad: string) => string;
   /** Whether there was any to be taken back. */
@@ -72,8 +72,8 @@ export type IzinIsi = "komut" | "dosya" | "program" | "baska";
 /** What Phoenix says of its own, in the language it is spoken to in. */
 export const KARSILIKLAR: Record<SesliDil, Karsiliklar> = {
   tr: {
-    buyur: ["Evet efendim?", "Buyurun?", "Sizi dinliyorum.", "Efendim?"],
-    cekilir: ["Tamam efendim.", "Buradayım, çağırman yeter."],
+    buyur: ["Dinliyorum.", "Buradayım, söyle.", "Evet, dinliyorum.", "Seni dinliyorum."],
+    cekilir: ["Tamam, görüşürüz.", "Buradayım, çağırman yeter."],
     durdu: "Durdurdum.",
     izin: {
       komut: "Bir komut çalıştırmam gerekiyor.",
@@ -108,10 +108,9 @@ export const KARSILIKLAR: Record<SesliDil, Karsiliklar> = {
     tarayicida: (ad) => `Tamam, siteleri ${ad} ile açarım.`,
     suAnki: (ad, caba) => `Şu an ${ad}${caba ? `, çaba ${caba}` : ""}.`,
     modelOldu: (ad, caba) => `Tamam, artık ${ad}${caba ? `, çaba ${caba}` : ""}.`,
-    modelYeni: (ad, caba) =>
-      `Tamam, artık ${ad}${caba ? `, çaba ${caba}` : ""}. Yeni sohbet, dinliyorum.`,
     modelYok: "Öyle bir model bulamadım.",
     modelOlmadi: "Modeli değiştiremedim.",
+    modelCalisiyor: "Şu anki iş bitince değiştirebilirim. İstersen önce durdur de.",
     oYapacak: (ad) => `Tamam, bunu ${ad} yapacak.`,
     mikrofonKapandi: "Mikrofonu kapattım. Ada'daki düğmeyle açarsın.",
     hatirlatmaz: (varMiydi) =>
@@ -154,10 +153,9 @@ export const KARSILIKLAR: Record<SesliDil, Karsiliklar> = {
     tarayicida: (ad) => `All right, I'll open sites in ${ad}.`,
     suAnki: (ad, caba) => `It is ${ad} now${caba ? `, with ${caba} effort` : ""}.`,
     modelOldu: (ad, caba) => `All right, it is ${ad} now${caba ? `, with ${caba} effort` : ""}.`,
-    modelYeni: (ad, caba) =>
-      `All right, it is ${ad} now${caba ? `, with ${caba} effort` : ""}. A new chat, I'm listening.`,
     modelYok: "I found no such model.",
     modelOlmadi: "I couldn't change the model.",
+    modelCalisiyor: "I can change it once this work is done. Say stop first if you like.",
     oYapacak: (ad) => `All right, ${ad} will do that.`,
     mikrofonKapandi: "The microphone is off. The button on the island switches it on.",
     hatirlatmaz: (varMiydi) => (varMiydi ? "The reminder is cancelled." : "No reminder is set."),

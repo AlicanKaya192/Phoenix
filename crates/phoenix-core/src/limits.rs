@@ -11,7 +11,7 @@ use crate::session::lock;
 use phoenix_permission::{Ceiling, RuleDecision};
 use phoenix_protocol::{
     AgentKind, ComputerUse, LocalModelSettings, MemorySettings, NetworkAccess, PolicyLimits,
-    PolicyProblem, PolicyReport, PolicyState, VaultSettings, WorkspaceSettings, read_policy,
+    PolicyProblem, PolicyReport, PolicyState, VaultSettings, read_policy,
 };
 use serde_json::json;
 use std::fs::{self, File};
@@ -138,6 +138,11 @@ impl Limits {
             return None;
         };
         Some(path.parent().unwrap_or(path).to_owned())
+    }
+
+    /// Whether another provider's agent may go on with a chat.
+    pub(crate) fn chats_may_move(&self) -> bool {
+        self.now().moving_chats
     }
 
     /// What a session of `agent` is held to call by call.
@@ -346,39 +351,6 @@ impl Limited for PermissionSettings {
             spoken_harm_unasked: self.spoken_harm_unasked,
             spoken_search_unasked: self.spoken_search_unasked,
             opened: self.opened,
-        }
-    }
-}
-
-impl Limited for WorkspaceSettings {
-    fn to_saved(&self) -> String {
-        json!(self).to_string()
-    }
-
-    fn within(self, limits: &PolicyLimits) -> Self {
-        let Self {
-            // Where a session works opens nothing.
-            worktree_per_session,
-            moving_chats_on,
-            // Only the user adds what is suggested.
-            skill_suggestions_on,
-        } = self;
-        Self {
-            worktree_per_session,
-            moving_chats_on: moving_chats_on && limits.moving_chats,
-            skill_suggestions_on,
-        }
-    }
-
-    fn in_place_of(self, before: &Self, shown: &Self) -> Self {
-        Self {
-            worktree_per_session: self.worktree_per_session,
-            skill_suggestions_on: self.skill_suggestions_on,
-            moving_chats_on: field(
-                self.moving_chats_on,
-                &before.moving_chats_on,
-                &shown.moving_chats_on,
-            ),
         }
     }
 }
@@ -820,12 +792,6 @@ mod tests {
                 opened: [KeptClosed::Terminals].into(),
             }
         );
-        let workspace = WorkspaceSettings {
-            worktree_per_session: true,
-            moving_chats_on: true,
-            skill_suggestions_on: true,
-        };
-        assert!(!workspace.within(&strictest).moving_chats_on);
         let vault = VaultSettings {
             on: true,
             folder: Some("D:/notlar".to_owned()),
@@ -868,7 +834,6 @@ mod tests {
         };
 
         assert_eq!(compiled(&closed).within(&widest).to_config(), closed);
-        assert!(!WorkspaceSettings::default().within(&widest).moving_chats_on);
         assert_eq!(
             VaultSettings::default().within(&widest),
             VaultSettings::default()

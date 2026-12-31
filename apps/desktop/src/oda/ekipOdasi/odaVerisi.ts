@@ -74,6 +74,7 @@ function degistirirMi(olay: Event, cagrilar: ReadonlySet<string>): boolean {
     case "handoff_delivered":
     case "handoff_failed":
     case "session_started":
+    case "agent_changed":
     case "session_ended":
       return true;
     case "tool_finished":

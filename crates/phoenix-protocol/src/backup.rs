@@ -322,7 +322,6 @@ pub enum BackupClosed {
     Rooms {
         count: u32,
     },
-    MovingChats,
     /// The agents could suggest skills.
     SkillSuggestions,
     LocalModels,

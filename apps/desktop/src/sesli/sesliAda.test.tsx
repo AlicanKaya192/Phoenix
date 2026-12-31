@@ -105,6 +105,7 @@ describe("the chat the user speaks in", () => {
     sohbet("s-4", "Eski iş", 4, { removed: true }),
     sohbet("yeni", "", 0),
     sohbet("s-5", "Fıkra anlat", 0, { cwd: "C:/gecici/s-5", scratch: true }),
+    sohbet("s-6", "Renkleri seç", 0, { agent: "codex" }),
   ];
   const istek = vi.fn<(istek: Request) => Promise<ResponseBody>>();
   const gidenler = () =>
@@ -164,7 +165,8 @@ describe("the chat the user speaks in", () => {
 
   it.each([
     ["taken off the list", { kimlik: "s-4", ajan: "claude" }],
-    ["with another agent", { kimlik: "s-1", ajan: "codex" }],
+    ["with another agent", { kimlik: "s-6", ajan: "codex" }],
+    ["with one that another agent went on with", { kimlik: "s-6", ajan: "claude" }],
     ["broken", "bozuk"],
   ])("is a new one where the last is %s, and is remembered", async (_ad, kayitli) => {
     localStorage.setItem("phoenix.sesli.sohbet", JSON.stringify(kayitli));
@@ -424,10 +426,13 @@ describe("the model the user speaks with", () => {
       await ac();
       await de("Gemini'ye geç.");
       await de("Bir şiir yaz.");
-      expect(gidenler()).toMatchObject([{ params: { agent: "gemini" } }]);
+      expect(gidenler()).toMatchObject([
+        { method: "change_model", params: { session_id: "c-1", agent: "gemini" } },
+        { method: "send_message", params: { session_id: "c-1", text: "Bir şiir yaz." } },
+      ]);
       expect(localStorage.getItem("phoenix.sonSecim")).toBe(onceki);
       await de("Yeni sohbet aç ve bir şiir yaz.");
-      expect(gidenler().slice(1)).toMatchObject([{ params: { agent: "claude", model: "opus" } }]);
+      expect(gidenler().slice(2)).toMatchObject([{ params: { agent: "claude", model: "opus" } }]);
     });
   });
 
@@ -463,19 +468,81 @@ describe("the model the user speaks with", () => {
     ]);
   });
 
-  it("begins another chat where another agent has it, with nothing of this one", async () => {
+  it("goes on in the same chat where another agent has it", async () => {
     localStorage.setItem("phoenix.sesli.sohbet", JSON.stringify({ kimlik: "g-1", ajan: "gemini" }));
     await ac();
     await de("Opus'a düşük çabayla geç.");
-    expect(sonSoz()).toBe("Tamam, artık Opus beş nokta altı, çaba düşük. Yeni sohbet, dinliyorum.");
+    expect(sonSoz()).toBe("Tamam, artık Opus beş nokta altı, çaba düşük.");
+    oldu(
+      "g-1",
+      { type: "agent_changed", agent: "claude" },
+      { type: "model_changed", model: "opus", effort: "low" },
+    );
+    await act(async () => {});
+    expect(screen.getByText("Claude · Opus 5.6 · Düşük")).toBeTruthy();
     await de("Bana bir fıkra anlat.");
     expect(gidenler()).toMatchObject([
       {
-        method: "start_scratch_session",
-        params: { prompt: "Bana bir fıkra anlat.", agent: "claude", model: "opus", effort: "low" },
+        method: "change_model",
+        params: { session_id: "g-1", agent: "claude", model: "opus", effort: "low" },
       },
+      { method: "send_message", params: { session_id: "g-1", text: "Bana bir fıkra anlat." } },
     ]);
+    expect(localStorage.getItem("phoenix.sesli.sohbet")).toBe(
+      JSON.stringify({ kimlik: "g-1", ajan: "claude" }),
+    );
   });
+
+  it("waits for the agent that is at work, and says so", async () => {
+    localStorage.setItem("phoenix.sesli.sohbet", JSON.stringify({ kimlik: "g-1", ajan: "gemini" }));
+    await ac();
+    const once = istek.getMockImplementation() as NonNullable<
+      ReturnType<typeof istek.getMockImplementation>
+    >;
+    istek.mockImplementation(async (gelen) => {
+      if (gelen.method === "change_model") {
+        throw new IstekHatasi({ code: "agent_at_work", message: "" } as never);
+      }
+      return once(gelen);
+    });
+    await de("Opus'a geç.");
+    expect(sonSoz()).toBe("Şu anki iş bitince değiştirebilirim. İstersen önce durdur de.");
+    expect(localStorage.getItem("phoenix.sesli.sohbet")).toContain("gemini");
+  });
+
+  it.each([
+    ["the user named one", "Şunu bir de Opus baksın bakalım.", "[[model]] Opus 5.6 low", true],
+    ["nobody named one", "Bu sayfada ne yazıyor?", "[[model]] Opus 5.6 low", false],
+  ])(
+    "is another one where the agent understood the wish and %s",
+    async (_ne, soz, cevap, gecer) => {
+      localStorage.setItem(
+        "phoenix.sesli.sohbet",
+        JSON.stringify({ kimlik: "g-1", ajan: "gemini" }),
+      );
+      await ac();
+      await de(soz);
+      oldu(
+        "g-1",
+        { type: "user_message", text: soz },
+        { type: "assistant_text", text: cevap },
+        { type: "turn_finished", is_error: false, context: null },
+      );
+      await act(async () => {});
+      const gecis = gidenler().filter(({ method }) => method === "change_model");
+      expect(gecis).toEqual(
+        gecer
+          ? [
+              {
+                method: "change_model",
+                params: { session_id: "g-1", agent: "claude", model: "opus", effort: "low" },
+              },
+            ]
+          : [],
+      );
+      expect(sesli.soyle.mock.calls.flat().join(" ")).not.toContain("[[model]]");
+    },
+  );
 
   it("takes what was said along with the wish for another agent", async () => {
     await ac();

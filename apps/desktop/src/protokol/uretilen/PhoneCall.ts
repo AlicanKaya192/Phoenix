@@ -17,11 +17,11 @@ hands?: boolean, } | { "do": "chats" } | { "do": "record", session_id: string, a
 /**
  * One of the ids `Models` gave; the agent's own default without one.
  */
-model?: string, } | { "do": "stop", session_id: string, } | { "do": "delete", session_id: string, } | { "do": "mark", session_id: string, title?: string, pinned?: boolean, } | { "do": "models", agent: AgentKind, } | { "do": "change_model", session_id: string, model: string | null, effort: string | null, } | { "do": "preview_move", session_id: string, agent: AgentKind, } | { "do": "move", session_id: string, agent: AgentKind, 
+model?: string, } | { "do": "stop", session_id: string, } | { "do": "delete", session_id: string, } | { "do": "mark", session_id: string, title?: string, pinned?: boolean, } | { "do": "models", agent: AgentKind, } | { "do": "change_model", session_id: string, 
 /**
- * The preview's.
+ * Another agent that is to go on with it; absent, its agent stays.
  */
-fingerprint: string, } | { "do": "answer_permission", session_id: string, request_id: string, fingerprint: string, 
+agent?: AgentKind, model: string | null, effort: string | null, } | { "do": "answer_permission", session_id: string, request_id: string, fingerprint: string, 
 /**
  * For this one time; more is allowed at the computer only.
  */

@@ -32,7 +32,7 @@ export const tr = {
   hicbiri: "Politika hiçbir sağlayıcıya izin vermez.",
   kapatir: {
     mcp: "Politika MCP sunucularını kapatır.",
-    tasima: "Politika sohbet taşımayı kapatır.",
+    tasima: "Politika bir sohbetin başka ajanla sürmesine izin vermiyor.",
     vault: "Politika vault'u ajanlara kapatır.",
     kayit: "Politika izin kaydetmeyi kapatır.",
     yerel: "Politika yerel modellere izin vermez.",
@@ -49,7 +49,7 @@ export const tr = {
   yuzeyler: "Politikanın kapsadığı yüzeyler",
   uzakErisim: "Uzak erişim",
   rutinler: "Rutinler",
-  sohbetTasima: "Sohbet taşıma",
+  sohbetTasima: "Sohbeti başka ajanla sürdürme",
   vaultAjanlara: "Vault'un ajanlara açılması",
   not: "Politikayı yalnızca dosyayı düzenleyen değiştirebilir. Phoenix bu dosyaya yazmaz ve ajanların onu anan çağrılarını reddeder.",
 

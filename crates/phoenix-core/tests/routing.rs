@@ -9,7 +9,6 @@ use phoenix_protocol::{
     AgentKind, AgentModel, AgentReport, AgentState, Delivery, EventKind, ModelTier, RoutedRule,
     RoutingAnswer, RoutingConditions, RoutingHeld, RoutingInput, RoutingOutcome, RoutingProblem,
     RoutingQuestion, RoutingRule, RoutingSettings, RoutingStanding, RoutingTarget,
-    WorkspaceSettings,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use std::fs;
@@ -824,30 +823,24 @@ async fn work_that_is_handed_over_is_never_routed() {
 }
 
 #[tokio::test]
-async fn chat_that_is_moved_goes_to_the_agent_the_user_picked() {
+async fn chat_goes_on_with_the_agent_the_user_picked_and_no_rule_has_a_say_in_it() {
     let rig = rig("tasima");
-    rig.core
-        .save_workspace_settings(WorkspaceSettings {
-            moving_chats_on: true,
-            ..WorkspaceSettings::default()
-        })
-        .expect("saved");
     let session = rig.start("test yaz").await;
     rig.finish_turn(&session).await;
+    let before = rig.routed(&session).len();
 
-    let preview = rig
-        .core
-        .preview_move(&session, AgentKind::Codex)
-        .expect("there is something to move");
-    let moved = rig
-        .core
-        .move_session(&session, AgentKind::Codex, &preview.fingerprint)
+    rig.core
+        .change_agent(&session, AgentKind::Codex, None, None)
         .await
-        .expect("it moves");
-    rig.wait_for(&moved, 1).await;
+        .expect("another agent goes on");
+    rig.core
+        .send_message(&session, "test yaz".to_owned(), Delivery::Queue)
+        .await
+        .expect("it starts");
+    rig.wait_for(&session, 2).await;
 
     assert_eq!(rig.launched()[1], (AgentKind::Codex, None));
-    assert_eq!(rig.routed(&moved), []);
+    assert_eq!(rig.routed(&session).len(), before);
 }
 
 #[tokio::test]

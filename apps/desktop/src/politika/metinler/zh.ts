@@ -28,7 +28,7 @@ export const zh: PolitikaMetinleri = {
   hicbiri: "策略不允许任何提供商。",
   kapatir: {
     mcp: "策略关闭了 MCP 服务器。",
-    tasima: "策略关闭了对话转移。",
+    tasima: "策略不允许由其他智能体继续对话。",
     vault: "策略不向智能体开放 vault。",
     kayit: "策略关闭了权限保存。",
     yerel: "策略不允许本地模型。",
@@ -45,7 +45,7 @@ export const zh: PolitikaMetinleri = {
   yuzeyler: "策略涵盖的范围",
   uzakErisim: "远程访问",
   rutinler: "例行任务",
-  sohbetTasima: "对话转移",
+  sohbetTasima: "改用其他智能体继续",
   vaultAjanlara: "向智能体开放 vault",
   not: "只有编辑该文件的人才能更改策略。Phoenix 不会写入此文件，并会拒绝智能体提到它的调用。",
 

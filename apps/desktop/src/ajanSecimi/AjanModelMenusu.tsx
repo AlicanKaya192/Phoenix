@@ -14,6 +14,8 @@ import { Halka } from "../ortak/Halka";
 import { Simge } from "../ortak/Simge";
 import { usePolitikaMetinleri } from "../politika/metinler";
 import type { PolitikaMetinleri } from "../politika/metinler/tr";
+import { useProjesizMetinleri } from "../projesiz/metinler";
+import { disariOkurMu } from "../projesiz/useProjesiz";
 import type { AgentModel } from "../protokol/uretilen/AgentModel";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import type { AgentState } from "../protokol/uretilen/AgentState";
@@ -23,7 +25,6 @@ import { secimModeli } from "../yerel/modeller";
 import { useYerelDurumu, YerelPaneli } from "../yerel/YerelSecenekleri";
 import { useYonlendirmeMetinleri } from "../yonlendirme/metinler";
 import "./ajanSecimi.css";
-import { BaskaAjan, type BaskaAjanIsleri } from "./BaskaAjan";
 import { CabaSecimi } from "./CabaSecimi";
 import { cabaAdi } from "./cabalar";
 import { HazirDegil, kullanilabilirMi } from "./HazirDegil";
@@ -71,8 +72,8 @@ interface AjanModelMenusuProps {
   onHesaplar: () => void;
   /** The models on this computer; without it the menu has no place for them. */
   yerel?: YerelSecimi;
-  /** For a chat that goes on: what can be done about the other agents. */
-  baska?: BaskaAjanIsleri;
+  /** The chat has no project, so what an agent can read outside its folder is said. */
+  projesiz?: boolean;
   /** The way back to the routing rules, while they are on. */
   kurallar?: { secili: boolean; onSec: () => void };
 }
@@ -102,7 +103,7 @@ export function AjanModelMenusu({
   onYenidenTara,
   onHesaplar,
   yerel,
-  baska,
+  projesiz = false,
   kurallar,
 }: AjanModelMenusuProps) {
   const m = useSecimMetinleri();
@@ -110,6 +111,7 @@ export function AjanModelMenusu({
   const s = useSohbetMetinleri();
   const a = useAyarMetinleri();
   const politika = usePolitikaMetinleri();
+  const projesizMetni = useProjesizMetinleri();
   const yerelDurumu = useYerelDurumu(yerel?.modeller ?? null, yerel?.araniyor ?? false);
   // While the rules pick, no agent is the chosen one.
   const elle = !kurallar?.secili;
@@ -171,12 +173,8 @@ export function AjanModelMenusu({
     const { ad, urun } = AJAN_ADLARI[ajan];
     const sec = (model: AgentModel | null) => secipDon(() => onModel(ajan, model));
     const yenile = kutudaKal(() => onListele(ajan));
-    const baskasidir = baska && ajan !== secilenAjan && (yereldir ? yerelDurumu.modelVar : hazir);
     const suruyor = yereldir ? yerel.araniyor : hazir && listeSuruyorMu(listesi);
     const govde = () => {
-      if (baskasidir) {
-        return <BaskaAjan ajan={ajan} simdiki={secilenAjan} isler={baska} />;
-      }
       if (yereldir) {
         return (
           <YerelPaneli
@@ -217,7 +215,7 @@ export function AjanModelMenusu({
             {yereldir ? yerel.araniyor && yerelDurumu.bilgi : hazir && listeMetni(listesi, urun, m)}
           </span>
           <span className="sp" />
-          {!baskasidir && (yereldir ? yerelDurumu.modelVar : listesi?.durum === "hazir") && (
+          {(yereldir ? yerelDurumu.modelVar : listesi?.durum === "hazir") && (
             <SimgeDugmesi
               simge="yenile"
               boyut={13}
@@ -234,6 +232,9 @@ export function AjanModelMenusu({
             />
           )}
         </div>
+        {projesiz && yanMi && disariOkurMu(ajan) && (
+          <p className="sec-not">{projesizMetni.disariOkur(ad)}</p>
+        )}
         {govde()}
       </>
     );

@@ -108,7 +108,6 @@ export const zh: MobilMetinleri = {
   ajanVeModel: "智能体和模型",
   modellerAliniyor: "正在获取模型…",
   modelYok: (ad: string) => `无法获取 ${ad} 的模型。`,
-  tasimaNerede: "可以在电脑的“设置 › 通用”中开启。",
   sohbetMenusu: "对话菜单",
   sohbetiSil: "删除对话",
   silinsinMi: "要删除此对话吗？",

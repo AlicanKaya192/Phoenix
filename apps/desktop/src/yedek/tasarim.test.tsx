@@ -43,7 +43,7 @@ describe("the design's frames of the backups", () => {
     ]) {
       expect(pencere.getByText(metin), metin).toBeTruthy();
     }
-    expect(pencere.getAllByText("kapalı")).toHaveLength(4);
+    expect(pencere.getAllByText("kapalı")).toHaveLength(3);
   });
 });
 

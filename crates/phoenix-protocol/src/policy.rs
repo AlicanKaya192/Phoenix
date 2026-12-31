@@ -51,7 +51,8 @@ pub struct PolicyLimits {
     pub saved_rules: bool,
     /// The providers whose agents may work.
     pub providers: Vec<AgentKind>,
-    /// Whether a chat may be moved to another provider's agent.
+    /// Whether another provider's agent may go on with a chat, which gives it
+    /// what was said there.
     pub moving_chats: bool,
     pub vault_for_agents: bool,
     pub memory_for_agents: bool,

@@ -116,7 +116,6 @@ export const ru: MobilMetinleri = {
   ajanVeModel: "Агент и модель",
   modellerAliniyor: "Загрузка моделей…",
   modelYok: (ad: string) => `Модели ${ad} недоступны.`,
-  tasimaNerede: "Включить это можно на компьютере: Настройки › Общие.",
   sohbetMenusu: "Меню чата",
   sohbetiSil: "Удалить чат",
   silinsinMi: "Удалить этот чат?",

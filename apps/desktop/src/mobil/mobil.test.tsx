@@ -14,7 +14,6 @@ import type { AgentModel } from "../protokol/uretilen/AgentModel";
 import type { AgentQuota } from "../protokol/uretilen/AgentQuota";
 import type { Event } from "../protokol/uretilen/Event";
 import type { EventKind } from "../protokol/uretilen/EventKind";
-import type { MovePreview } from "../protokol/uretilen/MovePreview";
 import type { PhoneAnswer } from "../protokol/uretilen/PhoneAnswer";
 import type { PhoneCall } from "../protokol/uretilen/PhoneCall";
 import type { PhoneRights } from "../protokol/uretilen/PhoneRights";
@@ -94,8 +93,8 @@ class SahteKabuk implements MobilKabuk {
   yeniKotalar: AgentQuota[] = [];
   /** The notes of the vault by their places. */
   notlar: Record<string, string> = {};
-  /** `null` while moving chats is not allowed at the computer. */
-  onizleme: MovePreview | null = null;
+  /** The agent in the chat has not finished. */
+  calisiyor = false;
   #haber: ((haber: Haber) => void) | null = null;
 
   durum = async () => ({
@@ -162,14 +161,11 @@ class SahteKabuk implements MobilKabuk {
       case "delete":
         this.sohbetler = this.sohbetler.filter((it) => it.session_id !== cagri.session_id);
         return { kind: "done" };
-      case "preview_move":
-        if (this.onizleme) {
-          return { kind: "move_preview", preview: this.onizleme };
+      case "change_model":
+        if (cagri.agent && this.calisiyor) {
+          throw { kind: "refused", why: "agent_at_work" } satisfies Sorun;
         }
-        throw { kind: "refused", why: "moving_is_off" } satisfies Sorun;
-      case "move":
-        this.sohbetler = [...this.sohbetler, sohbet("tasinan", { agent: cagri.agent })];
-        return { kind: "begun", session_id: "tasinan" };
+        return { kind: "done" };
       case "mark":
         this.sohbetler = this.sohbetler.map((it) =>
           it.session_id === cagri.session_id
@@ -196,16 +192,9 @@ class SahteKabuk implements MobilKabuk {
   get isler(): PhoneCall[] {
     return this.cagrilar.filter(
       (cagri) =>
-        ![
-          "hello",
-          "chats",
-          "record",
-          "statistics",
-          "models",
-          "preview_move",
-          "quotas",
-          "ask_quotas",
-        ].includes(cagri.do),
+        !["hello", "chats", "record", "statistics", "models", "quotas", "ask_quotas"].includes(
+          cagri.do,
+        ),
     );
   }
 }
@@ -766,37 +755,39 @@ describe("the agent of a chat", () => {
     );
   });
 
-  it("changes only after the user has seen what would go to the other company", async () => {
-    kabuk.onizleme = {
-      text: "Dene",
-      fingerprint: "iz",
-      opening: [{ from: { kind: "user" }, text: "Dene" }],
-      messages: 1,
-      approx_tokens: 12,
-      masked_lines: 0,
-      left_out: 0,
-      shortened: 0,
-    };
-    const { kullanici, sayfa } = await sayfayiAc();
+  it("goes on in the same chat with a model of another agent, without a question", async () => {
+    const { kullanici, sayfa } = await sayfayiAc([
+      { type: "model_changed", model: "opus", effort: "high" },
+    ]);
     await kullanici.click(sayfa.getByRole("button", { name: "Codex" }));
-    expect(await sayfa.findByText(/başka sağlayıcının servisine/)).toBeTruthy();
-    expect(kabuk.isler).toEqual([]);
-    await kullanici.click(sayfa.getByRole("button", { name: "Codex ile sürdür" }));
+    await sayfa.findByRole("button", { name: "GPT Hızlı" });
+    expect(sayfa.getAllByRole("button", { pressed: true })).toHaveLength(1);
+    await kullanici.click(sayfa.getByRole("button", { name: "GPT Hızlı" }));
     await waitFor(() =>
       expect(kabuk.isler).toEqual([
-        { do: "move", session_id: "a", agent: "codex", fingerprint: "iz" },
+        {
+          do: "change_model",
+          session_id: "a",
+          agent: "codex",
+          model: "gpt-hizli",
+          effort: "high",
+        },
       ]),
     );
+    const degisti = { seq: 90, session_id: "a", at_ms: AN, type: "agent_changed" } as const;
+    const olay = { ...degisti, agent: "codex" } as const;
+    kabuk.haberVer({ kind: "message", message: { kind: "happened", event: olay } });
+    expect(
+      await screen.findByRole("button", { name: new RegExp(`^${m.ajanVeModel}: Codex`) }),
+    ).toBeTruthy();
   });
 
-  it("stays where moving is off, and a new chat in the same folder is offered", async () => {
+  it("is asked to wait for the one that is at work", async () => {
+    kabuk.calisiyor = true;
     const { kullanici, sayfa } = await sayfayiAc();
     await kullanici.click(sayfa.getByRole("button", { name: "Gemini" }));
-    expect(await sayfa.findByText(m.tasimaNerede)).toBeTruthy();
-    await kullanici.click(sayfa.getByRole("button", { name: "Gemini ile yeni sohbet" }));
-    expect(await screen.findByText(m.neYapalim)).toBeTruthy();
-    expect(screen.getByRole("button", { name: `${m.ajanVeModel}: Gemini` })).toBeTruthy();
-    expect(screen.getByRole("button", { name: `${m.hangiKlasor}: odyssey` })).toBeTruthy();
+    await kullanici.click(await sayfa.findByRole("button", { name: "GPT Hızlı" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Claude şu an çalışıyor");
   });
 });
 

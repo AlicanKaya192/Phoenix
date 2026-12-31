@@ -223,7 +223,6 @@ fn loose_vault(dir: &Path) -> VaultSettings {
 
 const LOOSE_WORKSPACE: WorkspaceSettings = WorkspaceSettings {
     worktree_per_session: false,
-    moving_chats_on: true,
     skill_suggestions_on: false,
 };
 
@@ -551,7 +550,6 @@ async fn request_past_a_limit_is_refused_and_changes_nothing() {
     ] {
         refused(rig.core.save_permission_config(past).await);
     }
-    refused(rig.core.save_workspace_settings(LOOSE_WORKSPACE));
     refused(rig.core.set_local_model_finding(true).await);
     let open_vault = loose_vault(&dir);
     for past in [
@@ -585,7 +583,7 @@ async fn request_past_a_limit_is_refused_and_changes_nothing() {
     }
 
     assert_eq!(rig.core.permission_config(), shown);
-    for name in ["permission_settings", "workspace_settings", "local_models"] {
+    for name in ["permission_settings", "local_models"] {
         let saved = store_in(&dir).setting(name).expect("readable");
         assert_eq!(saved, None, "{name}");
     }
@@ -635,7 +633,6 @@ async fn settings_that_were_open_are_held_down_and_come_back_with_the_file_gone(
             opened: BTreeSet::new(),
         }
     );
-    assert!(!rig.core.workspace_settings().moving_chats_on);
     let vault = rig.core.vault().settings();
     assert!(vault.on);
     assert!(!vault.agents_read && !vault.shell_agents_read && !vault.agents_write);
@@ -716,7 +713,6 @@ async fn restored_backup_opens_nothing_the_policy_locks() {
     assert_eq!(held.shell_mode, ShellMode::AskAlways);
     assert_eq!(held.rules, [rule("git push *", RuleDecision::Deny)]);
     assert!(!held.saved_rules_on);
-    assert!(!rig.core.workspace_settings().moving_chats_on);
     assert!(!rig.core.vault().settings().agents_read);
     assert_eq!(rig.core.mcp().switched_on(), 0);
     let session = rig.started(AgentKind::Claude).await;
@@ -1034,8 +1030,7 @@ async fn provider_that_is_not_allowed_is_neither_started_continued_nor_asked() {
         .find(|event| matches!(event.kind, EventKind::AssistantText { .. }))
         .expect("it answered");
     refused(core.fork_session(&claude, reply.seq));
-    refused(core.preview_move(&codex, shut));
-    refused(core.move_session(&codex, shut, "").await);
+    refused(core.change_agent(&codex, shut, None, None).await);
     refused(core.hand_off(&codex, &claude, "sürdür".to_owned()).await);
     refused(
         core.hand_off_to_new(&codex, shut, "sürdür".to_owned())
@@ -1069,11 +1064,28 @@ async fn provider_that_is_not_allowed_is_neither_started_continued_nor_asked() {
 
     // The other provider works as before, and takes a chat over.
     core.models(AgentKind::Codex).await.expect("it is asked");
-    let preview = core.preview_move(&claude, AgentKind::Codex);
-    let preview = preview.expect("it may go there");
-    core.move_session(&claude, AgentKind::Codex, &preview.fingerprint)
+    core.change_agent(&claude, AgentKind::Codex, None, None)
         .await
         .expect("it goes there");
+}
+
+#[tokio::test]
+async fn chat_stays_with_its_provider_where_the_policy_says_so() {
+    let dir = folders("saglayicida-kalan");
+    write_policy(&dir, &json!({ "moving_chats": false }));
+    let mut rig = open(&dir);
+    let session = rig.started(AgentKind::Claude).await;
+    rig.reply(&session).await;
+
+    refused(
+        rig.core
+            .change_agent(&session, AgentKind::Codex, None, None)
+            .await,
+    );
+    rig.core
+        .change_agent(&session, AgentKind::Claude, Some("opus".to_owned()), None)
+        .await
+        .expect("a model of its own is no other provider");
 }
 
 #[tokio::test]

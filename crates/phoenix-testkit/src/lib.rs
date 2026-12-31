@@ -44,6 +44,8 @@ pub const ANSWER_ARGV_FILE: &str = "fake-claude-answer-argv.jsonl";
 /// Environment variables that steer a `fake-claude` session.
 pub const CASSETTE_VARIABLE: &str = "FAKE_CLAUDE_CASSETTE";
 pub const ARGV_LOG_VARIABLE: &str = "FAKE_CLAUDE_ARGV_LOG";
+/// Where the stand-in Claude CLI writes down what the user says to it.
+pub const HEARD_LOG_VARIABLE: &str = "PHOENIX_FAKE_CLAUDE_HEARD_LOG";
 /// Where `fake-claude-tools`, the stand-in that opens the MCP servers it is
 /// given, logs the headers it was handed for each server at an address.
 pub const HEADERS_LOG_VARIABLE: &str = "FAKE_CLAUDE_HEADERS_LOG";

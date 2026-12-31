@@ -598,7 +598,6 @@ const KAPANANLAR: BackupClosed[] = [
   { kind: "memory_for_agents" },
   { kind: "memories", count: 2 },
   { kind: "rooms", count: 1 },
-  { kind: "moving_chats" },
   { kind: "skill_suggestions" },
   { kind: "local_models" },
   { kind: "model_routing" },

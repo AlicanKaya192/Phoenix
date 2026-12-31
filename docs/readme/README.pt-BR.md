@@ -54,7 +54,7 @@ A ilha é uma janelinha na borda superior da tela. Em qualquer programa que voc�
 
 Você pode pedir outra coisa enquanto um trabalho está em andamento. Se o pedido for sobre esse trabalho, entra nele. Se não for, o Phoenix responde à parte e o primeiro trabalho não para. Se você disser o nome dele enquanto ele fala, ele se cala e ouve você. Comandos curtos de volume, brilho, música, hora, bateria, bloqueio de tela, pastas e rolagem de página são executados sem passar por uma IA.
 
-Quando você chama o Phoenix, a ilha mostra abaixo de “Ouvindo” com qual modelo você está falando. Uma conversa nova começa com o último que você escolheu, aqui ou na janela principal. Nas configurações, em Janela ilha, você também pode fixar o modelo inicial e o esforço dele. Se o modelo que você disser for de outro agente, começa uma conversa nova: o Phoenix não passa a sua conversa para outra empresa sem mostrá-la a você antes. O mesmo vale para um trabalho dado a outro modelo; ele recebe só esse pedido e, se o pedido se referir ao que você disse antes, também a sua frase anterior.
+Quando você chama o Phoenix, a ilha mostra abaixo de “Ouvindo” com qual modelo você está falando. Uma conversa nova começa com o último que você escolheu, aqui ou na janela principal. Nas configurações, em Janela ilha, você também pode fixar o modelo inicial e o esforço dele. Se o modelo que você disser for de outro agente, a mesma conversa continua com ele. Com a sua próxima mensagem, o Phoenix entrega a ele o que foi dito até ali; textos que parecem chave ou senha são ocultados antes, e raciocínios e saídas de ferramentas ficam de fora. Um trabalho dado a outro modelo sem trocar é diferente: ele recebe só esse pedido e, se o pedido se referir ao que você disse antes, também a sua frase anterior.
 
 ### O que ele pergunta
 
@@ -103,7 +103,7 @@ Uma CLI é um programa que roda na linha de comando. O Phoenix inicia esses prog
 - **Ramificar:** Você pode ramificar uma conversa a partir de qualquer mensagem, abrir uma subconversa dentro dela ou perguntar sobre um trecho selecionado em uma conversa paralela.
 - **Threads:** Um agente pode dividir o trabalho em partes. Cada parte abre à direita com a própria conversa.
 - **Chamar com `@`:** Digite `@` na caixa de mensagem e escolha outro agente, ou um que você mesmo definiu. A sua mensagem vai para ele junto com a última resposta e abre em uma conversa própria.
-- **Mover uma conversa:** Você pode mover uma conversa entre Claude, Codex e Gemini. Antes, você vê o texto que será enviado. Vem desligado.
+- **Outro agente na mesma conversa:** Escolha no menu de modelos o modelo de qualquer agente e a conversa continua com ele na hora. O novo agente lê o que foi dito até ali, então essa parte também vai para a empresa dele.
 - **Trazer as suas conversas:** Pelo menu, você traz as conversas do Claude Code, do Codex e do Antigravity, um projeto inteiro de uma vez se quiser, e continua aqui. As do ChatGPT e do claude.ai vêm da exportação de dados da sua conta. As conversas são copiadas; as originais não mudam.
 - **Plano primeiro:** Você pode pedir um plano ao agente antes. Você comenta uma linha do plano, e o trabalho só começa depois da sua aprovação.
 - **Agendar uma mensagem:** A mensagem é enviada daqui a uma hora, de manhã ou quando a sua cota de uso se renovar.

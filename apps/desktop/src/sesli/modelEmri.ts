@@ -74,7 +74,7 @@ const CABA_SOZLERI: readonly [soz: string, caba: string][] = [
 ];
 const CABA = /^(?:caba|efor|effort)/;
 const FIIL =
-  /^(?:gec(?:elim|er|ir|irelim|sene|mek|ebilir)?|degistir(?:elim|ir)?|cevir(?:elim|ir)?|kullan(?:alim|ir)?|sec(?:elim|er)?|ayarla|yap(?:alim|ar)?|olsun|switch|change|use|set|pick|select|choose|make)$/;
+  /^(?:(?:gec|gecir|degistir|cevir|kullan|sec|ayarla|yap|don|dondur|getir)(?:[ae]lim|[aeiu]?r|s[ae]n[ae]|m[ae]k|y?[ae]bilir|[iu]n)?|gecirelim|olsun|olalim|devam|switch|change|use|set|pick|select|choose|make|turn|go|move|continue)$/;
 /** What is left of "yap" and "geç" where the ear took them for the end of the word before. */
 const YUTULAN = /^(?:hayyap|hygian|ayya|up)$/;
 /** "Opus high" ends in nothing but this. */
@@ -86,6 +86,13 @@ const YANINDA = new Set(
     ["tamam", "peki", "simdi", "hadi", "haydi", "lutfen", "artik", "phoenix", "sen", "bu", "su"],
     ["sohbet", "sohbeti", "sohbette", "sohbetin", "chat", "chati", "chatte", "ve", "ile", "bir"],
     ["olarak", "misin", "istiyorum", "surum", "surumu", "surumune", "a", "e", "ya", "ye"],
+    ["an", "anda", "anki", "suanki", "suan", "mevcut", "simdiki", "buradaki", "burada", "burayi"],
+    ["kullandigim", "kullandigimiz", "konustugum", "konustugumuz", "acik", "olan", "ayni"],
+    ["konusma", "konusmayi", "konusmada", "sohbetimi", "sohbetimizi", "chatimi", "chatimizi"],
+    ["dogrudan", "direkt", "direk", "hemen", "bana", "beni", "bizi", "bizim", "benim", "yine"],
+    ["tekrar", "gecis", "et", "edelim", "eder", "edebilir", "da", "de", "baska", "ajan", "ajani"],
+    ["conversation", "current", "we", "we're", "are", "using", "i'm", "am", "me", "us", "into"],
+    ["directly", "right", "go", "over", "just", "agent", "want", "i"],
     ["ok", "okay", "please", "now", "can", "could", "you", "the", "to", "an", "with", "and", "in"],
     ["on", "at", "it", "its", "this", "version", "let's", "lets"],
   ].flat(),
@@ -127,7 +134,7 @@ const SOYLENMEZ = new Set(["default", "recommended", "preview", "latest", "conte
 
 const NOKTA = new Set(["nokta", "point"]);
 /** What the ear puts at the end of a name, with an apostrophe or without. */
-const EK = /^(?:[yns]?[aeiu]|y?l[ae]|[dt][ae]n?|[iu]?n[aeiu]n?)$/;
+const EK = /^(?:[yns]?[aeiu]|[aeiu]y[ae]|y?l[ae]|[dt][ae]n?|[iu]?n[aeiu]n?)$/;
 
 /** Written the way it sounds: "Kodeks" and "Hayku" are what the ear makes of these names. */
 const sesiyle = (soz: string): string =>
@@ -358,6 +365,24 @@ const HANGI: readonly RegExp[] = [
 /** Where something else may begin: after a sentence, an "and", or the verb that ends it. */
 const SINIR = /[,;:!?]|\.(?!\d)|\s(?=(?:ve|and|then|sonra)\s)|(?<=\sge[çc](?:elim|sene)?)\s/giu;
 const BAGLAC = /^[\s,.:;!?]+|^(?:(?:ve|and|then|sonra)\s+)+/iu;
+
+/** Whether a model or an agent is named in it at all. */
+export function modelAnilirMi(metin: string, modeller: AjanModelleri): boolean {
+  const hazine = adHazinesi(adaylar(modeller));
+  return kelimeler(metin).some((ham) => {
+    const soz = sade(ham);
+    return MODEL.test(soz) || (!YANINDA.has(soz) && soylenenAd(soz, hazine) !== null);
+  });
+}
+
+/**
+ * What an agent took for the wish for another model: it understood words that `modelEmri` did not.
+ * `adi` is the name with its version and effort alone.
+ */
+export function anlasilanModel(adi: string, modeller: AjanModelleri, simdiki: AjanTuru): ModelEmri {
+  const emir = modelEmri(`${adi.replace(/[.!?\s]+$/, "")} modeline geç`, modeller, simdiki);
+  return emir?.tur === "gec" ? { ...emir, kalan: "" } : { tur: "yok" };
+}
 
 /** `null` for whatever says nothing of models. Of what was said as much as can be is about them. */
 export function modelEmri(

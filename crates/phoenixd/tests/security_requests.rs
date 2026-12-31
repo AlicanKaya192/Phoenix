@@ -8,7 +8,6 @@ use phoenix_protocol::{
     AuditCheck, AuditState, CodexAccess, CommandRuleConfig, CommandTrial, Decision, ErrorCode,
     FileMode, McpEndpoint, McpReply, McpRequest, McpServerDraft, PermissionConfig, PolicyState,
     Request, ResponseBody, RuleDecision, SavedRule, SecurityAudit, ShellMode, VaultSettings,
-    WorkspaceSettings,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenixd::{AuditSources, CoreService, Role, Server, Service, Workspace};
@@ -255,7 +254,6 @@ async fn audit_of_a_new_installation_finds_nothing_wrong() {
                 on: false,
                 count: 0
             },
-            AuditCheck::MovingChats { on: false },
             AuditCheck::ModelRouting { on: false },
             AuditCheck::VaultForAgents {
                 read: false,
@@ -366,21 +364,6 @@ async fn audit_fails_a_listener_that_others_could_reach() {
             "{address}"
         );
     }
-}
-
-#[tokio::test]
-async fn audit_says_that_chats_may_go_to_another_provider() {
-    let Setup { service, .. } = setup("moving").await;
-    let settings = WorkspaceSettings {
-        moving_chats_on: true,
-        ..WorkspaceSettings::default()
-    };
-    ask(&service, Request::SetWorkspaceSettings { settings }).await;
-
-    assert_eq!(
-        state_of(&audit(&service).await, AuditCheck::MovingChats { on: true }),
-        Some(AuditState::Loosened)
-    );
 }
 
 #[tokio::test]

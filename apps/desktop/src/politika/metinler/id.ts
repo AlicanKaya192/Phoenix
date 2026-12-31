@@ -30,7 +30,7 @@ export const id: PolitikaMetinleri = {
   hicbiri: "Kebijakan tidak mengizinkan penyedia mana pun.",
   kapatir: {
     mcp: "Kebijakan mematikan server MCP.",
-    tasima: "Kebijakan mematikan pemindahan obrolan.",
+    tasima: "Kebijakan tidak mengizinkan agen lain melanjutkan obrolan.",
     vault: "Kebijakan menutup vault bagi agen.",
     kayit: "Kebijakan mematikan penyimpanan izin.",
     yerel: "Kebijakan tidak mengizinkan model lokal.",
@@ -47,7 +47,7 @@ export const id: PolitikaMetinleri = {
   yuzeyler: "Yang dicakup kebijakan",
   uzakErisim: "Akses jarak jauh",
   rutinler: "Rutinitas",
-  sohbetTasima: "Pemindahan obrolan",
+  sohbetTasima: "Melanjutkan dengan agen lain",
   vaultAjanlara: "Membuka vault bagi agen",
   not: "Hanya yang menyunting berkas dapat mengubah kebijakan. Phoenix tidak menulis ke berkas ini dan menolak panggilan agen yang menyebutnya.",
 

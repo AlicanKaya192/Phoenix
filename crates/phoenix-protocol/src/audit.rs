@@ -115,10 +115,6 @@ pub enum AuditCheck {
     MergeQueues {
         count: u32,
     },
-    /// Whether a chat may be moved to another provider's agent.
-    MovingChats {
-        on: bool,
-    },
     /// Whether the routing rules pick the model of a job, which may be
     /// another provider's.
     ModelRouting {

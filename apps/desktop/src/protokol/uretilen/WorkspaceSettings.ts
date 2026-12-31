@@ -9,12 +9,6 @@ export type WorkspaceSettings = {
  */
 worktree_per_session: boolean, 
 /**
- * A chat may be moved to another provider's agent, which sends what was
- * said in it to that provider. Settings saved before this existed read
- * as off.
- */
-moving_chats_on: boolean, 
-/**
  * Agents may show the user a skill they made of finished work. The user
  * adds it or not.
  */

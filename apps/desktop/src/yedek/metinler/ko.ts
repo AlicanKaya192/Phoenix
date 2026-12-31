@@ -134,7 +134,6 @@ export const ko: YedekMetinleri = {
     memory_for_agents: () => "에이전트에게 열린 메모리",
     memories: (sayi) => `승인되지 않은 메모리 기록 ${s(sayi)}개`,
     rooms: (sayi) => `열린 룸 ${s(sayi)}개`,
-    moving_chats: () => "다른 제공업체로 채팅 옮기기",
     skill_suggestions: () => "에이전트의 스킬 제안",
     local_models: () => "로컬 모델 찾기와 사용",
     model_routing: () => "규칙이 모델을 고르는 것",

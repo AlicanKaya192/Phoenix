@@ -6,7 +6,6 @@ import type { AgentModel } from "../protokol/uretilen/AgentModel";
 import { AltSayfa } from "./AltSayfa";
 import { AJANLAR } from "./ajanlar";
 import { geriGit } from "./geri";
-import { MobilTasima } from "./MobilTasima";
 import { useMobilMetinleri } from "./metinler";
 import type { Bilgisayar } from "./useBilgisayar";
 
@@ -16,15 +15,6 @@ interface AjanModelSayfasiProps {
   /** `null` where nobody has picked one: the agent's own default. */
   model: string | null;
   onModel: (ajan: AjanTuru, model: AgentModel) => void;
-  /** The chat that goes on; one that is about to begin takes any agent as it is. */
-  suren?:
-    | {
-        oturum: string;
-        /** It goes on in the chat with this id. */
-        onTasindi: (kimlik: string) => void;
-        onYeni: (ajan: AjanTuru) => void;
-      }
-    | undefined;
   /** An agent was looked at; for a chat that is about to begin that picks it. */
   onAjan?: (ajan: AjanTuru) => void;
   onKapat: () => void;
@@ -36,7 +26,6 @@ export function AjanModelSayfasi({
   ajan,
   model,
   onModel,
-  suren,
   onAjan,
   onKapat,
 }: AjanModelSayfasiProps) {
@@ -61,19 +50,17 @@ export function AjanModelSayfasi({
           </button>
         ))}
       </fieldset>
-      {suren && bakilan !== ajan ? (
-        <MobilTasima key={bakilan} bilgisayar={bilgisayar} hedef={bakilan} {...suren} />
-      ) : (
-        <Modeller
-          bilgisayar={bilgisayar}
-          ajan={bakilan}
-          secili={bakilan === ajan ? model : null}
-          onSec={(secilen) => {
-            onModel(bakilan, secilen);
-            geriGit();
-          }}
-        />
-      )}
+      <Modeller
+        bilgisayar={bilgisayar}
+        ajan={bakilan}
+        secili={bakilan === ajan ? model : null}
+        // In a chat that goes on, looking at another agent picks nothing.
+        secimYok={bakilan !== ajan && !onAjan}
+        onSec={(secilen) => {
+          onModel(bakilan, secilen);
+          geriGit();
+        }}
+      />
     </AltSayfa>
   );
 }
@@ -82,10 +69,11 @@ interface ModellerProps {
   bilgisayar: Bilgisayar;
   ajan: AjanTuru;
   secili: string | null;
+  secimYok: boolean;
   onSec: (model: AgentModel) => void;
 }
 
-function Modeller({ bilgisayar, ajan, secili, onSec }: ModellerProps) {
+function Modeller({ bilgisayar, ajan, secili, secimYok, onSec }: ModellerProps) {
   const m = useMobilMetinleri();
   const { modeller, modelleriGetir } = bilgisayar;
   const [hata, setHata] = useState(false);
@@ -105,7 +93,7 @@ function Modeller({ bilgisayar, ajan, secili, onSec }: ModellerProps) {
     );
   }
   return liste.map((model) => {
-    const buMu = secili === null ? model.is_default : model.id === secili;
+    const buMu = !secimYok && (secili === null ? model.is_default : model.id === secili);
     return (
       <button
         key={model.id}

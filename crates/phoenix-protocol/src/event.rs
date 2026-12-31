@@ -143,6 +143,12 @@ pub enum EventKind {
         model: Option<String>,
         effort: Option<String>,
     },
+    /// The user has another agent go on with the chat. It starts with the next
+    /// message and is given what was said until then; which model it is comes
+    /// right after, as a `ModelChanged`.
+    AgentChanged {
+        agent: AgentKind,
+    },
     /// The routing rules had a say in the message that follows, and this is
     /// what the session runs on from here.
     ModelRouted {

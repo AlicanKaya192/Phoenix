@@ -11,8 +11,7 @@ use crate::browser::{BrowserReply, BrowserRequest};
 use crate::container::{ContainerReply, ContainerRequest};
 use crate::document::DocumentTool;
 use crate::event::{
-    AgentKind, AgentState, Decision, Event, EventKind, ModelSpend, MovedMessage, QuotaWindow,
-    TurnTiming,
+    AgentKind, AgentState, Decision, Event, EventKind, ModelSpend, QuotaWindow, TurnTiming,
 };
 use crate::folder_trust::UntrustedFolder;
 use crate::later::{LaterReply, LaterRequest};
@@ -216,22 +215,6 @@ pub enum Request {
         agent: AgentKind,
         note: String,
     },
-    /// What would go to `agent`, another provider's, if the session's
-    /// conversation moved to it; sends nothing. Refused while the setting is
-    /// off.
-    PreviewMove {
-        session_id: String,
-        agent: AgentKind,
-    },
-    /// Starts a session of `agent` in the same folder with the text the user
-    /// saw. Refused while the setting is off, and with
-    /// `ConversationChanged` when that text would no longer be the same.
-    MoveSession {
-        session_id: String,
-        agent: AgentKind,
-        /// The preview's.
-        fingerprint: String,
-    },
     /// Makes a branch of the session at one of its agent's messages, which
     /// must belong to a finished turn. Nothing starts and nothing is sent
     /// until a message is written in the branch.
@@ -402,9 +385,15 @@ pub enum Request {
         on: bool,
     },
     /// The user picks another model, or another effort, for a session that is
-    /// there already; its agent stays. Holds from the next turn on.
+    /// there already. Holds from the next turn on.
     ChangeModel {
         session_id: String,
+        /// Whose model it is, where another agent is to go on with the chat:
+        /// that one is given what was said. Refused with `AgentAtWork` while
+        /// the one before has not finished. Absent, the agent stays.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        agent: Option<AgentKind>,
         /// `None` leaves it to the agent, as with `effort`.
         model: Option<String>,
         effort: Option<String>,
@@ -1026,9 +1015,6 @@ pub enum ResponseBody {
         handoff_id: String,
         to_session_id: String,
     },
-    MovePreview {
-        preview: MovePreview,
-    },
     SessionTree {
         tree: SessionTree,
     },
@@ -1490,29 +1476,6 @@ pub struct AgentUse {
     pub running_for_ms: u64,
 }
 
-/// What another provider's agent would be sent of a conversation.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct MovePreview {
-    /// The message the agent would read, to the letter.
-    pub text: String,
-    /// Stands for this text; the user's yes must echo it.
-    pub fingerprint: String,
-    /// The first messages in `text`, for a look at a glance.
-    pub opening: Vec<MovedMessage>,
-    /// How many messages `text` holds; tool uses are not counted.
-    pub messages: u32,
-    /// A rough guess: each model counts in its own way.
-    pub approx_tokens: u32,
-    /// Lines in which a secret is hidden, whether in the record already or
-    /// only now.
-    pub masked_lines: u32,
-    /// Older messages that do not go because of the conversation's length.
-    pub left_out: u32,
-    /// Messages of which only the beginning goes.
-    pub shortened: u32,
-}
-
 /// What became of the chats that were to be written out.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(tag = "outcome", rename_all = "snake_case")]
@@ -1787,8 +1750,10 @@ pub enum ErrorCode {
     /// The CLI would run some calls Phoenix never sees, so what the
     /// definition closes could not be kept closed; nothing was started.
     PermissionNotEnforceable,
-    /// The conversation is no longer the one the user saw in the preview.
+    /// The document is no longer the one the user saw.
     ConversationChanged,
+    /// Another agent can go on with the chat once this one has finished.
+    AgentAtWork,
     /// The local model is not switched on, or Phoenix may not look for any.
     LocalModelUnavailable,
     /// No plugin that is on brings this agent.

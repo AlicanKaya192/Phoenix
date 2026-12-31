@@ -54,7 +54,7 @@ Die Insel ist ein kleines Fenster am oberen Bildschirmrand. Egal in welchem Prog
 
 Während eine Arbeit läuft, kannst du auch um etwas anderes bitten. Gehört es zu dieser Arbeit, wird es ihr hinzugefügt. Gehört es nicht dazu, beantwortet Phoenix es getrennt, und die erste Arbeit läuft weiter. Sagst du seinen Namen, während es spricht, verstummt es und hört dir zu. Kurze Befehle für Lautstärke, Helligkeit, Musik, Uhrzeit, Akku, Bildschirmsperre, Ordner und das Scrollen einer Seite werden ausgeführt, ohne an eine KI zu gehen.
 
-Wenn du Phoenix rufst, zeigt die Insel unter „Ich höre zu“, mit welchem Modell du sprichst. Ein neuer Chat beginnt mit dem, das du zuletzt gewählt hast, hier oder im Hauptfenster. In den Einstellungen unter „Inselfenster“ kannst du Startmodell und Denkaufwand auch fest einstellen. Gehört das genannte Modell zu einem anderen Agenten, beginnt ein neuer Chat: Phoenix gibt dein Gespräch nicht an ein anderes Unternehmen weiter, ohne es dir vorher zu zeigen. Dasselbe gilt für eine Aufgabe, die du einem anderen Modell gibst; es bekommt nur diesen Auftrag und, wenn er sich auf vorher Gesagtes bezieht, auch deinen vorigen Satz.
+Wenn du Phoenix rufst, zeigt die Insel unter „Ich höre zu“, mit welchem Modell du sprichst. Ein neuer Chat beginnt mit dem, das du zuletzt gewählt hast, hier oder im Hauptfenster. In den Einstellungen unter „Inselfenster“ kannst du Startmodell und Denkaufwand auch fest einstellen. Gehört das genannte Modell zu einem anderen Agenten, geht derselbe Chat mit ihm weiter. Mit deiner nächsten Nachricht gibt Phoenix ihm, was bis dahin gesagt wurde; Text, der wie ein Schlüssel oder Passwort aussieht, wird vorher verdeckt, Gedankengänge und Werkzeugausgaben bleiben weg. Anders ist es bei einer Aufgabe, die du ohne Wechsel einem anderen Modell gibst: es bekommt nur diesen Auftrag und, wenn er sich auf vorher Gesagtes bezieht, auch deinen vorigen Satz.
 
 ### Wonach Phoenix fragt
 
@@ -103,7 +103,7 @@ Eine CLI ist ein Programm, das über die Befehlszeile läuft. Phoenix startet di
 - **Verzweigen:** Du kannst einen Chat ab jeder Nachricht abzweigen, darunter einen Unterchat öffnen oder in einem Seitenchat zu einer markierten Stelle nachfragen.
 - **Threads:** Ein Agent kann eine Arbeit in Teile zerlegen. Jeder Teil öffnet sich rechts mit seinem eigenen Gesprächsverlauf.
 - **Mit `@` ansprechen:** Tippe `@` ins Eingabefeld und wähle einen anderen Agenten oder einen, den du selbst definiert hast. Deine Nachricht geht zusammen mit der letzten Antwort an ihn und öffnet sich in einem eigenen Chat.
-- **Chat verschieben:** Du kannst einen Chat zwischen Claude, Codex und Gemini verschieben. Vorher siehst du den Text, der übertragen wird. Anfangs ausgeschaltet.
+- **Ein anderer Agent im selben Chat:** Wähle im Modellmenü ein Modell eines beliebigen Agenten, und der Chat geht sofort mit ihm weiter. Der neue Agent liest, was bisher gesagt wurde; dieser Teil geht also auch an sein Unternehmen.
 - **Chats mitbringen:** Über das Menü übernimmst du deine Chats aus Claude Code, Codex und Antigravity, auf Wunsch ein ganzes Projekt auf einmal, und führst sie hier weiter. Chats aus ChatGPT und claude.ai kommen aus dem Datenexport deines Kontos. Chats werden kopiert; die Originale ändern sich nicht.
 - **Erst planen:** Du kannst von einem Agenten zuerst einen Plan verlangen. Du kommentierst eine Zeile des Plans, und die Arbeit beginnt erst, wenn du ihn freigibst.
 - **Nachricht planen:** Eine Nachricht geht in einer Stunde raus, am Morgen oder sobald sich dein Nutzungskontingent erneuert.

@@ -30,7 +30,7 @@ export const de: PolitikaMetinleri = {
   hicbiri: "Die Richtlinie erlaubt keinen Anbieter.",
   kapatir: {
     mcp: "Die Richtlinie schaltet MCP-Server ab.",
-    tasima: "Die Richtlinie schaltet das Verschieben von Chats ab.",
+    tasima: "Die Richtlinie lässt keinen anderen Agenten einen Chat fortsetzen.",
     vault: "Die Richtlinie verschließt den Vault vor Agenten.",
     kayit: "Die Richtlinie schaltet das Merken von Erlaubnissen ab.",
     yerel: "Die Richtlinie erlaubt keine lokalen Modelle.",
@@ -47,7 +47,7 @@ export const de: PolitikaMetinleri = {
   yuzeyler: "Was die Richtlinie umfasst",
   uzakErisim: "Fernzugriff",
   rutinler: "Routinen",
-  sohbetTasima: "Chats verschieben",
+  sohbetTasima: "Mit einem anderen Agenten fortfahren",
   vaultAjanlara: "Vault für Agenten öffnen",
   not: "Nur wer die Datei bearbeitet, kann die Richtlinie ändern. Phoenix schreibt nicht hinein und lehnt Aufrufe von Agenten ab, die sie nennen.",
 

@@ -13,7 +13,7 @@ keeps_permissions: boolean, people: number, } | { "check": "plugins", count: num
 /**
  * They ask before they go to any other.
  */
-asks: boolean, writes_secrets: boolean, } | { "check": "secret_scans", memory: boolean, vault: boolean, backups: boolean, } | { "check": "backups_encrypted", on: boolean, } | { "check": "watcher", on: boolean, remote: boolean, } | { "check": "finish_notice", on: boolean, } | { "check": "mcp_servers", count: number, } | { "check": "merge_queues", count: number, } | { "check": "moving_chats", on: boolean, } | { "check": "model_routing", on: boolean, } | { "check": "vault_for_agents", read: boolean, commands: boolean, write: boolean, } | { "check": "memory", on: boolean, merging: boolean, 
+asks: boolean, writes_secrets: boolean, } | { "check": "secret_scans", memory: boolean, vault: boolean, backups: boolean, } | { "check": "backups_encrypted", on: boolean, } | { "check": "watcher", on: boolean, remote: boolean, } | { "check": "finish_notice", on: boolean, } | { "check": "mcp_servers", count: number, } | { "check": "merge_queues", count: number, } | { "check": "model_routing", on: boolean, } | { "check": "vault_for_agents", read: boolean, commands: boolean, write: boolean, } | { "check": "memory", on: boolean, merging: boolean, 
 /**
  * Agents look through the project's other sessions too.
  */

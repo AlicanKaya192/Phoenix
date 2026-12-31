@@ -115,7 +115,6 @@ export const id: MobilMetinleri = {
   ajanVeModel: "Agen dan model",
   modellerAliniyor: "Mengambil model…",
   modelYok: (ad: string) => `Model ${ad} tidak tersedia.`,
-  tasimaNerede: "Kamu dapat mengaktifkannya di komputer lewat Pengaturan › Umum.",
   sohbetMenusu: "Menu obrolan",
   sohbetiSil: "Hapus obrolan",
   silinsinMi: "Hapus obrolan ini?",

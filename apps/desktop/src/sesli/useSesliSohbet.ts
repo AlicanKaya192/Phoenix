@@ -6,7 +6,7 @@ import { ajanModelVeCaba, cabaAdi } from "../ajanSecimi/cabalar";
 import { ceviriler as secimCevirileri } from "../ajanSecimi/metinler";
 import type { Dil } from "../dil/dil";
 import { yollariKisalt } from "../dosyalar/dosyaYolu";
-import { BILGISAYAR_GEREK, ONA_DEGIL } from "../durum/yanSozler";
+import { BASKA_MODEL, BILGISAYAR_GEREK, ONA_DEGIL } from "../durum/yanSozler";
 import { AJAN_ADLARI } from "../ortak/ajanlar";
 import {
   type AnlikEmir,
@@ -64,7 +64,14 @@ import {
   yineSorMu,
 } from "./karsiliklar";
 import { ceviriler } from "./metinler";
-import { type ModelEmri, modelEmri, type YapacakOlan, yapacakOlan } from "./modelEmri";
+import {
+  anlasilanModel,
+  type ModelEmri,
+  modelAnilirMi,
+  modelEmri,
+  type YapacakOlan,
+  yapacakOlan,
+} from "./modelEmri";
 import { adiSesli } from "./sayi";
 import type { SesliAyari } from "./sesliAyari";
 import { programiDaVarMi } from "./siteler";
@@ -388,6 +395,8 @@ export function useSesliSohbet({
   const projeyeSoyle = useRef((_metin: string, _yer: true | YeniYer) => {});
   /** Tells the model, or has another one from now on. */
   const modelSoyle = useRef(async (_emir: ModelEmri) => {});
+  /** The agent took what was said for the wish for another model. */
+  const baskaModel = useRef((_soru: string, _adi: string) => {});
   /** Gives this one piece of work to whom the user named. */
   const verIsi = useRef((_metin: string, _kim: YapacakOlan) => {});
   /** The work that is spoken of is another's than whom the user speaks with. */
@@ -618,7 +627,7 @@ export function useSesliSohbet({
     };
     const modelYazisi = (biri: Kullanilan) => ajanModelVeCaba(secimCevirileri[arayuzDili], biri);
     modelSoyle.current = async (emir) => {
-      const { suAnki, modelOldu, modelYeni, modelYok, modelOlmadi } = KARSILIKLAR[ayar.dil];
+      const { suAnki, modelOldu, modelYok, modelOlmadi, modelCalisiyor } = KARSILIKLAR[ayar.dil];
       if (emir.tur === "hangi") {
         yaptim.current(modelYazisi(sor.kullanilan), suAnki(...modelSozu(sor.kullanilan)));
         return;
@@ -630,22 +639,27 @@ export function useSesliSohbet({
       const sonuc = await sor.modelDegistir(
         emir.tur === "caba" ? { caba: emir.caba } : { ...emir },
       );
-      if (sonuc.tur === "olmadi") {
-        yaptim.current(modelOlmadi, modelOlmadi);
+      if (sonuc.tur !== "oldu") {
+        const neden = sonuc.tur === "calisiyor" ? modelCalisiyor : modelOlmadi;
+        yaptim.current(neden, neden);
         return;
       }
       baskasinda.current = false;
       yandan.current = { ...yandan.current, sordu: false };
-      if (sonuc.yeni) {
-        yeniIstendi.current = true;
-      }
       sonKonusan.current = "is";
-      const soz = (sonuc.yeni ? modelYeni : modelOldu)(...modelSozu(sonuc.kullanilan));
       if (emir.kalan === "") {
-        yaptim.current(modelYazisi(sonuc.kullanilan), soz, sonuc.yeni);
+        const soz = modelOldu(...modelSozu(sonuc.kullanilan));
+        yaptim.current(modelYazisi(sonuc.kullanilan), soz);
       } else {
         iseSoyle.current(emir.kalan);
       }
+    };
+    baskaModel.current = (soru, adi) => {
+      // Only the user changes it: nothing an agent has read does.
+      const emir = modelAnilirMi(soru, sor.modeller)
+        ? anlasilanModel(adi, sor.modeller, sor.kullanilan.ajan)
+        : ({ tur: "yok" } as const);
+      modelSoyle.current(emir).catch(bildir);
     };
     verIsi.current = (metin, kim) => {
       const { oYapacak } = KARSILIKLAR[ayar.dil];
@@ -1281,6 +1295,12 @@ export function useSesliSohbet({
     if (isaretli && sonSozu.trim().startsWith(BILGISAYAR_GEREK)) {
       verilen.current = { harf: yazilan.length, bitti };
       bilgisayarGerek.current(soru, false);
+      return;
+    }
+    if (isaretli && sonSozu.trim().startsWith(BASKA_MODEL)) {
+      clearTimeout(sessizlik.current);
+      verilen.current = { harf: yazilan.length, bitti };
+      baskaModel.current(soru, sonSozu.trim().slice(BASKA_MODEL.length));
       return;
     }
     const yaz = () => {

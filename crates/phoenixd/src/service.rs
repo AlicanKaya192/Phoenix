@@ -580,21 +580,6 @@ impl<L: AgentLauncher> CoreService<L> {
                     to_session_id,
                 })
             }
-            Request::PreviewMove { session_id, agent } => self
-                .core
-                .preview_move(&session_id, agent)
-                .map(|preview| ResponseBody::MovePreview { preview })
-                .map_err(core_error),
-            Request::MoveSession {
-                session_id,
-                agent,
-                fingerprint,
-            } => self
-                .core
-                .move_session(&session_id, agent, &fingerprint)
-                .await
-                .map(|session_id| ResponseBody::SessionStarted { session_id })
-                .map_err(core_error),
             Request::ForkSession { session_id, seq } => self
                 .core
                 .fork_session(&session_id, seq)
@@ -933,14 +918,19 @@ impl<L: AgentLauncher> CoreService<L> {
                 .map_err(core_error),
             Request::ChangeModel {
                 session_id,
+                agent,
                 model,
                 effort,
-            } => self
-                .core
-                .change_model(&session_id, model, effort)
-                .await
-                .map(|()| ResponseBody::Accepted)
-                .map_err(core_error),
+            } => match agent {
+                Some(agent) => {
+                    self.core
+                        .change_agent(&session_id, agent, model, effort)
+                        .await
+                }
+                None => self.core.change_model(&session_id, model, effort).await,
+            }
+            .map(|()| ResponseBody::Accepted)
+            .map_err(core_error),
             Request::MeasureContext { session_id } => {
                 self.core.measure_context(&session_id).await;
                 Ok(ResponseBody::Accepted)
@@ -1778,8 +1768,7 @@ pub(crate) fn core_error(failure: CoreError) -> RpcError {
         | CoreError::InvalidGuideline
         | CoreError::UnreadableFile
         | CoreError::FileChanged
-        | CoreError::MovingIsOff
-        | CoreError::InvalidMove
+        | CoreError::InvalidAgent
         | CoreError::InvalidFork
         | CoreError::NothingToSummarise
         | CoreError::InvalidRouting
@@ -1792,6 +1781,7 @@ pub(crate) fn core_error(failure: CoreError) -> RpcError {
         CoreError::NoSummary | CoreError::NoScratchFolder(_) => {
             error(ErrorCode::Internal, &failure.to_string())
         }
+        CoreError::AgentAtWork => error(ErrorCode::AgentAtWork, &failure.to_string()),
         CoreError::ConversationChanged => {
             error(ErrorCode::ConversationChanged, &failure.to_string())
         }

@@ -10,11 +10,6 @@ use ts_rs::TS;
 pub struct WorkspaceSettings {
     /// A session started in a repository works in a worktree of its own.
     pub worktree_per_session: bool,
-    /// A chat may be moved to another provider's agent, which sends what was
-    /// said in it to that provider. Settings saved before this existed read
-    /// as off.
-    #[serde(default)]
-    pub moving_chats_on: bool,
     /// Agents may show the user a skill they made of finished work. The user
     /// adds it or not.
     #[serde(default)]

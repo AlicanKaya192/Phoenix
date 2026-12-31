@@ -683,6 +683,14 @@ export function sohbetDurumu(olaylar: readonly Event[], ajan: AjanTuru = "claude
         durum.caba = olay.effort;
         durum.kural = null;
         break;
+      case "agent_changed":
+        // Which model it is comes with the next event.
+        durum.ajan = olay.agent;
+        durum.model = null;
+        durum.secilenModel = null;
+        durum.caba = null;
+        durum.kural = null;
+        break;
       case "effort_chosen":
         durum.caba = olay.effort;
         break;

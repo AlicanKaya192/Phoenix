@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useSecimMetinleri } from "../ajanSecimi/metinler";
 import { AjanLogosu } from "../ortak/AjanLogosu";
-import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
+import { AJAN_ADLARI } from "../ortak/ajanlar";
 import { modelAdi } from "../ortak/modelAdi";
 import { Simge } from "../ortak/Simge";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
@@ -8,7 +9,7 @@ import { Akis } from "../sohbet/Akis";
 import { AjanModelSayfasi } from "./AjanModelSayfasi";
 import { sohbetHali, telefonIcin } from "./bekleyenler";
 import { KullanimDugmesi, KullanimSayfasi } from "./KullanimSayfasi";
-import type { MobilKabuk } from "./kabuk";
+import { type MobilKabuk, sorunMu } from "./kabuk";
 import { MobilYazma } from "./MobilYazma";
 import { useMobilMetinleri } from "./metinler";
 import { useYerAdi } from "./SohbetSatiri";
@@ -26,8 +27,6 @@ interface MobilSohbetProps {
   sohbet: SessionSummary;
   onGeri: () => void;
   onMenu: () => void;
-  onTasindi: (kimlik: string) => void;
-  onYeni: (ajan: AjanTuru) => void;
   /** The app's pages, below what is written. */
   cubuk: ReactNode;
 }
@@ -39,11 +38,10 @@ export function MobilSohbet({
   sohbet,
   onGeri,
   onMenu,
-  onTasindi,
-  onYeni,
   cubuk,
 }: MobilSohbetProps) {
   const m = useMobilMetinleri();
+  const secim = useSecimMetinleri();
   const yeri = useYerAdi();
   const { kayitlar, kaydiGetir, cagir, yetki, hat } = bilgisayar;
   const kimlik = sohbet.session_id;
@@ -51,10 +49,10 @@ export function MobilSohbet({
   const durum = sohbetHali(sohbet, olaylar ?? YOK);
   const ogeler = useMemo(() => telefonIcin(durum.ogeler), [durum.ogeler]);
   const cevaplar = useCevaplar(kabuk, bilgisayar, kimlik);
-  const [hata, setHata] = useState(false);
+  const [hata, setHata] = useState<string | null>(null);
   const [acik, setAcik] = useState<"ajan" | "kullanim" | null>(null);
   const kapat = () => setAcik(null);
-  const ajan = sohbet.agent ?? "claude";
+  const { ajan } = durum;
   // A model just picked has the list's name until the agent says its own.
   const modelinAdi =
     bilgisayar.modeller.get(ajan)?.find(({ id }) => id === durum.model)?.name ??
@@ -87,13 +85,14 @@ export function MobilSohbet({
 
   /** Whether the computer has taken it. */
   const yap = async (cagri: Parameters<typeof cagir>[0]): Promise<boolean> => {
-    setHata(false);
+    setHata(null);
     try {
       await cagir(cagri);
       return true;
     } catch (sorun) {
       console.warn("phoenix: the computer did not take it", sorun);
-      setHata(true);
+      const calisiyor = sorunMu(sorun) && sorun.kind === "refused" && sorun.why === "agent_at_work";
+      setHata(calisiyor ? secim.calisiyor(AJAN_ADLARI[ajan].ad) : m.gonderilemedi);
       return false;
     }
   };
@@ -133,7 +132,7 @@ export function MobilSohbet({
         {hata && (
           <p className="mbl-hata mbl-altta" role="alert">
             <Simge ad="alert" boyut={16} />
-            {m.gonderilemedi}
+            {hata}
           </p>
         )}
         {yetki.writes ? (
@@ -173,16 +172,16 @@ export function MobilSohbet({
           bilgisayar={bilgisayar}
           ajan={ajan}
           model={durum.secilenModel}
-          onModel={(_, { id, efforts }) =>
+          onModel={(secilen, { id, efforts }) =>
             void yap({
               do: "change_model",
               session_id: kimlik,
+              ...(secilen !== ajan && { agent: secilen }),
               model: id,
               // How hard it works stays as it was, where the new one knows that.
               effort: durum.caba && efforts?.includes(durum.caba) ? durum.caba : null,
             })
           }
-          suren={{ oturum: kimlik, onTasindi, onYeni }}
           onKapat={kapat}
         />
       )}

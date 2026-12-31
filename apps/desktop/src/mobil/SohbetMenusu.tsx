@@ -61,7 +61,7 @@ export function SohbetMenusu({ bilgisayar, sohbet, onSilindi, onKapat }: SohbetM
   if (sayfa === "sil") {
     return (
       <AltSayfa baslik={m.silinsinMi} onKapat={onKapat}>
-        <div className="mbl-tasima">
+        <div className="mbl-soru-kutusu">
           <p>
             <b>{sohbet.title}</b>
           </p>
@@ -144,7 +144,7 @@ function AdFormu({ ilk, gidiyor, onKaydet, children }: AdFormuProps) {
     onKaydet(ad.trim());
   };
   return (
-    <form className="mbl-tasima" onSubmit={kaydet}>
+    <form className="mbl-soru-kutusu" onSubmit={kaydet}>
       <input
         className="mbl-kutu"
         aria-label={m.sohbetinAdi}

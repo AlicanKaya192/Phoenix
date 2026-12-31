@@ -18,7 +18,6 @@ import type { AuditFinding } from "../../protokol/uretilen/AuditFinding";
 import type { AuditState } from "../../protokol/uretilen/AuditState";
 import type { PolicyState } from "../../protokol/uretilen/PolicyState";
 import type { SecurityAudit } from "../../protokol/uretilen/SecurityAudit";
-import { useTasimaMetinleri } from "../../tasima/metinler";
 import { useTelefonMetinleri } from "../../telefon/metinler";
 import { useTarihMetni } from "../../uygulama/tarihMetni";
 import { useVaultMetinleri } from "../../vault/metinler";
@@ -59,7 +58,6 @@ function useMadde(simdi: Date): (bulgu: AuditFinding) => Madde {
   const m = useGuvenlikMetinleri();
   const ayar = useAyarMetinleri();
   const codex = useCodexIzinMetinleri();
-  const tasima = useTasimaMetinleri();
   const mcp = useMcpMetinleri();
   const kuyruk = useBirlestirmeMetinleri();
   const odalar = useEkipOdasiMetinleri();
@@ -217,11 +215,6 @@ function useMadde(simdi: Date): (bulgu: AuditFinding) => Madde {
         };
       case "merge_queues":
         return { metin: kuyruk.denetim(bulgu.count), ayrinti: ayarHali(state) };
-      case "moving_chats":
-        return {
-          metin: `${tasima.ayar}: ${bulgu.on ? m.acik : m.kapali}`,
-          ayrinti: birlesik(ayarHali(state), bulgu.on && ayar.sayfalar.genel),
-        };
       case "model_routing":
         return {
           metin: `${yonlendirme.baslik}: ${bulgu.on ? m.acik : m.kapali}`,

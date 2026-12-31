@@ -77,7 +77,6 @@ class SahteCekirdek implements AyarlarCekirdegi {
           type: "workspace_settings",
           settings: {
             worktree_per_session: false,
-            moving_chats_on: false,
             skill_suggestions_on: false,
           },
         };
@@ -309,7 +308,7 @@ describe("the security page", () => {
     const satirlar = within(yuzeyler).getAllByRole<HTMLButtonElement>("switch");
     expect(satirlar.map((satir) => satir.getAttribute("aria-label"))).toEqual([
       "MCP sunucuları",
-      "Sohbet taşıma",
+      "Sohbeti başka ajanla sürdürme",
       "Vault'un ajanlara açılması",
     ]);
     for (const satir of satirlar) {
@@ -411,16 +410,6 @@ describe("the security page", () => {
 });
 
 describe("the other pages", () => {
-  it("lock moving a chat to another provider", async () => {
-    ac(etkin({ moving_chats: false }), "genel");
-
-    const ad = "Sohbeti başka sağlayıcıya taşıma";
-    await waitFor(async () => expect((await anahtar(ad)).disabled).toBe(true));
-    kapaliVeNedenli(await anahtar(ad), "Politika sohbet taşımayı kapatır.");
-    expect(screen.getAllByRole<HTMLButtonElement>("switch", { checked: false })).toHaveLength(3);
-    expect(screen.getAllByRole("switch").filter((oge) => nedeni(oge) !== "")).toHaveLength(1);
-  });
-
   it("lock what agents may do with the vault, and leave the vault to the user", async () => {
     ac(etkin({ vault_for_agents: false }), "vault");
 

@@ -21,6 +21,7 @@ const KNOWN_EVENT_TYPES: Record<EventType, true> = {
   model_left_to_agent: true,
   effort_chosen: true,
   model_changed: true,
+  agent_changed: true,
   model_routed: true,
   definition_chosen: true,
   user_message: true,

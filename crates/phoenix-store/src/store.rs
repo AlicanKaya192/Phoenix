@@ -319,11 +319,17 @@ impl Store {
             )
         };
         // A branch says what it is before its agent has started.
-        let started_or_forked = |field: &str| {
-            let started = first_field("session_started", field);
-            let forked = first_field("session_forked", field);
-            format!("coalesce({started}, {forked})")
-        };
+        let cwd = format!(
+            "coalesce({}, {})",
+            first_field("session_started", "cwd"),
+            first_field("session_forked", "cwd"),
+        );
+        // The user may have had another one go on with it.
+        let agent = "(SELECT json_extract(last.payload, '$.agent') FROM events last
+                      WHERE last.session_id = events.session_id
+                        AND json_extract(last.payload, '$.type')
+                            IN ('session_started', 'agent_changed', 'session_forked')
+                      ORDER BY last.seq DESC LIMIT 1)";
         let sql = format!(
             "SELECT session_id, min(at_ms), max(at_ms),
                     coalesce({run_name}, nullif({name_before}, ''), {own_title}, {title},
@@ -339,8 +345,6 @@ impl Store {
             name_before = first_field("chat_taken_over", "title"),
             brought_from = first_field("chat_taken_over", "source"),
             forked_title = first_field("session_forked", "title"),
-            cwd = started_or_forked("cwd"),
-            agent = started_or_forked("agent"),
             forked_from = first_field("session_forked", "from_session_id"),
             under = first_field("opened_under", "parent_session_id"),
             beside_session = first_field("spoken_to", "beside_session"),
@@ -492,16 +496,28 @@ impl Store {
     /// names no window says nothing and is passed over.
     pub fn latest_quotas(&self) -> Result<Vec<AgentQuota>, StoreError> {
         let mut statement = self.connection.prepare(
-            "WITH agents AS (
-                 SELECT session_id, json_extract(payload, '$.agent') AS agent FROM events
-                 WHERE json_extract(payload, '$.type') = 'session_started'
-                 GROUP BY session_id
+            // Whose it is says what came before it: another agent may have
+            // gone on with the session. One may tell before it has started.
+            "WITH told AS (
+                 SELECT session_id, seq, at_ms, payload,
+                        json_extract(payload, '$.type') = 'quota_updated' AS is_quota
+                 FROM events
+                 WHERE json_extract(payload, '$.type')
+                       IN ('session_started', 'agent_changed', 'quota_updated')
+             ), placed AS (
+                 SELECT seq, at_ms, payload, is_quota,
+                        coalesce(
+                            max(iif(is_quota, NULL, seq))
+                                OVER (PARTITION BY session_id ORDER BY seq),
+                            min(iif(is_quota, NULL, seq)) OVER (PARTITION BY session_id)
+                        ) AS began
+                 FROM told
              )
-             SELECT agents.agent, max(events.seq), events.at_ms, events.payload
-             FROM events JOIN agents USING (session_id)
-             WHERE json_extract(events.payload, '$.type') = 'quota_updated'
-               AND json_array_length(events.payload, '$.windows') > 0
-             GROUP BY agents.agent ORDER BY agents.agent",
+             SELECT json_extract(began.payload, '$.agent') AS agent,
+                    max(placed.seq), placed.at_ms, placed.payload
+             FROM placed JOIN events began ON began.seq = placed.began
+             WHERE placed.is_quota AND json_array_length(placed.payload, '$.windows') > 0
+             GROUP BY agent ORDER BY agent",
         )?;
         let rows = statement.query_map([], |row| {
             Ok((
@@ -621,6 +637,15 @@ mod tests {
             ("claude-2", 12, quota(&[45.0])),
             // Says nothing, so what was known stays.
             ("claude-1", 13, quota(&[])),
+            // Codex went on with a chat of Claude's.
+            (
+                "claude-2",
+                14,
+                EventKind::AgentChanged {
+                    agent: AgentKind::Codex,
+                },
+            ),
+            ("claude-2", 15, quota(&[7.0])),
         ] {
             store
                 .append(session, at_ms, &kind)
@@ -637,7 +662,7 @@ mod tests {
             read,
             [
                 (AgentKind::Claude, Some(45.0), 12),
-                (AgentKind::Codex, Some(5.0), 11)
+                (AgentKind::Codex, Some(7.0), 15)
             ]
         );
     }

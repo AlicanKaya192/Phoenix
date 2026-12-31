@@ -5,11 +5,9 @@ import { useDevirMetinleri } from "../devir/metinler";
 import { useFarkMetinleri } from "../fark/metinler";
 import { useNoktaMetinleri } from "../noktalar/metinler";
 import { useOnizlemeMetinleri } from "../onizleme/metinler";
-import { AJAN_ADLARI } from "../ortak/ajanlar";
 import { usePlanMetinleri } from "../plan/metinler";
 import { useProjesizMetinleri } from "../projesiz/metinler";
 import { useSohbetMetinleri } from "../sohbet/metinler";
-import { useTasimaMetinleri } from "../tasima/metinler";
 import { useTerminalMetinleri } from "../terminal/metinler";
 import { useUygulamaMetinleri } from "../uygulama/metinler";
 import { useVaultMetinleri } from "../vault/metinler";
@@ -30,7 +28,6 @@ export function useKomutAdlari(): Record<KomutKimligi, string> {
   const { terminal } = useTerminalMetinleri();
   const aktarma = useAktarmaMetinleri();
   const { devret } = useDevirMetinleri();
-  const tasima = useTasimaMetinleri();
   const agac = useAgacMetinleri();
   const plan = usePlanMetinleri();
   const { projesizOturum } = useProjesizMetinleri();
@@ -63,9 +60,6 @@ export function useKomutAdlari(): Record<KomutKimligi, string> {
     devret,
     "once-plan": plan.oncePlan,
     "once-plan-kapat": plan.planIsteme,
-    "tasi-claude": tasima.baslik(AJAN_ADLARI.claude.ad),
-    "tasi-codex": tasima.baslik(AJAN_ADLARI.codex.ad),
-    "tasi-gemini": tasima.baslik(AJAN_ADLARI.gemini.ad),
     "listeden-kaldir": sohbet.listedenKaldir,
     "ayar-ajanlar": ayar.sayfalar.ajanlar,
     "ayar-kurallar": ayar.sayfalar.kurallar,

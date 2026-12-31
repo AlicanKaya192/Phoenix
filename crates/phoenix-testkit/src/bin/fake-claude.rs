@@ -2,7 +2,7 @@
 
 use phoenix_testkit::{
     ANSWER_ARGV_FILE, ANSWER_FILE, ARGV_LOG_VARIABLE, AUTH_FILE, CASSETTE_VARIABLE,
-    INITIALIZE_FILE, VERSION_FILE,
+    HEARD_LOG_VARIABLE, INITIALIZE_FILE, VERSION_FILE,
 };
 use serde_json::{Value, json};
 use std::env;
@@ -71,6 +71,10 @@ fn replay(arguments: &[String]) -> io::Result<()> {
             )?;
             writeln!(output, "{}", control_response(&message["request_id"])?)?;
         } else {
+            if let Some(log) = env::var_os(HEARD_LOG_VARIABLE) {
+                let mut file = OpenOptions::new().create(true).append(true).open(log)?;
+                writeln!(file, "{message}")?;
+            }
             output.write_all(recorded()?.as_bytes())?;
         }
         output.flush()?;

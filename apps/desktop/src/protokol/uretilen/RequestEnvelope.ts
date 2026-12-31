@@ -109,11 +109,7 @@ group?: string,
  * What stands before its name, as the window names it; an empty one
  * takes it away.
  */
-symbol?: string, } } | { "method": "hand_off", "params": { from_session_id: string, to_session_id: string, note: string, } } | { "method": "hand_off_to_new", "params": { from_session_id: string, agent: AgentKind, note: string, } } | { "method": "preview_move", "params": { session_id: string, agent: AgentKind, } } | { "method": "move_session", "params": { session_id: string, agent: AgentKind, 
-/**
- * The preview's.
- */
-fingerprint: string, } } | { "method": "fork_session", "params": { session_id: string, 
+symbol?: string, } } | { "method": "hand_off", "params": { from_session_id: string, to_session_id: string, note: string, } } | { "method": "hand_off_to_new", "params": { from_session_id: string, agent: AgentKind, note: string, } } | { "method": "fork_session", "params": { session_id: string, 
 /**
  * The message's place in the session's log.
  */
@@ -190,6 +186,12 @@ key: string, tool: PlanTool,
  * The tool's input as the agent gave it.
  */
 input: JsonValue, } } | { "method": "set_plan_gate", "params": { session_id: string, on: boolean, } } | { "method": "change_model", "params": { session_id: string, 
+/**
+ * Whose model it is, where another agent is to go on with the chat:
+ * that one is given what was said. Refused with `AgentAtWork` while
+ * the one before has not finished. Absent, the agent stays.
+ */
+agent?: AgentKind, 
 /**
  * `None` leaves it to the agent, as with `effort`.
  */

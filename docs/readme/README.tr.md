@@ -54,7 +54,7 @@ Ada, ekranın üst kenarında duran küçük bir penceredir. Hangi programda olu
 
 Bir iş sürerken başka bir şey de isteyebilirsin. Söylediğin o işle ilgiliyse işe eklenir. İlgisizse Phoenix ona ayrıca cevap verir ve ilk iş durmaz. Phoenix konuşurken adını söylersen susar ve seni dinler. Ses, parlaklık, müzik, saat, pil, ekran kilidi, klasör ve sayfa kaydırma gibi kısa komutlar yapay zekâya gitmeden yerine getirilir.
 
-Phoenix'i çağırınca ada, “Dinliyorum” yazısının altında hangi modelle konuştuğunu gösterir. Yeni sohbet, adada ya da ana pencerede en son seçtiğin modelle başlar. Ayarlar'ın Ada penceresi bölümünde başlangıç modelini ve çabasını sabitleyebilirsin. Söylediğin model başka bir ajanınsa yeni bir sohbet başlar: Phoenix, konuşmanı sana göstermeden başka bir şirkete vermez. Başka bir modele verdiğin işte de böyledir; ona yalnızca o isteğin gider, isteğin önceki sözüne dayanıyorsa bir önceki cümlen de eklenir.
+Phoenix'i çağırınca ada, “Dinliyorum” yazısının altında hangi modelle konuştuğunu gösterir. Yeni sohbet, adada ya da ana pencerede en son seçtiğin modelle başlar. Ayarlar'ın Ada penceresi bölümünde başlangıç modelini ve çabasını sabitleyebilirsin. Söylediğin model başka bir ajanınsa aynı sohbet onunla sürer. Phoenix o ana kadar konuşulanları bir sonraki mesajınla ona verir; anahtara ya da parolaya benzeyen metinler önce gizlenir, düşünce izi ve araç çıktıları gitmez. Geçiş yapmadan başka bir modele verdiğin iş farklıdır: ona yalnızca o isteğin gider, isteğin önceki sözüne dayanıyorsa bir önceki cümlen de eklenir.
 
 ### Neyi sorar
 
@@ -103,7 +103,7 @@ CLI, komut satırından çalışan program demektir. Phoenix bu programları sen
 - **Dallanma:** Bir sohbeti istediğin mesajdan çatallayabilir, altına alt sohbet açabilir ya da seçtiğin yazıyı yan sohbette sorabilirsin.
 - **İş kolları:** Ajan bir işi parçalara bölebilir. Her parça sağda kendi konuşmasıyla açılır.
 - **`@` ile seslenme:** Yazı kutusuna `@` yazar, başka bir ajanı ya da kendi tanımladığın ajanı seçersin. Mesajın son cevapla birlikte ona gider ve kendi sohbetinde açılır.
-- **Sohbeti taşıma:** Bir sohbeti Claude, Codex ve Gemini arasında taşıyabilirsin. Gidecek metni önce görürsün. Kapalı gelir.
+- **Aynı sohbette başka ajan:** Model menüsünden herhangi bir ajanın modelini seç, sohbet hemen onunla sürer. Yeni ajan o ana kadar konuşulanları okur; yani o bölüm onun şirketine de gider.
 - **Sohbetlerini getirme:** Claude Code, Codex ve Antigravity'deki sohbetlerini, istersen bütün bir projeyi, menüden Phoenix'e aktarır ve burada sürdürürsün. ChatGPT ve claude.ai sohbetleri, hesabından indirdiğin veri dosyasıyla gelir. Sohbetler kopyalanır; asılları değişmez.
 - **Önce plan:** Ajandan önce plan isteyebilirsin. Planın bir satırına yorum yazar, onaylamadan işi başlatmazsın.
 - **Mesajı zamanlama:** Mesaj bir saat sonra, sabah ya da kullanım hakkın yenilenince gider.

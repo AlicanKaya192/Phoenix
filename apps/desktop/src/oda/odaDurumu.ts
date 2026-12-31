@@ -164,6 +164,10 @@ function oturumHali(olaylar: readonly Event[]): OturumHali {
         hal.ajan = olay.agent;
         hal.model = olay.model ?? hal.model;
         break;
+      case "agent_changed":
+        hal.ajan = olay.agent;
+        hal.model = null;
+        break;
       case "definition_chosen":
         hal.ad = olay.name;
         break;
@@ -411,6 +415,8 @@ export function oturumKimi(
     if (olay.type === "session_started") {
       kim.ajan = olay.agent;
       kim.klasor = olay.cwd;
+    } else if (olay.type === "agent_changed") {
+      kim.ajan = olay.agent;
     } else if (olay.type === "definition_chosen") {
       kim.ad = olay.name;
     }

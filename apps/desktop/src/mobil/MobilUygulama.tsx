@@ -196,13 +196,6 @@ export function MobilUygulama({ kabuk, surum }: { kabuk: MobilKabuk; surum?: str
             sohbet={acikSohbet}
             onGeri={geriGit}
             onMenu={() => setMenusu(acikSohbet.session_id)}
-            onTasindi={sohbetAc}
-            onYeni={(ajan) =>
-              setUstteki({
-                tur: "yeni",
-                baslangic: { ajan, klasor: acikSohbet.scratch ? null : acikSohbet.cwd },
-              })
-            }
             cubuk={cubuk}
           />
         </>

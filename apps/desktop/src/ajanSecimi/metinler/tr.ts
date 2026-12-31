@@ -25,16 +25,8 @@ export const tr = {
   geri: "Geri",
   degistirilemedi: "Model değiştirilemedi; sohbet eskisiyle sürüyor.",
   /** For an agent the chat was not begun with. */
-  baska: {
-    baslik: (ad: string) => `Bu sohbet ${ad} ile sürüyor`,
-    tasinir: (ad: string) => `Konuşma ${ad} tarafına taşınır; önce ne gideceğini görürsün.`,
-    kapali: (ad: string) =>
-      `Bu sohbeti ${ad} ile sürdürmek için sohbet taşıma açık olmalı; şu an kapalı.`,
-    tasinmaz: (ad: string) => `Projesiz bir sohbet ${ad} tarafına taşınamaz.`,
-    tasi: (ad: string) => `${ad} ile sürdür`,
-    ayar: "Ayarı aç",
-    yeni: (ad: string) => `${ad} ile yeni sohbet`,
-  },
+  calisiyor: (ad: string) =>
+    `${ad} şu an çalışıyor. İşi bitince ya da durdurunca başka modele geçebilirsin.`,
   /** Above a chat, once an agent goes on with another model by itself. */
   yeniModel: {
     cikti: (model: string) => `Yeni model çıktı: ${model}`,

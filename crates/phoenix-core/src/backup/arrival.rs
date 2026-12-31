@@ -589,20 +589,15 @@ fn roles(was: Option<&str>, is: Option<&str>, closed: &mut Vec<BackupClosed>) ->
 fn workspace(was: Option<&str>, _: Option<&str>, closed: &mut Vec<BackupClosed>) -> Value {
     let WorkspaceSettings {
         worktree_per_session,
-        moving_chats_on,
         skill_suggestions_on,
     } = was
         .and_then(|saved| serde_json::from_str(saved).ok())
         .unwrap_or_default();
-    if moving_chats_on {
-        closed.push(BackupClosed::MovingChats);
-    }
     if skill_suggestions_on {
         closed.push(BackupClosed::SkillSuggestions);
     }
     json!(WorkspaceSettings {
         worktree_per_session,
-        moving_chats_on: false,
         skill_suggestions_on: false,
     })
 }
@@ -889,7 +884,7 @@ mod tests {
             ),
             (
                 WORKSPACE_SETTINGS,
-                json!({"worktree_per_session": true, "moving_chats_on": true, "skill_suggestions_on": true}),
+                json!({"worktree_per_session": true, "skill_suggestions_on": true}),
             ),
             (
                 VAULT_SETTINGS,
@@ -943,7 +938,7 @@ mod tests {
         assert_eq!(read(&arrival, SAVED_RULES), json!([]));
         assert_eq!(
             read(&arrival, WORKSPACE_SETTINGS),
-            json!({"worktree_per_session": true, "moving_chats_on": false, "skill_suggestions_on": false})
+            json!({"worktree_per_session": true, "skill_suggestions_on": false})
         );
         assert_eq!(
             read(&arrival, VAULT_SETTINGS),
@@ -993,7 +988,6 @@ mod tests {
                 BackupClosed::SpokenSearch,
                 BackupClosed::KeptClosed { count: 2 },
                 BackupClosed::KeptAnswers { count: 1 },
-                BackupClosed::MovingChats,
                 BackupClosed::SkillSuggestions,
                 BackupClosed::VaultForAgents,
                 BackupClosed::MemoryForAgents,

@@ -557,6 +557,12 @@ function useOturumlar(cekirdek: AdaCekirdegi) {
       ) {
         void yenile();
       }
+      if (olay.type === "agent_changed") {
+        const { session_id, agent } = olay;
+        setOturumlar((onceki) =>
+          onceki.map((aday) => (aday.session_id === session_id ? { ...aday, agent } : aday)),
+        );
+      }
     });
     cekirdek
       .baslat()

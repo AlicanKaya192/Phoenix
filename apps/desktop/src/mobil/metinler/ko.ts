@@ -112,7 +112,6 @@ export const ko: MobilMetinleri = {
   ajanVeModel: "에이전트와 모델",
   modellerAliniyor: "모델을 가져오는 중…",
   modelYok: (ad: string) => `${ad} 모델을 가져오지 못했습니다.`,
-  tasimaNerede: "컴퓨터의 설정 › 일반에서 켤 수 있습니다.",
   sohbetMenusu: "대화 메뉴",
   sohbetiSil: "대화 삭제",
   silinsinMi: "이 대화를 삭제할까요?",

@@ -5,10 +5,8 @@ import { useFarkMetinleri } from "../fark/metinler";
 import { useNoktaMetinleri } from "../noktalar/metinler";
 import { useOnizlemeMetinleri } from "../onizleme/metinler";
 import { oklarlaGez, useAcilirMenu } from "../ortak/acilirMenu";
-import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { Simge, type SimgeAdi } from "../ortak/Simge";
 import { usePlanMetinleri } from "../plan/metinler";
-import { useTasimaMetinleri } from "../tasima/metinler";
 import { useSohbetMetinleri } from "./metinler";
 import "../ortak/ortak.css";
 
@@ -28,8 +26,6 @@ export interface OturumMenusuIslevleri {
   oncePlan?: { acik: boolean; onDegistir: (acik: boolean) => void };
   /** Absent while the agent works. */
   onKaldir?: () => void;
-  /** The other providers' agents the chat can move to; absent while moving is off. */
-  tasima?: { hedefler: readonly AjanTuru[]; onTasi: (hedef: AjanTuru) => void };
 }
 
 interface OturumMenusuProps {
@@ -44,7 +40,6 @@ export function OturumMenusu({ baslik, islevler }: OturumMenusuProps) {
   const fark = useFarkMetinleri();
   const nokta = useNoktaMetinleri();
   const { onizleme } = useOnizlemeMetinleri();
-  const tasima = useTasimaMetinleri();
   const agac = useAgacMetinleri();
   const plan = usePlanMetinleri();
   const alt = useAltSohbetMetinleri();
@@ -109,11 +104,6 @@ export function OturumMenusu({ baslik, islevler }: OturumMenusuProps) {
             oge("liste", islevler.oncePlan.acik ? plan.planIsteme : plan.oncePlan, () =>
               islevler.oncePlan?.onDegistir(!islevler.oncePlan.acik),
             )}
-          {islevler.tasima?.hedefler.map((hedef) =>
-            oge("arrow", tasima.baslik(AJAN_ADLARI[hedef].ad), () =>
-              islevler.tasima?.onTasi(hedef),
-            ),
-          )}
           {islevler.onKaldir && oge("x", m.listedenKaldir, islevler.onKaldir)}
         </div>
       )}

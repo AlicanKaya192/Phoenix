@@ -25,6 +25,7 @@ export interface Kullanilan {
 const MODELDEN = new Set<Event["type"]>([
   "session_started",
   "model_chosen",
+  "agent_changed",
   "model_changed",
   "effort_chosen",
   "model_routed",
@@ -107,8 +108,10 @@ export function useKullanilan({ cekirdek, sohbet, olaylar, secim, listeler }: Ku
         : modeli(secilen);
     }
     const durum = sohbetDurumu(sohbetin, kimin);
-    const model = modeller.get(kimin)?.find(({ id }) => id === durum.secilenModel) ?? null;
-    const kendisi = modeli({ ajan: kimin, model, caba: durum.caba });
+    // Another one may have gone on with it since the island last looked.
+    const { ajan } = durum;
+    const model = modeller.get(ajan)?.find(({ id }) => id === durum.secilenModel) ?? null;
+    const kendisi = modeli({ ajan, model, caba: durum.caba });
     // What the agent said it runs on is truer than what its list has for it.
     return durum.model && durum.model !== model?.id
       ? { ...kendisi, ad: modelAdi(durum.model) }

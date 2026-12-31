@@ -7,7 +7,6 @@ use phoenix_platform::may_be_changed;
 use phoenix_protocol::{
     AgentKind, AuditCheck, AuditState, ErrorCode, NetworkAccess, PolicyLimits, PolicyProblem,
     PolicyReport, PolicyState, Request, ResponseBody, SessionChoices, VaultSettings,
-    WorkspaceSettings,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenixd::{CoreService, Role, Service, Workspace};
@@ -146,12 +145,6 @@ async fn window_hears_that_it_was_the_policy_that_refused() {
             definition_id: None,
             routing: None,
             choices: SessionChoices::default(),
-        },
-        Request::SetWorkspaceSettings {
-            settings: WorkspaceSettings {
-                moving_chats_on: true,
-                ..WorkspaceSettings::default()
-            },
         },
         Request::SetVaultSettings {
             settings: VaultSettings {

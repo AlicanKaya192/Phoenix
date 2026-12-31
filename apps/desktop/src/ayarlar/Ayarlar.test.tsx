@@ -116,7 +116,6 @@ class SahteCekirdek implements AyarlarCekirdegi {
           type: "workspace_settings",
           settings: {
             worktree_per_session: false,
-            moving_chats_on: false,
             skill_suggestions_on: false,
           },
         };
@@ -342,9 +341,8 @@ describe("Ayarlar: general", () => {
 
     expect(screen.getByRole("heading", { name: "Genel" })).toBeTruthy();
     await waitFor(() => expect(anahtar().getAttribute("aria-checked")).toBe("false"));
-    // Starting with the computer, worktrees and moving chats; all off. The agent's page comes up.
+    // Starting with the computer and worktrees; both off. The agent's page comes up.
     expect(screen.getAllByRole("switch").map((acma) => acma.getAttribute("aria-checked"))).toEqual([
-      "false",
       "false",
       "false",
       "true",

@@ -73,7 +73,6 @@ export type AyarEkrani =
   | "dil"
   | "arama"
   | "dil-almanca"
-  | "tasima"
   | "gorunum"
   | "ada"
   | "ada-sesli"
@@ -226,7 +225,7 @@ function menuSayfasi(ekran: AyarEkrani) {
   ) {
     return "guvenlik";
   }
-  if (ekran === "dil" || ekran === "dil-almanca" || ekran === "tasima" || ekran === "arama") {
+  if (ekran === "dil" || ekran === "dil-almanca" || ekran === "arama") {
     return "genel";
   }
   if (ekran === "telefon-kod" || ekran === "telefon-dogrula") {
@@ -403,14 +402,6 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
       return <YedekTasarimi />;
     case "yedek-geri-yukle":
       return <YedekTasarimi onizleme />;
-    case "tasima":
-      return (
-        <GenelSayfasi
-          acilistaBaslat={false}
-          tasima={{ acik: false, onDegistir: ETKISIZ, ilkSoru: true }}
-          tumu
-        />
-      );
     case "gorunum":
       return <OrnekGorunum />;
     case "hesaplar":

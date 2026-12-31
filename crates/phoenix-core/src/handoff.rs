@@ -101,11 +101,20 @@ pub(crate) fn folder(events: &[Event]) -> Option<PathBuf> {
 /// started; never what any message claims.
 pub(crate) fn started_agent(events: &[Event]) -> Option<AgentKind> {
     events.iter().rev().find_map(|event| match event.kind {
-        EventKind::SessionStarted { agent, .. } | EventKind::SessionForked { agent, .. } => {
-            Some(agent)
-        }
+        EventKind::SessionStarted { agent, .. }
+        | EventKind::SessionForked { agent, .. }
+        | EventKind::AgentChanged { agent } => Some(agent),
         _ => None,
     })
+}
+
+/// What came after the user had another agent go on; all of it where they
+/// never did.
+pub(crate) fn since_agent_changed(events: &[Event]) -> &[Event] {
+    let changed = events
+        .iter()
+        .rposition(|event| matches!(event.kind, EventKind::AgentChanged { .. }));
+    &events[changed.map_or(0, |at| at + 1)..]
 }
 
 /// Whether a session that is not running can be continued.
@@ -117,6 +126,7 @@ pub(crate) fn resumable(events: &[Event]) -> bool {
                 agent_session_id: Some(_),
                 ..
             } | EventKind::SessionForked { .. }
+                | EventKind::AgentChanged { .. }
         )
     })
 }

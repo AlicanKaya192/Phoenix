@@ -6,8 +6,10 @@ export const ONA_DEGIL = "[[nothing]]";
 export const PROJE = "[[project]]";
 /** What the user wants needs the windows of other programs, and that is switched off. */
 export const BILGISAYAR_GEREK = "[[computer]]";
+/** The chat is to go on with another model, whose name follows. */
+export const BASKA_MODEL = "[[model]]";
 
-const ISARETLER = [ISE_AIT, ONA_DEGIL, PROJE, BILGISAYAR_GEREK];
+const ISARETLER = [ISE_AIT, ONA_DEGIL, PROJE, BILGISAYAR_GEREK, BASKA_MODEL];
 
 type Oge = SohbetDurumu["ogeler"][number];
 

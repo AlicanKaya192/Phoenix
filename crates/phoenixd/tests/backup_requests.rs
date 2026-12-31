@@ -811,13 +811,12 @@ async fn a_restore_shows_what_changes_and_takes_effect_at_the_next_start() {
             },
         })
         .await;
-    let moving = WorkspaceSettings {
-        moving_chats_on: true,
+    let shared = WorkspaceSettings {
         worktree_per_session: true,
-        skill_suggestions_on: false,
+        skill_suggestions_on: true,
     };
     bench
-        .ask(Request::SetWorkspaceSettings { settings: moving })
+        .ask(Request::SetWorkspaceSettings { settings: shared })
         .await;
     let file = bench.first_backup().await;
     // What happens after the backup was made.
@@ -856,7 +855,7 @@ async fn a_restore_shows_what_changes_and_takes_effect_at_the_next_start() {
         [
             BackupClosed::ShellCommands,
             BackupClosed::KeepingAnswers,
-            BackupClosed::MovingChats
+            BackupClosed::SkillSuggestions
         ]
     );
 
@@ -891,7 +890,7 @@ async fn a_restore_shows_what_changes_and_takes_effect_at_the_next_start() {
     else {
         panic!("the settings are read");
     };
-    assert!(settings.worktree_per_session && !settings.moving_chats_on);
+    assert!(settings.worktree_per_session && !settings.skill_suggestions_on);
     let listing = bench.list().await;
     assert!(!listing.restore_waits);
     assert_eq!(listing.backups.len(), 2);

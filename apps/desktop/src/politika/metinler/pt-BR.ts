@@ -30,7 +30,7 @@ export const ptBR: PolitikaMetinleri = {
   hicbiri: "A política não permite nenhum provedor.",
   kapatir: {
     mcp: "A política desliga os servidores MCP.",
-    tasima: "A política desliga a mudança de conversas.",
+    tasima: "A política não deixa outro agente continuar uma conversa.",
     vault: "A política fecha o vault para os agentes.",
     kayit: "A política desliga o registro de permissões.",
     yerel: "A política não permite modelos locais.",
@@ -47,7 +47,7 @@ export const ptBR: PolitikaMetinleri = {
   yuzeyler: "O que a política abrange",
   uzakErisim: "Acesso remoto",
   rutinler: "Rotinas",
-  sohbetTasima: "Mudança de conversas",
+  sohbetTasima: "Continuar com outro agente",
   vaultAjanlara: "Abertura do vault aos agentes",
   not: "Só quem edita o arquivo pode mudar a política. O Phoenix não escreve nele e recusa as chamadas de agentes que o citam.",
 

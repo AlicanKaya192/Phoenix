@@ -30,7 +30,7 @@ export const ja: PolitikaMetinleri = {
   hicbiri: "ポリシーはどの提供元も許可していません。",
   kapatir: {
     mcp: "ポリシーにより MCP サーバーはオフです。",
-    tasima: "ポリシーによりチャットの移動はオフです。",
+    tasima: "ポリシーにより、別のエージェントがチャットを引き継ぐことはできません。",
     vault: "ポリシーにより vault はエージェントに閉じられています。",
     kayit: "ポリシーにより許可の保存はオフです。",
     yerel: "ポリシーはローカルモデルを許可していません。",
@@ -47,7 +47,7 @@ export const ja: PolitikaMetinleri = {
   yuzeyler: "ポリシーの対象",
   uzakErisim: "リモートアクセス",
   rutinler: "ルーチン",
-  sohbetTasima: "チャットの移動",
+  sohbetTasima: "別のエージェントで続ける",
   vaultAjanlara: "エージェントへの vault の公開",
   not: "ポリシーを変えられるのはファイルを編集する人だけです。Phoenix はこのファイルに書き込まず、これを指定したエージェントの呼び出しを拒否します。",
 

@@ -81,7 +81,6 @@ use crate::slots::{HeldTurns, TurnSlots};
 use crate::spoken;
 use crate::suggest;
 use crate::threads::{self as chat_threads, ThreadCall};
-use crate::transfer::Transfer;
 use crate::tree::{Forest, KeptSummary, summary_question, summary_tokens};
 use crate::trigger::Triggers;
 use crate::unheard;
@@ -107,11 +106,11 @@ use phoenix_protocol::{
     CodexApproval, CodexWriteScope, CommandRuleConfig, CommandTrial, ComputerUse, Decision,
     DecisionSource, Delivery, DraftAnswer, EndReason, Event, EventKind, Guideline,
     GuidelineCandidate, GuidelineScope, KeptClosed, LEAST_COMPACT_AT, LocalModels, LookChoice,
-    MemoryReply, MemoryRequest, MemorySettings, MemoryTool, ModelSpend, MovePreview,
-    PermissionConfig, PlanTool, PolicyReport, QuotaWait, Risk, RoutingHeld, RoutingQuestion,
-    SavedRule, SearchResult, SessionMark, SessionSummary, SessionTree, SkillChanged, SpokenChat,
-    StartAccess, SuggestedSession, TurnSpend, UntrustedFolder, UserDecision, VaultTool,
-    WatcherReply, WatcherRequest, WorkspaceSettings, is_effort,
+    MemoryReply, MemoryRequest, MemorySettings, MemoryTool, ModelSpend, PermissionConfig, PlanTool,
+    PolicyReport, QuotaWait, Risk, RoutingHeld, RoutingQuestion, SavedRule, SearchResult,
+    SessionMark, SessionSummary, SessionTree, SkillChanged, SpokenChat, StartAccess,
+    SuggestedSession, TurnSpend, UntrustedFolder, UserDecision, VaultTool, WatcherReply,
+    WatcherRequest, WorkspaceSettings, is_effort,
 };
 use phoenix_protocol::{PictureWindow, TakenPicture};
 use phoenix_store::{DatabaseKey, SearchWords, SecretVault, StoreError, StoredCard};
@@ -191,11 +190,11 @@ pub enum CoreError {
     InvalidLimit,
     #[error("work can be handed only to another session, with a note or a reply to carry")]
     InvalidHandoff,
-    #[error("moving a chat to another provider is turned off")]
-    MovingIsOff,
-    #[error("a chat can be moved only to another provider's agent, with a message to carry")]
-    InvalidMove,
-    #[error("the chat is no longer the one the user saw")]
+    #[error("this agent cannot go on with a chat another one began")]
+    InvalidAgent,
+    #[error("the agent has not finished yet")]
+    AgentAtWork,
+    #[error("the document is no longer the one the user saw")]
     ConversationChanged,
     #[error("this agent does not sum its conversation up when told to")]
     NotCompactable,
@@ -308,6 +307,21 @@ fn chosen_effort(events: &[Event]) -> Option<String> {
         _ => None,
     });
     last.flatten().cloned()
+}
+
+/// Whether the agent has not finished, or has not come yet to what the user
+/// wrote last.
+fn has_work(record: &[Event]) -> bool {
+    let waits = record
+        .iter()
+        .rev()
+        .take_while(|event| !matches!(event.kind, EventKind::SessionEnded { .. }))
+        .find_map(|event| match &event.kind {
+            EventKind::TurnWaiting { .. } => Some(true),
+            EventKind::UserMessage { .. } | EventKind::HandoffDelivered { .. } => Some(false),
+            _ => None,
+        });
+    waits == Some(true) || spoken::is_at_work(record)
 }
 
 /// Whether a turn is to be held to more than its agent can be: a plugin's
@@ -1406,6 +1420,84 @@ impl<L: AgentLauncher> Core<L> {
         Ok(())
     }
 
+    /// Has another agent go on with the chat, in the same place and as the
+    /// same agent of the user's. Its program starts with the next message and
+    /// is given what was said with that one; until then nothing goes to it.
+    /// No answer given for this session holds for it.
+    pub async fn change_agent(
+        &self,
+        session_id: &str,
+        agent: AgentKind,
+        model: Option<String>,
+        effort: Option<String>,
+    ) -> Result<(), CoreError> {
+        // Meanwhile no message can start the one before again.
+        let resuming = self.resuming.lock().await;
+        let record = self.recorder.events_after(session_id, 0)?;
+        // One that has just been started has not announced itself yet.
+        let Some(before) = handoff::started_agent(&record) else {
+            return Err(match self.running(session_id) {
+                true => CoreError::AgentAtWork,
+                false => CoreError::UnknownSession,
+            });
+        };
+        if before == agent {
+            drop(resuming);
+            return self.change_model(session_id, model, effort).await;
+        }
+        self.may_go_on_with(agent, &record, model.as_deref(), effort.as_deref())?;
+        if has_work(&record) {
+            return Err(CoreError::AgentAtWork);
+        }
+        let running = lock(&self.shared.sessions)
+            .get_mut(session_id)
+            .filter(|entry| !entry.commands.is_closed())
+            .map(|entry| (entry.commands.clone(), entry.task.take()));
+        if let Some(running) = running {
+            end(running).await;
+        }
+        self.recorder
+            .record(session_id, &EventKind::AgentChanged { agent })?;
+        self.recorder
+            .record(session_id, &EventKind::ModelChanged { model, effort })?;
+        Ok(())
+    }
+
+    /// Refuses at once what would only fail with the next message.
+    fn may_go_on_with(
+        &self,
+        agent: AgentKind,
+        record: &[Event],
+        model: Option<&str>,
+        effort: Option<&str>,
+    ) -> Result<(), CoreError> {
+        self.shared.check_provider(agent)?;
+        if !self.shared.limits.chats_may_move() {
+            return Err(CoreError::LockedByPolicy);
+        }
+        // Which plugin's agent it would be is picked as a chat begins.
+        if agent == AgentKind::Plugin {
+            return Err(CoreError::InvalidAgent);
+        }
+        check_choice(agent, model, effort)?;
+        if agent == AgentKind::Local
+            && (model.is_none() || self.shared.is_closed_local(agent, model))
+        {
+            return Err(CoreError::LocalModelUnavailable);
+        }
+        let permissions = self
+            .shared
+            .permissions_of(chosen_definition(record).as_deref());
+        let confined = handoff::folder(record).is_some_and(|cwd| scratch_folder_of(&cwd).is_some());
+        if !can_enforce(agent, permissions) || (confined && !can_confine(agent)) {
+            return Err(CoreError::PermissionNotEnforceable);
+        }
+        if is_contained(record) {
+            self.shared.contain(agent)?;
+        }
+        Ok(())
+    }
+
     /// Asks the session's agent what fills its context.
     pub async fn measure_context(&self, session_id: &str) {
         // One that does not run has nobody to ask.
@@ -2366,20 +2458,26 @@ impl<L: AgentLauncher> Core<L> {
             return Ok(None);
         }
         let effort = chosen_effort(&events);
-        let agent_session_id = events.iter().rev().find_map(|event| match &event.kind {
-            EventKind::SessionStarted {
-                agent_session_id, ..
-            } => agent_session_id.clone(),
-            _ => None,
-        });
+        let with_this_agent = handoff::since_agent_changed(&events);
+        let agent_session_id = with_this_agent
+            .iter()
+            .rev()
+            .find_map(|event| match &event.kind {
+                EventKind::SessionStarted {
+                    agent_session_id, ..
+                } => agent_session_id.clone(),
+                _ => None,
+            });
         let opening = Opening {
             message,
             preface: match agent_session_id {
                 Some(_) => None,
+                // It is given the record as its own history.
+                None if agent == AgentKind::Local => None,
                 None => crate::transfer::brought_along(&events, agent, &self.transfer_key)
                     .or_else(|| unheard::preface(&events)),
             },
-            cut_off: cut_off::unsettled(&events).map_or_else(Vec::new, |(_, calls)| calls),
+            cut_off: cut_off::unsettled(with_this_agent).map_or_else(Vec::new, |(_, calls)| calls),
         };
         let request = LaunchRequest {
             compact_at: None,
@@ -2735,114 +2833,6 @@ impl<L: AgentLauncher> Core<L> {
         Ok(())
     }
 
-    /// What would go to `agent` if the session's conversation moved to it.
-    pub fn preview_move(
-        &self,
-        session_id: &str,
-        agent: AgentKind,
-    ) -> Result<MovePreview, CoreError> {
-        let record = self.movable_record(session_id)?;
-        Ok(self.transfer(session_id, &record, agent)?.preview())
-    }
-
-    /// Starts a session of `agent` in the same folder with the conversation
-    /// the user saw under `fingerprint`, and gives its id. The session it
-    /// comes from stays as it is. The new one runs as the same agent of the
-    /// user's, so what that one may not do stays closed; no answer given in
-    /// the old session holds in it.
-    pub async fn move_session(
-        &self,
-        session_id: &str,
-        agent: AgentKind,
-        fingerprint: &str,
-    ) -> Result<String, CoreError> {
-        self.move_as(session_id, agent, fingerprint, |_| {}, |_| {})
-            .await
-    }
-
-    /// The same. `word` may change the message the new session begins with,
-    /// and `on_ready` hears its id before anything is told of it.
-    async fn move_as(
-        &self,
-        session_id: &str,
-        agent: AgentKind,
-        fingerprint: &str,
-        word: impl FnOnce(&mut Message),
-        on_ready: impl FnOnce(&str),
-    ) -> Result<String, CoreError> {
-        let record = self.movable_record(session_id)?;
-        let transfer = self.transfer(session_id, &record, agent)?;
-        if transfer.fingerprint != fingerprint {
-            return Err(CoreError::ConversationChanged);
-        }
-        let cwd = handoff::folder(&record).ok_or(CoreError::UnknownSession)?;
-        if !cwd.is_dir() {
-            return Err(CoreError::MissingFolder);
-        }
-        let request = LaunchRequest {
-            compact_at: None,
-            note: chat_note::answer(&record),
-            spoken: spoken::of(&record),
-            agent,
-            session_id: new_id(),
-            cwd,
-            resume: None,
-            fork: None,
-            model: None,
-            effort: None,
-            instructions: None,
-            codex: CodexAccess::default(),
-            contained: None,
-            local: None,
-            plugin: None,
-            vault: None,
-            plan_key: None,
-            memory_key: None,
-            room_key: None,
-            computer_key: None,
-            browser_key: None,
-            suggest_skills: false,
-            sets_up: true,
-            starts_threads: true,
-            uses_phone: false,
-            unwatched: None,
-            tool_servers: Vec::new(),
-        };
-        let new_session_id = request.session_id.clone();
-        let mut message = transfer.message();
-        word(&mut message);
-        self.launch_session(request, chosen_definition(&record), message, || {
-            on_ready(&new_session_id);
-            self.shared
-                .plans
-                .pass_on(session_id, &new_session_id, false)?;
-            self.recorder
-                .record(&new_session_id, &transfer.received())?;
-            Ok(())
-        })
-        .await?;
-        Ok(new_session_id)
-    }
-
-    /// The record of a session the user may move, while the setting is on.
-    fn movable_record(&self, session_id: &str) -> Result<Vec<Event>, CoreError> {
-        if !self.workspace_settings().moving_chats_on {
-            return Err(CoreError::MovingIsOff);
-        }
-        Ok(self.recorder.events_after(session_id, 0)?)
-    }
-
-    fn transfer(
-        &self,
-        session_id: &str,
-        record: &[Event],
-        agent: AgentKind,
-    ) -> Result<Transfer, CoreError> {
-        self.shared.check_provider(agent)?;
-        let running = self.running(session_id);
-        Transfer::from_record(session_id, record, running, agent, &self.transfer_key)
-    }
-
     fn running(&self, session_id: &str) -> bool {
         lock(&self.shared.sessions)
             .get(session_id)
@@ -2876,19 +2866,15 @@ impl<L: AgentLauncher> Core<L> {
             .map(|entry| (entry.agent, entry.cwd.clone()))
     }
 
-    /// What holds of the choices under "General".
+    /// The choices under "General".
     pub fn workspace_settings(&self) -> WorkspaceSettings {
         self.shared.workspace_settings()
     }
 
     pub fn save_workspace_settings(&self, settings: WorkspaceSettings) -> Result<(), CoreError> {
-        let changed = self
-            .shared
-            .chosen_workspace()
-            .changed_to(settings, &self.shared.limits)?;
         Ok(self
             .recorder
-            .set_setting(WORKSPACE_SETTINGS, &changed.to_saved())?)
+            .set_setting(WORKSPACE_SETTINGS, &json!(settings).to_string())?)
     }
 
     /// Takes a session off the list, stopping its agent. Nothing of its
@@ -3482,22 +3468,15 @@ impl Shared {
         self.workspace_settings().skill_suggestions_on
     }
 
-    /// What holds of the choices under "General".
+    /// The choices under "General"; settings that cannot be read fall back to
+    /// the defaults.
     fn workspace_settings(&self) -> WorkspaceSettings {
-        self.chosen_workspace().within(&self.limits)
-    }
-
-    /// What the user chose; settings that cannot be read fall back to the
-    /// defaults.
-    fn chosen_workspace(&self) -> Chosen<WorkspaceSettings> {
-        Chosen::new(
-            self.recorder
-                .setting(WORKSPACE_SETTINGS)
-                .ok()
-                .flatten()
-                .and_then(|saved| serde_json::from_str(&saved).ok())
-                .unwrap_or_default(),
-        )
+        self.recorder
+            .setting(WORKSPACE_SETTINGS)
+            .ok()
+            .flatten()
+            .and_then(|saved| serde_json::from_str(&saved).ok())
+            .unwrap_or_default()
     }
 
     /// One call of the tool that shows a skill, from the session's own agent.

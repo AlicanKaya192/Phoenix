@@ -28,7 +28,6 @@ import { useResimMetinleri } from "../resim/metinler";
 import { useSesMetinleri } from "../sesler/metinler";
 import { SES_OLAYLARI } from "../sesler/sesAyari";
 import { useSesliMetinleri } from "../sesli/metinler";
-import { useTasimaMetinleri } from "../tasima/metinler";
 import { useTelefonMetinleri } from "../telefon/metinler";
 import { useTetikMetinleri } from "../tetik/metinler";
 import { useVaultMetinleri } from "../vault/metinler";
@@ -62,7 +61,6 @@ export function useAyarDizini(sayfalar: readonly CanliSayfa[]): AyarYeri[] {
   const discord = useDiscordMetinleri();
   const dikte = useDikteMetinleri();
   const kayit = useKayitMetinleri();
-  const tasima = useTasimaMetinleri();
   const beceri = useBeceriMetinleri();
   const phoenixBeceri = usePhoenixBeceriMetinleri();
   const oneri = useOneriMetinleri();
@@ -110,7 +108,6 @@ export function useAyarDizini(sayfalar: readonly CanliSayfa[]): AyarYeri[] {
         m.oturumlar,
         [kayit.ayar, kayit.ayarAciklama],
         [m.worktree, m.worktreeAciklama],
-        [tasima.ayar, tasima.ayarAciklama],
         [tarayici.izle.ayar, tarayici.izle.ayarAciklama],
         [m.oturumGecmisi, m.aktarAciklama],
       ],

@@ -155,7 +155,6 @@ export const de: YedekMetinleri = {
     memories: (sayi) =>
       `${adet(sayi, "Gedächtniseintrag", "Gedächtniseinträge")} ohne deine Zustimmung`,
     rooms: (sayi) => `${adet(sayi, "geöffneter Raum", "geöffnete Räume")}`,
-    moving_chats: () => "Chat zu einem anderen Anbieter verschieben",
     skill_suggestions: () => "Skill-Vorschläge der Agenten",
     local_models: () => "Lokale Modelle suchen und nutzen",
     model_routing: () => "Modellwahl durch Regeln",

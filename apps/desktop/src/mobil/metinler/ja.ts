@@ -116,7 +116,6 @@ export const ja: MobilMetinleri = {
   ajanVeModel: "エージェントとモデル",
   modellerAliniyor: "モデルを取得中…",
   modelYok: (ad: string) => `${ad} のモデルを取得できませんでした。`,
-  tasimaNerede: "パソコンの「設定 › 一般」でオンにできます。",
   sohbetMenusu: "チャットのメニュー",
   sohbetiSil: "チャットを削除",
   silinsinMi: "このチャットを削除しますか？",

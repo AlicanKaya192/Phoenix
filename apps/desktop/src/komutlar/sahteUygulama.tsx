@@ -132,7 +132,6 @@ export class SahteCekirdek implements Cekirdek {
           type: "workspace_settings",
           settings: {
             worktree_per_session: false,
-            moving_chats_on: true,
             skill_suggestions_on: false,
           },
         };

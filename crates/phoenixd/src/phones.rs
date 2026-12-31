@@ -583,7 +583,6 @@ fn takes_long(call: &PhoneCall) -> bool {
         PhoneCall::Models { .. }
             | PhoneCall::AskQuotas { .. }
             | PhoneCall::Begin { .. }
-            | PhoneCall::Move { .. }
             | PhoneCall::VaultNotes
     )
 }

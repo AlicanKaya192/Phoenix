@@ -26,15 +26,8 @@ export const en: SecimMetinleri = {
   dahaFazla: "More models",
   geri: "Back",
   degistirilemedi: "The model could not be changed; the chat goes on as before.",
-  baska: {
-    baslik: (ad) => `This chat goes on with ${ad}`,
-    tasinir: (ad) => `The conversation moves to ${ad}; you see first what would be sent.`,
-    kapali: (ad) => `To go on with ${ad}, moving chats has to be allowed; it is off now.`,
-    tasinmaz: (ad) => `A chat without a project cannot move to ${ad}.`,
-    tasi: (ad) => `Continue with ${ad}`,
-    ayar: "Open the setting",
-    yeni: (ad) => `New chat with ${ad}`,
-  },
+  calisiyor: (ad) =>
+    `${ad} is at work. You can go on with another agent once it is done or you stop it.`,
   yeniModel: {
     cikti: (model) => `New model: ${model}`,
     degisti: (model) => `The default model has changed: ${model}`,

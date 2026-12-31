@@ -25,15 +25,7 @@ export const ja: SecimMetinleri = {
   dahaFazla: "その他のモデル",
   geri: "戻る",
   degistirilemedi: "モデルを変更できませんでした。チャットはこれまでの設定で続きます。",
-  baska: {
-    baslik: (ad) => `このチャットは ${ad} で進行中です`,
-    tasinir: (ad) => `会話は ${ad} に移ります。送られる内容を先に確認できます。`,
-    kapali: (ad) => `${ad} で続けるには、チャットの移動を許可する必要があります。今はオフです。`,
-    tasinmaz: (ad) => `プロジェクトのないチャットは ${ad} に移せません。`,
-    tasi: (ad) => `${ad} で続ける`,
-    ayar: "設定を開く",
-    yeni: (ad) => `${ad} で新しいチャット`,
-  },
+  calisiyor: (ad) => `${ad} が作業中です。終わるか停止すると切り替えられます。`,
   yeniModel: {
     cikti: (model) => `新しいモデル: ${model}`,
     degisti: (model) => `既定のモデルが変わりました: ${model}`,

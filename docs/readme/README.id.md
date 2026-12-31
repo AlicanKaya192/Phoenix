@@ -54,7 +54,7 @@ Pulau adalah jendela kecil di tepi atas layar. Di program apa pun kamu berada, d
 
 Kamu bisa meminta hal lain saat pekerjaan masih berjalan. Kalau permintaannya soal pekerjaan itu, ia ditambahkan ke sana. Kalau bukan, Phoenix menjawabnya secara terpisah dan pekerjaan pertama tidak berhenti. Kalau kamu menyebut namanya saat ia sedang bicara, ia diam dan mendengarkanmu. Perintah pendek untuk volume, kecerahan, musik, waktu, baterai, kunci layar, folder, dan gulir halaman dijalankan tanpa dikirim ke AI.
 
-Saat kamu memanggil Phoenix, pulau menampilkan di bawah “Mendengarkan” model mana yang sedang kamu ajak bicara. Obrolan baru dimulai dengan model yang terakhir kamu pilih, di sini atau di jendela utama. Di pengaturan, pada bagian Jendela pulau, kamu juga bisa menetapkan model awal dan tingkat upayanya. Kalau model yang kamu sebut milik agen lain, obrolan baru dimulai: Phoenix tidak memberikan percakapanmu ke perusahaan lain tanpa memperlihatkannya dulu kepadamu. Begitu juga dengan tugas yang kamu berikan ke model lain; yang dikirim hanya permintaan itu, dan kalau permintaannya merujuk ke ucapanmu sebelumnya, kalimatmu yang sebelumnya juga.
+Saat kamu memanggil Phoenix, pulau menampilkan di bawah “Mendengarkan” model mana yang sedang kamu ajak bicara. Obrolan baru dimulai dengan model yang terakhir kamu pilih, di sini atau di jendela utama. Di pengaturan, pada bagian Jendela pulau, kamu juga bisa menetapkan model awal dan tingkat upayanya. Kalau model yang kamu sebut milik agen lain, obrolan yang sama berlanjut dengannya. Bersama pesanmu berikutnya, Phoenix memberikan apa yang sudah dibicarakan; teks yang mirip kunci atau kata sandi disembunyikan dulu, sedangkan jejak pikiran dan keluaran alat tidak ikut. Tugas yang kamu berikan ke model lain tanpa beralih berbeda: yang dikirim hanya permintaan itu, dan kalau permintaannya merujuk ke ucapanmu sebelumnya, kalimatmu yang sebelumnya juga.
 
 ### Yang ditanyakan dulu
 
@@ -103,7 +103,7 @@ CLI adalah program yang dijalankan dari baris perintah. Phoenix menjalankan prog
 - **Bercabang:** Kamu bisa mencabangkan obrolan dari pesan mana pun, membuka subobrolan di bawahnya, atau menanyakan bagian teks yang kamu pilih di obrolan samping.
 - **Utas:** Agen bisa membagi pekerjaan menjadi beberapa bagian. Tiap bagian terbuka di kanan dengan percakapannya sendiri.
 - **Memanggil dengan `@`:** Ketik `@` di kotak pesan dan pilih agen lain, atau agen yang kamu buat sendiri. Pesanmu dikirim kepadanya bersama jawaban terakhir, dan terbuka di obrolan tersendiri.
-- **Memindahkan obrolan:** Kamu bisa memindahkan obrolan antara Claude, Codex, dan Gemini. Teks yang akan dikirim kamu lihat dulu. Fitur ini awalnya mati.
+- **Agen lain di obrolan yang sama:** Pilih model dari agen mana pun di menu model, dan obrolan langsung berlanjut dengannya. Agen baru membaca apa yang sudah dibicarakan, jadi bagian itu juga dikirim ke perusahaannya.
 - **Membawa obrolanmu:** Lewat menu, kamu bisa membawa obrolan dari Claude Code, Codex, dan Antigravity, bahkan satu proyek sekaligus, lalu melanjutkannya di sini. Obrolan ChatGPT dan claude.ai diambil dari ekspor data akunmu. Obrolan disalin; aslinya tidak berubah.
 - **Rencana dulu:** Kamu bisa minta agen membuat rencana dulu. Kamu mengomentari baris di rencana itu, dan pekerjaan baru dimulai setelah kamu setujui.
 - **Menjadwalkan pesan:** Pesan dikirim satu jam lagi, pagi hari, atau saat jatah pemakaianmu diperbarui.

@@ -144,7 +144,6 @@ export const en: YedekMetinleri = {
     memory_for_agents: () => "The memory being open to agents",
     memories: (sayi) => `${adet(sayi, "memory", "memories")} without your approval`,
     rooms: (sayi) => `${adet(sayi, "open room", "open rooms")}`,
-    moving_chats: () => "Moving a chat to another provider",
     skill_suggestions: () => "Agents suggesting skills",
     local_models: () => "Looking for and using local models",
     model_routing: () => "Letting rules pick the model",

@@ -23,7 +23,6 @@ class SahteCekirdek {
         type: "workspace_settings",
         settings: {
           worktree_per_session: this.acik,
-          moving_chats_on: false,
           skill_suggestions_on: false,
         },
       };
@@ -77,10 +76,9 @@ describe("the worktree switch on the general page", () => {
         "Yalnızca git depolarında ve yeni oturumlarda geçerlidir. Değişiklikler kendi dalında kalır.",
       ),
     ).toBeTruthy();
-    // Beside it moving chats and showing the agent's page work; the design's other rows have nothing behind them yet.
+    // Beside it showing the agent's page works; the design's other rows have nothing behind them yet.
     expect(grup.getAllByRole("switch").map((dugme) => dugme.getAttribute("aria-label"))).toEqual([
       AD,
-      "Sohbeti başka sağlayıcıya taşıma",
       "Ajanın açtığı sayfa sağda görünsün",
     ]);
     expect(grup.queryAllByRole("button")).toEqual([]);

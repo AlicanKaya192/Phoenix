@@ -4,7 +4,7 @@
 
 use crate::event::{AgentKind, Event};
 use crate::phone_use::{PhoneStep, PhoneStepOutcome};
-use crate::rpc::{AgentModel, AgentQuota, MovePreview, SessionSummary, TurnSpend, UserDecision};
+use crate::rpc::{AgentModel, AgentQuota, SessionSummary, TurnSpend, UserDecision};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use ts_rs::TS;
@@ -205,25 +205,15 @@ pub enum PhoneCall {
     Models {
         agent: AgentKind,
     },
-    /// Another model for a chat that is there already; its agent stays.
+    /// Another model for a chat that is there already.
     ChangeModel {
         session_id: String,
+        /// Another agent that is to go on with it; absent, its agent stays.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        agent: Option<AgentKind>,
         model: Option<String>,
         effort: Option<String>,
-    },
-    /// What would go to `agent`, another provider's; sends nothing. Refused
-    /// while the user has not allowed moving chats at the computer.
-    PreviewMove {
-        session_id: String,
-        agent: AgentKind,
-    },
-    /// Goes on with `agent` in a new chat that begins with the text the user
-    /// saw.
-    Move {
-        session_id: String,
-        agent: AgentKind,
-        /// The preview's.
-        fingerprint: String,
     },
     AnswerPermission {
         session_id: String,
@@ -324,9 +314,6 @@ pub enum PhoneAnswer {
     Models {
         models: Vec<AgentModel>,
     },
-    MovePreview {
-        preview: MovePreview,
-    },
     Statistics {
         turns: Vec<TurnSpend>,
         decisions: Vec<UserDecision>,
@@ -365,10 +352,8 @@ pub enum PhoneDenial {
     NoSuchChat,
     /// The card is answered already, or was withdrawn.
     NotWaiting,
-    /// The user has not allowed moving chats to another provider.
-    MovingIsOff,
-    /// The chat went on after the user saw what would go.
-    ChatChanged,
+    /// Another agent can go on with the chat once this one has finished.
+    AgentAtWork,
     /// The user has no vault, or the note is not there any more.
     NoVault,
     Failed,

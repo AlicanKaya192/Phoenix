@@ -32,8 +32,7 @@ impl From<CoreError> for PhoneDenial {
     fn from(failure: CoreError) -> Self {
         match failure {
             CoreError::UnknownSession => Self::NoSuchChat,
-            CoreError::MovingIsOff => Self::MovingIsOff,
-            CoreError::ConversationChanged => Self::ChatChanged,
+            CoreError::AgentAtWork => Self::AgentAtWork,
             _ => {
                 eprintln!("phoenix: a call of a phone failed: {failure}");
                 Self::Failed
@@ -160,35 +159,19 @@ impl<L: AgentLauncher> Core<L> {
             }
             PhoneCall::ChangeModel {
                 session_id,
+                agent,
                 model,
                 effort,
             } => {
                 allowed(rights.writes)?;
                 self.listed_for_phones(&session_id)?;
-                self.change_model(&session_id, model, effort).await?;
+                match agent {
+                    Some(agent) => {
+                        self.change_agent(&session_id, agent, model, effort).await?;
+                    }
+                    None => self.change_model(&session_id, model, effort).await?,
+                }
                 Ok(PhoneAnswer::Done)
-            }
-            PhoneCall::PreviewMove { session_id, agent } => {
-                allowed(rights.writes)?;
-                self.listed_for_phones(&session_id)?;
-                let preview = self.preview_move(&session_id, agent)?;
-                Ok(PhoneAnswer::MovePreview { preview })
-            }
-            PhoneCall::Move {
-                session_id,
-                agent,
-                fingerprint,
-            } => {
-                allowed(rights.writes)?;
-                self.listed_for_phones(&session_id)?;
-                let as_from_phone = |message: &mut Message| self.mark_as_from(id, message);
-                let show = |new: &str| {
-                    let _ = self.phones.show(new, true);
-                };
-                let session_id = self
-                    .move_as(&session_id, agent, &fingerprint, as_from_phone, show)
-                    .await?;
-                Ok(PhoneAnswer::Begun { session_id })
             }
             PhoneCall::AnswerPermission {
                 session_id,

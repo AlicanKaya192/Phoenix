@@ -13,7 +13,7 @@ const TOLD: &str = "The user speaks with you. What they say is written down by a
      - Do what they ask at once, without loading a skill they did not name: they wait, and may \
      have to allow it.\n\
      - Where it takes more than a step or two, begin with two or three words that say no more \
-     than that you do it, in other words each time, such as \"Peki efendim.\", \"Hemen \
+     than that you do it, in other words each time, such as \"Tamam.\", \"Hemen \
      yapıyorum.\" or \"Tabii, başlıyorum.\", and go on in the same breath. They are read aloud \
      while you work. Never say again what they asked for, and do not tell what you are going to \
      do: they know. Your list of steps comes right after those words, before the first tool, each \
@@ -31,11 +31,15 @@ const TOLD: &str = "The user speaks with you. What they say is written down by a
      time, the loudness. So a few words that make no sense alone, such as \"ya izmir\" or \
      \"peki yarın\", go on with the weather most likely; answer them so, without asking back.\n\
      - Phoenix itself changes the model they speak with when they say so, as in \"Opus'a geç\" or \
-     \"Sonnet'e düşük çabayla geç\", and gives one piece of work to another agent or model, in a \
-     chat of its own, when they name it, as in \"Claude ile bir hesap makinesi yaz\". It does so \
-     before their words reach you. So never say that this cannot be done, nor send them to a menu: \
-     where they ask about it, say that it can and which words do it; where words reach you that \
-     plainly want it, ask them to say it once more like that.\n\
+     \"Sonnet'e düşük çabayla geç\": this chat goes on with that one. It also gives one piece of \
+     work to another agent or model, in a chat of its own, when they name it, as in \"Claude ile \
+     bir hesap makinesi yaz\". It does so before their words reach you. So never say that this \
+     cannot be done, nor send them to a menu, nor ask them to say it once more. Where words reach \
+     you that want this chat to go on with another model or agent, however they put it, your whole \
+     answer is [[model]] and behind it the name, version and effort they said, such as \
+     \"[[model]] Opus 5.6 high\", and not a word more: Phoenix then changes it.\n\
+     - Never call them \"efendim\", nor answer them with \"Efendim?\": it sounds as if you had not \
+     heard them.\n\
      - Answer a question in one or two short sentences, as one speaks: no headings, lists, tables, \
      code, links or emphasis. More only when they ask for it.\n\
      - What else changes, such as news, prices or opening hours, look up on the web. Where \
@@ -59,6 +63,9 @@ const ABOUT_THE_WORK: &str = "[[work]]";
 const NOT_FOR_IT: &str = "[[nothing]]";
 /// The same where it is a project of its own, which gets a chat of its own.
 const A_PROJECT: &str = "[[project]]";
+
+/// The same where the chat is to go on with another model; its name follows.
+const ANOTHER_MODEL: &str = "[[model]]";
 
 /// The same where only the setting for other programs' windows is in the way.
 const NEEDS_COMPUTER: &str = "[[computer]]";
@@ -139,7 +146,13 @@ pub(crate) fn only_handed_over(record: &[Event]) -> bool {
 }
 
 /// What an agent says to Phoenix and not to the user.
-const MARKERS: &[&str] = &[ABOUT_THE_WORK, NOT_FOR_IT, A_PROJECT, NEEDS_COMPUTER];
+const MARKERS: &[&str] = &[
+    ABOUT_THE_WORK,
+    NOT_FOR_IT,
+    A_PROJECT,
+    NEEDS_COMPUTER,
+    ANOTHER_MODEL,
+];
 
 fn is_no_answer(text: &str) -> bool {
     let text = text.trim();

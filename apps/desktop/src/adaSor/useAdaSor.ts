@@ -160,11 +160,9 @@ export interface YeniYer {
   kim?: Secilen;
 }
 
-/** What came of the wish for another model. */
+/** What came of the wish for another model; `calisiyor`: the one before has not finished. */
 export type ModelSonucu =
-  | { tur: "olmadi" }
-  /** `yeni`: that agent begins a chat of its own. */
-  | { tur: "oldu"; kullanilan: Kullanilan; yeni: boolean };
+  { tur: "olmadi" } | { tur: "calisiyor" } | { tur: "oldu"; kullanilan: Kullanilan };
 
 /** Whoever names a model and no effort wants it to try. */
 const SOYLENMEYEN_CABA = "high";
@@ -387,15 +385,30 @@ export function useAdaSor({
   /** `null`: the chat goes on whoever it is with, for what the settings name is for new ones. */
   const beklenenAjan = (): AjanTuru | null =>
     adaninBaslangici().runs_on ? sesleSecilen.current : kiminle(secili.current).ajan;
+  /** The change just made, until the list of the chats has it. */
+  const gecti = useRef<SorulanOturum | null>(null);
+  useEffect(() => {
+    const { kimlik, ajan } = gecti.current ?? {};
+    if (oturumlar.some(({ session_id, agent }) => session_id === kimlik && agent === ajan)) {
+      gecti.current = null;
+    }
+  }, [oturumlar]);
+  /** Another one may go on with the chat than the one it was last spoken in with. */
+  const suankiAjani = ({ kimlik, ajan }: SorulanOturum): AjanTuru =>
+    gecti.current?.kimlik === kimlik
+      ? gecti.current.ajan
+      : (oturumlar.find(({ session_id }) => session_id === kimlik)?.agent ?? ajan);
   /** The chat that was last spoken in, also before Phoenix was closed; not with another agent. */
   const sonSesli = (ajan = beklenenAjan()): SorulanOturum | null => {
     const kayitli = kayitliSesliSohbet();
-    const duruyor = oturumlar.some(
+    const duran = oturumlar.find(
       ({ session_id, removed }) => session_id === kayitli?.kimlik && !removed,
     );
-    return kayitli && duruyor && (ajan === null || kayitli.ajan === ajan)
-      ? { ...kayitli, surdurulen: true }
-      : null;
+    if (!kayitli || !duran) {
+      return null;
+    }
+    const kimin = suankiAjani(kayitli);
+    return ajan === null || kimin === ajan ? { ...kayitli, ajan: kimin, surdurulen: true } : null;
   };
 
   /** What the user named, with the effort it is to work with. */
@@ -629,23 +642,20 @@ export function useAdaSor({
     modeller,
     /** What that one would work with, where the user names no effort. */
     olacagi: (istenen: Secilen): Kullanilan => modeli(secilen(istenen)),
-    /**
-     * From now on the user speaks with that model. The chat goes on with it, unless another agent
-     * has it: what was said here is not handed to that one unseen.
-     */
+    /** From now on the user speaks with that model, in the chat they are in. */
     modelDegistir: async (istenen: Partial<Secilen>): Promise<ModelSonucu> => {
       const suren = simdiki.current ?? sonSesli();
-      const ajan = istenen.ajan ?? suren?.ajan ?? kiminle(secili.current).ajan;
-      const hedef = simdiki.current?.ajan === ajan ? simdiki.current : sonSesli(ajan);
-      const surenModel = hedef?.kimlik === suren?.kimlik ? kullanilan.model : null;
-      const model = istenen.model ?? (istenen.ajan ? null : surenModel);
+      const surenAjan = suren && suankiAjani(suren);
+      const ajan = istenen.ajan ?? surenAjan ?? kiminle(secili.current).ajan;
+      const model = istenen.model ?? (istenen.ajan ? null : kullanilan.model);
       const yeni = secilen({ ajan, model, caba: istenen.caba ?? null });
-      if (hedef && (await duruyorMu(hedef.kimlik).catch(() => true))) {
+      if (suren && (await duruyorMu(suren.kimlik).catch(() => true))) {
         try {
           await cekirdek.istek({
             method: "change_model",
             params: {
-              session_id: hedef.kimlik,
+              session_id: suren.kimlik,
+              ...(ajan !== surenAjan && { agent: ajan }),
               model: yeni.model?.id ?? null,
               effort: yeni.caba,
             },
@@ -654,18 +664,21 @@ export function useAdaSor({
           if (!(hata instanceof IstekHatasi)) {
             console.error("phoenix: the island could not change the model", hata);
           }
-          return { tur: "olmadi" };
+          const calisiyor = hata instanceof IstekHatasi && hata.kod === "agent_at_work";
+          return { tur: calisiyor ? "calisiyor" : "olmadi" };
         }
-      }
-      if (simdiki.current && simdiki.current.kimlik !== hedef?.kimlik) {
-        setOturum(null);
-        setGonderilen(null);
+        const suruyor = { ...suren, ajan };
+        gecti.current = suruyor;
+        if (simdiki.current) {
+          setOturum(suruyor);
+        }
+        sesliSohbetiKaydet({ kimlik: suren.kimlik, ajan });
       }
       setSorun(null);
       sesleSecilen.current = ajan;
-      sesleBekleyen.current = !hedef;
+      sesleBekleyen.current = !suren;
       hatirla(yeni);
-      return { tur: "oldu", kullanilan: modeli(yeni), yeni: suren !== null && !hedef };
+      return { tur: "oldu", kullanilan: modeli(yeni) };
     },
     /** Begins to be left for a piece of work of another's; `oncekineDon` goes back to it. */
     ayril: () => {

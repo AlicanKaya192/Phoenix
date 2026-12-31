@@ -6,7 +6,6 @@ import { useDiscordMetinleri } from "../discord/metinler";
 import type { DiscordAyari } from "../discord/useDiscordDurumu";
 import { KayitAyari } from "../kayit/KayitAyari";
 import { WebAyari } from "../onizleme/WebAyari";
-import { TasimaAyari } from "../tasima/TasimaAyari";
 import { DilSecici } from "./DilSecici";
 import { useAyarMetinleri } from "./metinler";
 import { Acilir, Anahtar, Grup, Satir, Secim } from "./parcalar";
@@ -19,8 +18,6 @@ interface GenelSayfasiProps {
   dilAcik?: boolean;
   /** Whether each new session gets a worktree; `null` until the core says. */
   worktree?: { acik: boolean; onDegistir: (acik: boolean) => void } | null;
-  /** Whether a chat may be moved to another provider; the design has no row for it. */
-  tasima?: { acik: boolean; onDegistir: (acik: boolean) => void; ilkSoru?: boolean } | null;
   /** Asked for after the design, which has no row for either. */
   bildirim?: BildirimAyari | null;
   discord?: DiscordAyari | null;
@@ -40,7 +37,6 @@ export function GenelSayfasi({
   onAcilistaBaslat,
   dilAcik,
   worktree,
-  tasima,
   bildirim,
   discord,
   aktarma,
@@ -114,7 +110,6 @@ export function GenelSayfasi({
               bekliyor={bekliyor}
             />
           </Satir>
-          {tasima && <TasimaAyari {...tasima} bekliyor={bekliyor} />}
           {!tumu && <WebAyari />}
           {aktarma}
           {tumu && (

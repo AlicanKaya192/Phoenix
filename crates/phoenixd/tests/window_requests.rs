@@ -7,7 +7,6 @@ use phoenix_core::{ClaudeLauncher, Core, KeepAwake, Recorder};
 use phoenix_protocol::{
     AgentKind, BrowserRefusal, BrowserReply, BrowserRequest, CommandRuleConfig, ErrorCode,
     LoginReply, LoginRequest, PermissionConfig, Request, ResponseBody, RuleDecision, ShellMode,
-    WorkspaceSettings,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, MASK, Store};
 use phoenixd::{CoreService, Role, Service, Workspace};
@@ -425,39 +424,21 @@ async fn only_the_window_hands_work_over_and_a_bad_handoff_is_an_error_it_can_sh
 }
 
 #[tokio::test]
-async fn only_the_window_moves_a_chat_and_only_once_the_user_turned_it_on() {
-    let (service, _) = service("moving");
-    let preview = || Request::PreviewMove {
+async fn only_the_window_has_another_agent_go_on_with_a_chat() {
+    let (service, _) = service("changing");
+    let change = Request::ChangeModel {
         session_id: "aaaa".to_owned(),
-        agent: AgentKind::Codex,
-    };
-    let moving = || Request::MoveSession {
-        session_id: "aaaa".to_owned(),
-        agent: AgentKind::Codex,
-        fingerprint: "0".to_owned(),
+        agent: Some(AgentKind::Codex),
+        model: None,
+        effort: None,
     };
 
-    for request in [preview(), moving()] {
-        let helper = service.call(Role::Broker, request).await;
-        assert_eq!(helper.expect_err("refused").code, ErrorCode::Forbidden);
-    }
-    for request in [preview(), moving()] {
-        let while_off = service.call(Role::Client, request).await;
-        let refusal = while_off.expect_err("refused");
-        assert_eq!(refusal.code, ErrorCode::InvalidRequest);
-        assert!(refusal.message.contains("turned off"));
-    }
-    let settings = WorkspaceSettings {
-        moving_chats_on: true,
-        ..WorkspaceSettings::default()
-    };
-    service
-        .call(Role::Client, Request::SetWorkspaceSettings { settings })
-        .await
-        .expect("the setting is saved");
-    let once_on = service.call(Role::Client, preview()).await;
+    let helper = service.call(Role::Broker, change.clone()).await;
+    let window = service.call(Role::Client, change).await;
+
+    assert_eq!(helper.expect_err("refused").code, ErrorCode::Forbidden);
     assert_eq!(
-        once_on.expect_err("no such session").code,
+        window.expect_err("no such session").code,
         ErrorCode::UnknownSession
     );
 }

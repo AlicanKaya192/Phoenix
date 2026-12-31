@@ -408,6 +408,7 @@ async fn nothing_waits_for_what_waits_for_somebody_else() {
         window.ask(1, request).await;
         let change = Request::ChangeModel {
             session_id: "s-1".to_owned(),
+            agent: None,
             model: None,
             effort: None,
         };

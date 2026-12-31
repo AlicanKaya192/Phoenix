@@ -142,7 +142,6 @@ export const id: YedekMetinleri = {
     memory_for_agents: () => "Memori terbuka bagi agen",
     memories: (sayi) => `${s(sayi)} catatan memori tanpa persetujuanmu`,
     rooms: (sayi) => `${s(sayi)} ruang yang terbuka`,
-    moving_chats: () => "Memindahkan obrolan ke penyedia lain",
     skill_suggestions: () => "Saran keterampilan dari agen",
     local_models: () => "Mencari dan memakai model lokal",
     model_routing: () => "Pemilihan model oleh aturan",

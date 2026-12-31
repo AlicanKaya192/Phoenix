@@ -162,7 +162,6 @@ import { SonrakiMesajlar } from "../sonra/SonrakiMesajlar";
 import { useSonrakiMesajlar } from "../sonra/useSonrakiMesajlar";
 import { ZamanDugmesi } from "../sonra/ZamanDugmesi";
 import { secilenAdi } from "../sorulanModel/sorulanModel";
-import { CanliTasima } from "../tasima/CanliTasima";
 import { useTelefondaGoster } from "../telefon/useTelefondaGoster";
 import {
   applyTheme,
@@ -254,7 +253,8 @@ function cliOturumuMu(kimlik: string): boolean {
 
 /** The core takes no more with one message. */
 const EN_COK_RESIM = 4;
-const LISTE_YOK: ReadonlyMap<AjanTuru, ModelListesi> = new Map();
+const eklentisiz = (listeler: ReadonlyMap<AjanTuru, ModelListesi>) =>
+  new Map([...listeler].filter(([ajan]) => ajan !== "plugin"));
 
 const CALISTIRMA_BEKLEME_MS = 500;
 
@@ -500,9 +500,6 @@ function CanliEkranlar({
         console.error("phoenix: the shell does not say where a folder can be opened", hata);
       });
   }, [kabuk]);
-  // Whether the user lets chats move between providers, and the one about to.
-  const [tasimaAcik, setTasimaAcik] = useState(false);
-  const [tasinan, setTasinan] = useState<{ oturum: string; hedef: AjanTuru } | null>(null);
   /** The file the changes begin with; without one the first of them. */
   const [farkDosyasi, setFarkDosyasi] = useState<string | undefined>(undefined);
   const [yorumlar, setYorumlar] = useState(new Map<string, FarkYorumu[]>());
@@ -681,15 +678,6 @@ function CanliEkranlar({
   const kurallarAcik = useKurallarAcik(cekirdek, duzenOkundu && !ayarlarAcik);
   const tanimlar = useTanimlar(cekirdek, duzenOkundu && !ayarlarAcik);
 
-  // Read once the core has answered, and again whenever the settings close.
-  useEffect(() => {
-    if (duzenOkundu && acikAyar === null) {
-      void cekirdek.istek({ method: "get_workspace_settings" }).then((cevap) => {
-        setTasimaAcik(cevap.type === "workspace_settings" && cevap.settings.moving_chats_on);
-      });
-    }
-  }, [cekirdek, duzenOkundu, acikAyar]);
-
   /** Lets go of a chat that was deleted; the listener below is older than the panes of now. */
   const silinince = useRef<(kimlik: string) => void>(() => {});
   useEffect(() => {
@@ -698,6 +686,12 @@ function CanliEkranlar({
       // A rule may have picked another agent than the window would have.
       if (olay.type === "model_routed") {
         setBaslatilanlar((onceki) => new Map(onceki).set(olay.session_id, olay.standing.agent));
+      }
+      if (olay.type === "agent_changed") {
+        const { session_id, agent } = olay;
+        setOturumlar((onceki) =>
+          onceki.map((aday) => (aday.session_id === session_id ? { ...aday, agent } : aday)),
+        );
       }
       // Started outside this window, such as from another one.
       if (
@@ -1990,36 +1984,48 @@ function CanliEkranlar({
     }
   };
 
-  /** Another model or effort for the open chat; the next new one starts with it too. */
+  /** Another model or effort for the open chat, of any agent; the next new one starts with it too. */
   const modeliDegistir = async (
     kimlik: string,
+    ajan: AjanTuru,
     model: AgentModel | null,
     caba: string | null,
     /** The menu lies over the place where a refusal is told. */
     menuyuKapat: () => void,
   ) => {
+    const neden = ({ kod }: IstekHatasi) =>
+      kod === "agent_at_work"
+        ? secimMetni.calisiyor(AJAN_ADLARI[seciliAjan].ad)
+        : kod === "locked_by_policy"
+          ? politikaMetni.kapatir.tasima
+          : secimMetni.degistirilemedi;
     try {
       await cekirdek.istek({
         method: "change_model",
-        params: { session_id: kimlik, model: model?.id ?? null, effort: caba },
+        params: {
+          session_id: kimlik,
+          ...(ajan !== seciliAjan && { agent: ajan }),
+          model: model?.id ?? null,
+          effort: caba,
+        },
       });
       gitmeyeniYaz(kimlik, null);
     } catch (hata) {
       if (!(hata instanceof IstekHatasi)) {
         throw hata;
       }
-      gitmeyeniYaz(kimlik, secimMetni.degistirilemedi);
+      gitmeyeniYaz(kimlik, neden(hata));
       menuyuKapat();
       return;
     }
     if (kurallarAcik) {
       // Choosing for this chat leaves the next one to the rules.
-      setSonAjan(seciliAjan);
+      setSonAjan(ajan);
     } else {
-      ajanSec(seciliAjan);
+      ajanSec(ajan);
     }
-    modeliYaz(seciliAjan, model);
-    cabayiYaz(cabaAnahtari(seciliAjan, model), caba);
+    modeliYaz(ajan, model);
+    cabayiYaz(cabaAnahtari(ajan, model), caba);
   };
 
   const oturumSecici: AjanSecici | undefined =
@@ -2029,6 +2035,7 @@ function CanliEkranlar({
           caba: null,
           menu: (kapat) => (
             <AjanModelMenusu
+              projesiz={oturum?.scratch === true}
               // Which plugin's agent it would be is picked as a chat begins.
               raporlar={ajanRaporlari.filter(
                 ({ agent }) => agent === seciliAjan || agent !== "plugin",
@@ -2039,38 +2046,23 @@ function CanliEkranlar({
               }
               secilenCaba={durum?.caba ?? null}
               // The chat belongs to the one plugin that began it.
-              listeler={seciliAjan === "plugin" ? LISTE_YOK : modelListeleri}
+              listeler={seciliAjan === "plugin" ? eklentisiz(modelListeleri) : modelListeleri}
               onModel={(ajan, model) =>
                 void modeliDegistir(
                   secili,
+                  ajan,
                   model,
                   secilenCabalar.get(cabaAnahtari(ajan, model)) ?? null,
                   kapat,
                 )
               }
-              onCaba={(caba) => void modeliDegistir(secili, oturumunModeli, caba, kapat)}
+              onCaba={(caba) =>
+                void modeliDegistir(secili, seciliAjan, oturumunModeli, caba, kapat)
+              }
               onBak={modellereBak}
               onListele={(ajan) => void modelleriYenile(ajan)}
               onYenidenTara={() => void yenidenTara()}
               onHesaplar={() => setAcikAyar("hesaplar")}
-              baska={{
-                tasinir: (ajan) =>
-                  !yanindaCalisir(oturumOzeti(secili))(ajan) ? "never" : tasimaAcik ? "yes" : "off",
-                onTasi: (hedef) => {
-                  kapat();
-                  setTasinan({ oturum: secili, hedef });
-                },
-                onAyar: () => {
-                  kapat();
-                  setAcikAyar("genel");
-                },
-                onYeni: (ajan) => {
-                  kapat();
-                  yeniOturumEkrani();
-                  ajanSec(ajan);
-                  yaziAlani.current?.focus();
-                },
-              }}
               yerel={
                 yerel
                   ? {
@@ -2100,7 +2092,7 @@ function CanliEkranlar({
   const kotalar = enYeniKotalar(kayitliKotalar, canliOlaylar, bilinenAjan);
 
   // Behind a dialog or another screen the panes stay as they are.
-  const devirPenceresiYok = devreden === null && tasinan === null;
+  const devirPenceresiYok = devreden === null;
   const bolmelerOnde =
     !acikAyar &&
     !odaAcik &&
@@ -2158,18 +2150,6 @@ function CanliEkranlar({
     calistir: () => bolmeleriDegistir(duzenSec(duzen, sayi)),
     engel: ekranEngeli ?? (duzen.bolmeler.length === sayi ? "zatenAcik" : undefined),
   });
-  const tasimaKomutu = (hedef: AjanTuru): KomutIsi => {
-    const tasinabilir =
-      tasimaAcik &&
-      acik?.yazilabilir &&
-      acik.ajan !== hedef &&
-      hazirAjanlar.includes(hedef) &&
-      yanindaCalisir(oturum)(hedef);
-    return {
-      calistir: () => acik && setTasinan({ oturum: acik.kimlik, hedef }),
-      engel: tasinabilir ? oturumEngeli : "gizli",
-    };
-  };
   const catallanacak = acik && catallanabilirMi(acik) ? sonBitenMetin(acik.durum) : null;
   const kayitEngeli =
     ekranEngeli ?? (acik === null ? "oturumYok" : !acik.yazilabilir ? "saltOkunur" : undefined);
@@ -2274,9 +2254,6 @@ function CanliEkranlar({
       calistir: () => acik && eylemler.devret(acik.kimlik),
       engel: ekranEngeli ?? (acik === null ? "oturumYok" : devirEngeli(acik)),
     },
-    "tasi-claude": tasimaKomutu("claude"),
-    "tasi-codex": tasimaKomutu("codex"),
-    "tasi-gemini": tasimaKomutu("gemini"),
     "listeden-kaldir": {
       calistir: () => acik && void listedenKaldir(acik.kimlik),
       engel: oturumEngeli ?? (turSuruyor ? "turSuruyor" : undefined),
@@ -2686,15 +2663,6 @@ function CanliEkranlar({
                 ? { acik: planIsteniyor, onDegistir: (on) => void planIste(acik.kimlik, on) }
                 : undefined,
               onKaldir: !turSuruyor ? () => void listedenKaldir(acik.kimlik) : undefined,
-              tasima:
-                tasimaAcik && acik.yazilabilir
-                  ? {
-                      hedefler: hazirAjanlar
-                        .filter((ajan) => ajan !== acik.ajan)
-                        .filter(yanindaCalisir(oturum)),
-                      onTasi: (hedef) => setTasinan({ oturum: acik.kimlik, hedef }),
-                    }
-                  : undefined,
             }
           : undefined
       }
@@ -3396,20 +3364,6 @@ function CanliEkranlar({
                     void listeyiYenile();
                   }}
                   onKapat={() => setDevreden(null)}
-                />
-              )}
-              {tasinan && (
-                <CanliTasima
-                  cekirdek={cekirdek}
-                  {...tasinan}
-                  projesiz={oturumOzeti(tasinan.oturum)?.scratch === true}
-                  onTasindi={(yeni) => {
-                    setTasinan(null);
-                    setBaslatilanlar((onceki) => new Map(onceki).set(yeni, tasinan.hedef));
-                    oturumSec(yeni);
-                    void listeyiYenile();
-                  }}
-                  onKapat={() => setTasinan(null)}
                 />
               )}
               {aramaAcik && (

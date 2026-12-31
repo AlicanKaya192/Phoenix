@@ -113,7 +113,6 @@ export const tr = {
   ajanVeModel: "Ajan ve model",
   modellerAliniyor: "Modeller alınıyor…",
   modelYok: (ad: string) => `${ad} modelleri alınamadı.`,
-  tasimaNerede: "Bilgisayarda Ayarlar › Genel sayfasından açabilirsin.",
   sohbetMenusu: "Sohbet menüsü",
   sohbetiSil: "Sohbeti sil",
   silinsinMi: "Sohbet silinsin mi?",

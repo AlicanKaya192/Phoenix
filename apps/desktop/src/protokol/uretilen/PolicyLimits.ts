@@ -23,7 +23,8 @@ saved_rules: boolean,
  */
 providers: Array<AgentKind>, 
 /**
- * Whether a chat may be moved to another provider's agent.
+ * Whether another provider's agent may go on with a chat, which gives it
+ * what was said there.
  */
 moving_chats: boolean, vault_for_agents: boolean, memory_for_agents: boolean, mcp_servers: boolean, 
 /**

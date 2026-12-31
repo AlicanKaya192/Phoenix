@@ -2158,13 +2158,13 @@ describe("a yes to all that comes", () => {
 
 describe("Phoenix's own words in what was heard", () => {
   it.each([
-    ["Buyrun. Sesi kıs.", "Buyurun?", "Sesi kıs."],
-    ["Buyurun sesi kıs", "Buyurun?", "sesi kıs"],
-    ["Sizi dinliyorum. Ev çiz.", "Sizi dinliyorum.", "Ev çiz."],
-    ["Ev çiz.", "Buyurun?", "Ev çiz."],
+    ["Dinliyorum. Sesi kıs.", "Dinliyorum.", "Sesi kıs."],
+    ["Evet dinliyorum sesi kıs", "Evet, dinliyorum.", "sesi kıs"],
+    ["Seni dinliyorum. Ev çiz.", "Seni dinliyorum.", "Ev çiz."],
+    ["Ev çiz.", "Dinliyorum.", "Ev çiz."],
     // Only from its beginning, and never all of it.
-    ["Paint'i aç, efendim.", "Efendim?", "Paint'i aç, efendim."],
-    ["Efendim?", "Efendim?", "Efendim?"],
+    ["Paint'i aç, dinliyorum.", "Dinliyorum.", "Paint'i aç, dinliyorum."],
+    ["Dinliyorum.", "Dinliyorum.", "Dinliyorum."],
     ["Bir ev çiz.", "Bir bakayım.", "Bir ev çiz."],
     // The end of its question ran into the answer.
     ["ediyor musun? Tamam, kabul ediyorum.", "Kabul ediyor musun?", "Tamam, kabul ediyorum."],
@@ -2174,11 +2174,18 @@ describe("Phoenix's own words in what was heard", () => {
   });
 });
 
+it("no word of Phoenix sounds as if it had not heard", () => {
+  const { buyur, cekilir } = KARSILIKLAR.tr;
+  const sozler = [...buyur, ...cekilir, ...(tepkiler("Medeni hukuk ödevimi yap.", "tr") ?? [])];
+  expect(sozler.length).toBeGreaterThan(8);
+  expect(sozler.join(" ")).not.toMatch(/efendim|buyur|sizi/i);
+});
+
 describe("what Phoenix says at once to a wish", () => {
   it.each([
     ["Paint'te bir ev çiz.", "tr", "Hemen çiziyorum."],
     ["Bana bir şiir yazar mısın?", "tr", "Tamam, yazıyorum."],
-    ["Medeni hukuk ödevimi yap.", "tr", "Peki efendim."],
+    ["Medeni hukuk ödevimi yap.", "tr", "Olur."],
     ["Şunu düzeltsene.", "tr", "Hemen düzeltiyorum."],
     ["Grubu bul, selam yaz ve gönder.", "tr", "Hemen gönderiyorum."],
     ["Şunu indir.", "tr", "Hemen indiriyorum."],

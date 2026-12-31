@@ -27,16 +27,8 @@ export const de: SecimMetinleri = {
   dahaFazla: "Weitere Modelle",
   geri: "Zurück",
   degistirilemedi: "Das Modell konnte nicht geändert werden; der Chat läuft wie bisher weiter.",
-  baska: {
-    baslik: (ad) => `Dieser Chat läuft mit ${ad}`,
-    tasinir: (ad) => `Das Gespräch zieht zu ${ad} um; du siehst vorher, was gesendet wird.`,
-    kapali: (ad) =>
-      `Um mit ${ad} weiterzumachen, muss das Verschieben von Chats erlaubt sein; es ist gerade aus.`,
-    tasinmaz: (ad) => `Ein Chat ohne Projekt kann nicht zu ${ad} umziehen.`,
-    tasi: (ad) => `Mit ${ad} fortfahren`,
-    ayar: "Einstellung öffnen",
-    yeni: (ad) => `Neuer Chat mit ${ad}`,
-  },
+  calisiyor: (ad) =>
+    `${ad} arbeitet gerade. Sobald die Arbeit fertig ist oder du sie anhältst, kannst du wechseln.`,
   yeniModel: {
     cikti: (model) => `Neues Modell: ${model}`,
     degisti: (model) => `Das Standardmodell hat sich geändert: ${model}`,

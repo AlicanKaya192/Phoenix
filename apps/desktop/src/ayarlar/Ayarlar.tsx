@@ -384,12 +384,6 @@ export function Ayarlar({
                   void calismayiKaydet({ ...calisma, worktree_per_session: acik }),
               }
             }
-            tasima={
-              calisma && {
-                acik: calisma.moving_chats_on,
-                onDegistir: (acik) => void calismayiKaydet({ ...calisma, moving_chats_on: acik }),
-              }
-            }
             bildirim={bildirim}
             discord={discord}
             aktarma={

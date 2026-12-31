@@ -29,7 +29,7 @@ export const ko: PolitikaMetinleri = {
   hicbiri: "정책이 어떤 제공업체도 허용하지 않습니다.",
   kapatir: {
     mcp: "정책이 MCP 서버를 끕니다.",
-    tasima: "정책이 대화 옮기기를 끕니다.",
+    tasima: "정책상 다른 에이전트가 대화를 이어 갈 수 없습니다.",
     vault: "정책이 vault를 에이전트에게 닫습니다.",
     kayit: "정책이 권한 저장을 끕니다.",
     yerel: "정책이 로컬 모델을 허용하지 않습니다.",
@@ -46,7 +46,7 @@ export const ko: PolitikaMetinleri = {
   yuzeyler: "정책이 다루는 범위",
   uzakErisim: "원격 접근",
   rutinler: "루틴",
-  sohbetTasima: "대화 옮기기",
+  sohbetTasima: "다른 에이전트로 이어 가기",
   vaultAjanlara: "에이전트에게 vault 열기",
   not: "파일을 편집하는 사람만 정책을 바꿀 수 있습니다. Phoenix는 이 파일에 쓰지 않으며, 이 파일을 지목한 에이전트의 호출을 거부합니다.",
 

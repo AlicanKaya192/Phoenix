@@ -11,7 +11,6 @@ use phoenix_protocol::{
     AgentKind, AgentModel, AgentReport, AgentState, CodexAccess, CodexApproval, CodexWriteScope,
     ComputerUse, Decision, DecisionSource, Delivery, EndReason, Event, EventKind, FileMode,
     PlanLine, PlanMark, PlanTool, SessionChoices, SpokenChat, VaultSettings, VaultTool,
-    WorkspaceSettings,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use serde_json::{Value, json};
@@ -1095,7 +1094,7 @@ async fn helper_falls_with_the_main_sessions_approval() {
 }
 
 #[tokio::test]
-async fn branch_and_moved_chat_take_the_wish_along_but_no_approval() {
+async fn branch_takes_the_wish_along_but_no_approval_which_another_agent_of_the_chat_has() {
     let mut harness = harness("catal");
     let main = harness.session(AgentKind::Claude).await;
     harness.want_a_plan(&main).await;
@@ -1127,21 +1126,21 @@ async fn branch_and_moved_chat_take_the_wish_along_but_no_approval() {
     assert!(!harness.may_write(&branch, "a.txt").await);
     assert!(harness.may_write(&main, "a.txt").await);
 
-    core.save_workspace_settings(WorkspaceSettings {
-        moving_chats_on: true,
-        ..WorkspaceSettings::default()
-    })
-    .expect("saved");
-    let preview = core
-        .preview_move(&main, AgentKind::Codex)
-        .expect("can move");
-    let moved = core
-        .move_session(&main, AgentKind::Codex, &preview.fingerprint)
+    core.change_agent(&main, AgentKind::Codex, None, None)
         .await
-        .expect("moved");
-    harness.announce(&moved, AgentKind::Codex).await;
-    let change = json!({ "changes": [{ "path": "a.txt" }] });
-    assert!(!codex_asks(&harness, "fileChange", change).await);
+        .expect("another agent goes on");
+    core.send_message(&main, "sürdür".to_owned(), Delivery::Queue)
+        .await
+        .expect("starts");
+    harness.announce(&main, AgentKind::Codex).await;
+    for (path, approved) in [("a.txt", true), ("b.txt", false)] {
+        let change = json!({ "changes": [{ "path": path }] });
+        assert_eq!(
+            codex_asks(&harness, "fileChange", change).await,
+            approved,
+            "{path}"
+        );
+    }
 }
 
 #[tokio::test]

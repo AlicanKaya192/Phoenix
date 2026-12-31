@@ -136,7 +136,9 @@ fn told(event: &Event, aliases: &mut HashMap<String, String>) -> Value {
     tell("session", json!(alias));
     tell("event", tag(json!(event.kind), "type"));
     match &event.kind {
-        EventKind::SessionStarted { agent, .. } => tell("agent", json!(agent)),
+        EventKind::SessionStarted { agent, .. } | EventKind::AgentChanged { agent } => {
+            tell("agent", json!(agent));
+        }
         EventKind::TurnWaiting { reason, .. } => tell("reason", json!(reason)),
         EventKind::ToolStarted { tool, .. } => tell("tool", json!(known_tool(tool))),
         EventKind::ToolFinished { is_error, .. } | EventKind::TurnFinished { is_error, .. } => {
@@ -288,6 +290,7 @@ mod tests {
             {"type": "question_answered", "request_id": MARK, "answers": {MARK: MARK}, "source": "desktop"},
         ]);
         let threads_and_setup = json!([
+            {"type": "agent_changed", "agent": "codex"},
             {"type": "quota_reached", "resets_at_ms": 1},
             {"type": "thread_of", "handoff_id": MARK, "parent_session_id": MARK, "title": MARK, "task": MARK},
             {"type": "thread_started", "thread_session_id": MARK, "title": MARK},

@@ -21,7 +21,7 @@ use phoenix_protocol::{
     AgentKind, AgentModel, AgentReport, AgentState, Decision, DecisionSource, EventKind,
     PHONE_PROTOCOL_VERSION, PermissionConfig, PhoneAnswer, PhoneCall, PhoneDenial, PhoneEnvelope,
     PhoneInvitation, PhoneMessage, PhoneRefusal, PhoneReply, PhoneRequest, PhoneRights, PhoneState,
-    Request, ResponseBody, SecretText, ShellMode, WorkspaceSettings,
+    Request, ResponseBody, SecretText, ShellMode,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, SecretVault, Store, StoreError};
 use phoenix_testkit::{fresh_dir, install_fake_claude};
@@ -642,13 +642,16 @@ async fn new_phone_sees_the_picked_chats_and_only_reads() {
     };
     let change = PhoneCall::ChangeModel {
         session_id: picked.clone(),
+        agent: None,
         model: None,
         effort: None,
     };
     let agent = AgentKind::Codex;
-    let look = PhoneCall::PreviewMove {
+    let another = PhoneCall::ChangeModel {
         session_id: picked.clone(),
-        agent,
+        agent: Some(agent),
+        model: None,
+        effort: None,
     };
     let refused = [
         write(&picked, "[]".to_owned()),
@@ -657,7 +660,7 @@ async fn new_phone_sees_the_picked_chats_and_only_reads() {
         answer,
         delete(&picked),
         change,
-        look,
+        another,
         PhoneCall::Models { agent },
         PhoneCall::VaultNotes,
         PhoneCall::VaultNote {
@@ -822,49 +825,28 @@ async fn chat_is_named_and_pinned_at_a_phone_that_may_write_and_sees_it() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn chat_goes_to_another_provider_from_a_phone_only_where_the_computer_allows_it() {
+async fn phone_has_another_agent_go_on_with_a_chat_it_sees_and_with_no_other() {
     let computer = Computer::on("tasiyan").await;
     let chat = computer.chat().await;
+    let hidden = computer.chat().await;
     computer.show(&chat).await;
     let (phone, invitation) = Phone::paired(&computer, ALL).await;
     let mut talk = phone.greeted(&invitation).await;
-    let agent = AgentKind::Codex;
-    let look = PhoneCall::PreviewMove {
-        session_id: chat.clone(),
-        agent,
+    let go = |session_id: &str| PhoneCall::ChangeModel {
+        session_id: session_id.to_owned(),
+        agent: Some(AgentKind::Codex),
+        model: None,
+        effort: None,
     };
-    assert_eq!(
-        talk.ask(look.clone()).await,
-        Err(PhoneDenial::MovingIsOff),
-        "it is off in a new installation"
-    );
 
-    let settings = WorkspaceSettings {
-        moving_chats_on: true,
-        ..WorkspaceSettings::default()
-    };
-    computer
-        .window(Request::SetWorkspaceSettings { settings })
-        .await;
-    let Ok(PhoneAnswer::MovePreview { preview }) = talk.ask(look).await else {
-        panic!("what would go is shown");
-    };
-    let go = |fingerprint: &str| PhoneCall::Move {
-        session_id: chat.clone(),
-        agent,
-        fingerprint: fingerprint.to_owned(),
-    };
-    let unseen = talk.ask(go("another text's")).await;
-    assert_eq!(unseen, Err(PhoneDenial::ChatChanged));
-    let Ok(PhoneAnswer::Begun { session_id }) = talk.ask(go(&preview.fingerprint)).await else {
-        panic!("it goes on with the other agent");
-    };
-    let chats = talk.chats().await;
-    assert!(chats.contains(&session_id) && chats.contains(&chat));
-    // It counts as the phone's words, and so nothing the user has allowed for
-    // good holds in it.
-    talk.hears(|kind| matches!(kind, EventKind::WrittenByBridge { by_phone: true, .. }))
-        .await;
+    assert_eq!(talk.ask(go(&hidden)).await, Err(PhoneDenial::NoSuchChat));
+    let done = talk.ask(go(&chat)).await;
+
+    // The stand-in may still be at its first answer.
+    assert!(
+        matches!(done, Ok(PhoneAnswer::Done) | Err(PhoneDenial::AgentAtWork)),
+        "{done:?}"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]

@@ -27,16 +27,8 @@ export const fr: SecimMetinleri = {
   dahaFazla: "Plus de modèles",
   geri: "Retour",
   degistirilemedi: "Impossible de changer de modèle ; la conversation continue comme avant.",
-  baska: {
-    baslik: (ad) => `Ce chat continue avec ${ad}`,
-    tasinir: (ad) => `La conversation passe à ${ad} ; vous voyez d’abord ce qui serait envoyé.`,
-    kapali: (ad) =>
-      `Pour continuer avec ${ad}, le déplacement des chats doit être autorisé ; il est désactivé.`,
-    tasinmaz: (ad) => `Un chat sans projet ne peut pas passer à ${ad}.`,
-    tasi: (ad) => `Continuer avec ${ad}`,
-    ayar: "Ouvrir le réglage",
-    yeni: (ad) => `Nouveau chat avec ${ad}`,
-  },
+  calisiyor: (ad) =>
+    `${ad} travaille. Vous pourrez changer d’agent quand il aura fini ou que vous l’aurez arrêté.`,
   yeniModel: {
     cikti: (model) => `Nouveau modèle : ${model}`,
     degisti: (model) => `Le modèle par défaut a changé : ${model}`,

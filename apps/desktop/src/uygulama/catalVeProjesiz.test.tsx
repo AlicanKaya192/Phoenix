@@ -153,7 +153,6 @@ class SahteCekirdek implements Cekirdek {
           type: "workspace_settings",
           settings: {
             worktree_per_session: false,
-            moving_chats_on: true,
             skill_suggestions_on: false,
           },
         };
@@ -692,23 +691,25 @@ describe("a session without a project", () => {
     expect(dosyaEkle.mock.calls).toEqual([["phoenix-session-0123456789abcdef0123456789abcdef"]]);
   });
 
-  it("moves to Codex after saying what it can read; one with a project takes no files", async () => {
+  it("says what Codex can read where it is picked to go on; one with a project takes no files", async () => {
     cekirdek.oturumlar = [
       ozet("s-1", { cwd: GECICI, scratch: true }),
       ozet("s-2", { title: "Projeli", last_event_at_ms: an(9, 0) }),
     ];
     localStorage.setItem("phoenix.anaKip", "sohbet");
     await oturumuAc();
-    await userEvent.click(screen.getByRole("button", { name: BASLIK, expanded: false }));
-    await userEvent.click(screen.getByRole("menuitem", { name: /Codex'e taşı/ }));
-    const pencere = within(screen.getByRole("dialog"));
-    expect(pencere.getByText(/başka dosyaları sormadan okuyabilir/)).toBeTruthy();
+    const codexeBak = async () => {
+      await userEvent.click(screen.getByRole("button", { name: /^Ajan ve model: / }));
+      await userEvent.click(screen.getByRole("button", { name: /^Codex CLI/ }));
+    };
+    await codexeBak();
+    expect(screen.getByText(/başka dosyaları sormadan okuyabilir/)).toBeTruthy();
     await userEvent.keyboard("{Escape}");
 
     await userEvent.click(screen.getByRole("radio", { name: "Kod" }));
     await userEvent.click(kenar().getByRole("button", { name: /Projeli/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Projeli", expanded: false }));
-    expect(screen.getByRole("menuitem", { name: /Codex'e taşı/ })).toBeTruthy();
+    await codexeBak();
+    expect(screen.queryByText(/başka dosyaları sormadan okuyabilir/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Ekle" })).toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-//! A chat moved between the stand-in CLIs: neither what an agent thought nor
+//! A chat that goes on with the other of the stand-in CLIs: neither what an agent thought nor
 //! what its tools gave reaches the other provider.
 
 use phoenix_adapter_claude::{
@@ -9,12 +9,12 @@ use phoenix_core::{
     Launchers, ModelsError, NewSession, Recorder,
 };
 use phoenix_protocol::{
-    AgentKind, AgentModel, AgentReport, AgentState, Event, EventKind, WorkspaceSettings,
+    AgentKind, AgentModel, AgentReport, AgentState, Delivery, Event, EventKind,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, Store};
 use phoenix_testkit::{
-    CASSETTE_VARIABLE, cassette_path, codex_received, fresh_dir, install_fake_claude,
-    install_fake_codex,
+    CASSETTE_VARIABLE, HEARD_LOG_VARIABLE, cassette_path, codex_received, fresh_dir,
+    install_fake_claude, install_fake_codex,
 };
 use serde_json::{Value, json};
 use std::fs;
@@ -25,6 +25,7 @@ use tokio::sync::broadcast;
 const FAKE_CLAUDE: &str = env!("CARGO_BIN_EXE_fake-claude");
 const FAKE_CODEX: &str = env!("CARGO_BIN_EXE_fake-codex");
 const TURN_TIMEOUT: Duration = Duration::from_secs(20);
+const CLAUDE_HEARD: &str = "claude-heard.jsonl";
 const THOUGHT: &str = "DUSUNCE-IZI";
 const TOOL_OUTPUT: &str = "HAM-ARAC-CIKTISI";
 
@@ -66,10 +67,19 @@ impl AgentLauncher for StandInClaude {
             instructions: None,
             broker: BrokerLink {
                 program: PathBuf::from("kullanilmaz"),
-                environment: vec![(
-                    CASSETTE_VARIABLE.to_owned(),
-                    self.cassette.display().to_string(),
-                )],
+                environment: vec![
+                    (
+                        CASSETTE_VARIABLE.to_owned(),
+                        self.cassette.display().to_string(),
+                    ),
+                    (
+                        HEARD_LOG_VARIABLE.to_owned(),
+                        self.cassette
+                            .with_file_name(CLAUDE_HEARD)
+                            .display()
+                            .to_string(),
+                    ),
+                ],
             },
             tool_servers: request.tool_servers.clone(),
             spending_limit_micro_usd: None,
@@ -116,13 +126,19 @@ fn claude_turn(cwd: &Path) -> String {
 }
 
 /// A recorded Codex turn whose reasoning items are given a text.
-fn codex_turn() -> String {
+fn codex_turn(cwd: &Path) -> String {
     let recorded = fs::read_to_string(cassette_path("codex-0.179.0/onay-ret.jsonl"))
         .expect("cassette is readable");
     let messages: Vec<Value> = recorded
         .lines()
         .map(|line| {
             let mut message: Value = serde_json::from_str(line).expect("JSON");
+            // What the CLI says of its folder is the folder the chat goes on in.
+            for place in ["/result/cwd", "/params/thread/cwd", "/result/thread/cwd"] {
+                if let Some(said) = message.pointer_mut(place) {
+                    *said = json!(cwd);
+                }
+            }
             if message["params"]["item"]["type"] == "reasoning" {
                 message["params"]["item"]["summary"] = json!([THOUGHT]);
                 message["params"]["item"]["content"] = json!([THOUGHT]);
@@ -139,7 +155,7 @@ fn rig(name: &str) -> Rig {
     let claude_cassette = work_dir.join("claude.jsonl");
     fs::write(&claude_cassette, claude_turn(&work_dir)).expect("cassette is written");
     let codex_cassette = work_dir.join("codex.jsonl");
-    fs::write(&codex_cassette, codex_turn()).expect("cassette is written");
+    fs::write(&codex_cassette, codex_turn(&work_dir)).expect("cassette is written");
     let claude = install_fake_claude(Path::new(FAKE_CLAUDE), &work_dir, None);
     let codex = install_fake_codex(Path::new(FAKE_CODEX), &work_dir, &codex_cassette, None);
     let key = DatabaseKey::from_bytes(&[6; KEY_LEN]).expect("valid length");
@@ -163,11 +179,6 @@ fn rig(name: &str) -> Rig {
         },
     };
     let core = Core::new(launchers, Recorder::new(store), NoSleepControl);
-    core.save_workspace_settings(WorkspaceSettings {
-        moving_chats_on: true,
-        ..WorkspaceSettings::default()
-    })
-    .expect("settings are saved");
     let events = core.subscribe();
     Rig {
         core,
@@ -204,6 +215,25 @@ impl Rig {
             .expect("the stand-in is driven")
     }
 
+    async fn go_on_with(&self, session: &str, agent: AgentKind) {
+        self.core
+            .change_agent(session, agent, None, None)
+            .await
+            .expect("another agent goes on");
+        assert_eq!(self.codex_heard(), Vec::<String>::new());
+        self.core
+            .send_message(session, "devam".to_owned(), Delivery::Queue)
+            .await
+            .expect("it is started");
+    }
+
+    /// What Claude was given, once it is whole.
+    fn claude_heard(&self) -> Option<String> {
+        fs::read_to_string(self.work_dir.join(CLAUDE_HEARD))
+            .ok()
+            .filter(|heard| heard.ends_with('\n'))
+    }
+
     /// The messages Codex was given, in order.
     fn codex_heard(&self) -> Vec<String> {
         codex_received(&self.work_dir)
@@ -224,20 +254,7 @@ async fn claudes_thoughts_and_tool_outputs_never_reach_codex() {
     })
     .await;
 
-    let seen = rig
-        .core
-        .preview_move(&session, AgentKind::Codex)
-        .expect("the chat may be moved");
-    assert_eq!(rig.codex_heard(), Vec::<String>::new());
-    let moved = rig
-        .core
-        .move_session(&session, AgentKind::Codex, &seen.fingerprint)
-        .await
-        .expect("the chat moves");
-    rig.until(&moved, |kind| {
-        matches!(kind, EventKind::SessionStarted { .. })
-    })
-    .await;
+    rig.go_on_with(&session, AgentKind::Codex).await;
     let heard = async {
         while rig.codex_heard().is_empty() {
             tokio::time::sleep(Duration::from_millis(20)).await;
@@ -248,18 +265,19 @@ async fn claudes_thoughts_and_tool_outputs_never_reach_codex() {
         .expect("Codex gets the message");
     rig.core.stop_all_sessions().await;
 
-    assert_eq!(rig.codex_heard(), [seen.text.as_str()]);
+    let heard = rig.codex_heard();
+    assert_eq!(heard.len(), 1);
     let everything = codex_received(&rig.work_dir)
         .iter()
         .map(Value::to_string)
         .collect::<String>();
     assert!(!everything.contains(THOUGHT) && !everything.contains(TOOL_OUTPUT));
-    assert!(seen.text.contains("Claude used tools:\n- Read README.md"));
-    assert!(seen.text.contains("Claude:\nSorun README'de."));
+    assert!(heard[0].contains("Claude used tools:\n- Read README.md"));
+    assert!(heard[0].contains("Claude:\nSorun README'de."));
 }
 
 #[tokio::test]
-async fn codexs_reasoning_is_not_in_what_claude_would_get() {
+async fn codexs_reasoning_never_reaches_claude() {
     let mut rig = rig("moved-codex");
     let session = rig.started(AgentKind::Codex).await;
     rig.until(
@@ -276,13 +294,27 @@ async fn codexs_reasoning_is_not_in_what_claude_would_get() {
         matches!(kind, EventKind::SessionEnded { .. })
     })
     .await;
+    rig.core
+        .change_agent(&session, AgentKind::Claude, None, None)
+        .await
+        .expect("another agent goes on");
+    rig.core
+        .send_message(&session, "devam".to_owned(), Delivery::Queue)
+        .await
+        .expect("it is started");
+    let heard = async {
+        loop {
+            if let Some(heard) = rig.claude_heard() {
+                break heard;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    };
+    let heard = tokio::time::timeout(TURN_TIMEOUT, heard)
+        .await
+        .expect("Claude gets the message");
     rig.core.stop_all_sessions().await;
 
-    let seen = rig
-        .core
-        .preview_move(&session, AgentKind::Claude)
-        .expect("the chat may be moved");
-
-    assert!(seen.text.contains("Codex used tools:\n- commandExecution "));
-    assert!(!seen.text.contains(THOUGHT), "{}", seen.text);
+    assert!(heard.contains("Codex used tools:\\n- commandExecution "));
+    assert!(!heard.contains(THOUGHT), "{heard}");
 }

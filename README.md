@@ -54,7 +54,7 @@ The island is a small window at the top edge of the screen. Whatever program you
 
 You can ask for something else while work is running. If it is about that work, it is added to it. If it is not, Phoenix answers it separately and the first work does not stop. If you say its name while it is talking, it goes quiet and listens to you. Short commands for volume, brightness, music, time, battery, screen lock, folders and page scrolling are carried out without going to an AI.
 
-When you call Phoenix, the island shows below “Listening” which model you are speaking with. A new chat begins with the one you chose last, here or in the main window. In the settings, under Island window, you can also fix the model and the effort it begins with. If the model you name belongs to another agent, a new chat begins: Phoenix does not pass your conversation to another company without showing it to you first. The same holds for a job you give to another model; only that request goes to it, and where it refers to what you said before, your previous sentence as well.
+When you call Phoenix, the island shows below “Listening” which model you are speaking with. A new chat begins with the one you chose last, here or in the main window. In the settings, under Island window, you can also fix the model and the effort it begins with. If the model you name belongs to another agent, the same chat goes on with that one. With your next message Phoenix gives it what was said until then; text that looks like a key or a password is hidden first, and thoughts and tool output are left out. A job you give to another model without switching is different: only that request goes to it, and where it refers to what you said before, your previous sentence as well.
 
 ### What it asks about
 
@@ -103,7 +103,7 @@ A CLI is a program that runs from the command line. Phoenix starts these program
 - **Branching:** You can fork a chat from any message, open a sub-chat under it, or ask about a selected passage in a side chat.
 - **Threads:** An agent can split work into parts. Each part opens on the right with its own conversation.
 - **Calling with `@`:** Type `@` in the message box and pick another agent, or one you defined yourself. Your message goes to it together with the last answer, and opens in a chat of its own.
-- **Moving a chat:** You can move a chat between Claude, Codex and Gemini. You see the text that will go first. It comes switched off.
+- **Another agent in the same chat:** Pick a model of any agent in the model menu and the chat goes on with it at once. The new agent reads what was said so far, so that part goes to its company as well.
 - **Bringing your chats:** From the menu you can bring in the chats you had in Claude Code, Codex and Antigravity, a whole project at once if you like, and go on with them here. ChatGPT and claude.ai chats come from the data export of your account. Chats are copied; the originals do not change.
 - **Plan first:** You can ask an agent for a plan first. You comment on a line of the plan, and the work does not begin until you approve it.
 - **Scheduling a message:** A message goes out in an hour, in the morning or when your usage allowance renews.

@@ -174,9 +174,9 @@ pub use routing::{
 };
 pub use rpc::{
     AgentHistoryEntry, AgentModel, AgentQuota, AgentReport, AgentUse, AmountUsed, ChatExport,
-    ComputerUsage, Delivery, ErrorCode, GpuUse, MovePreview, Request, RequestEnvelope,
-    ResponseBody, RpcError, SearchResult, ServerMessage, SessionChoices, SessionMark,
-    SessionSummary, SnippetPart, SpokenChat, TurnSpend, UserDecision,
+    ComputerUsage, Delivery, ErrorCode, GpuUse, Request, RequestEnvelope, ResponseBody, RpcError,
+    SearchResult, ServerMessage, SessionChoices, SessionMark, SessionSummary, SnippetPart,
+    SpokenChat, TurnSpend, UserDecision,
 };
 pub use setup::{
     AgentAdding, AgentChoice, AgentSuggestionOutcome, RefusedSkill, SUGGEST_AGENT_TOOL,
