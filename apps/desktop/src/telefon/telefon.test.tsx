@@ -2,6 +2,7 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { sohbetDurumu } from "../durum/sohbet";
+import { escPencereye } from "../ortak/pencereOdagi";
 import type { Event } from "../protokol/uretilen/Event";
 import type { PhoneReply } from "../protokol/uretilen/PhoneReply";
 import type { PhoneRequest } from "../protokol/uretilen/PhoneRequest";
@@ -112,6 +113,27 @@ describe("phones in the settings", () => {
       expect(pencere.queryAllByRole("switch", { name: m.kullanilsin })).toHaveLength(anahtar);
       await kullanici.keyboard("{Escape}");
     }
+  });
+
+  it("closes the rights on Escape also after a switch was pressed", async () => {
+    document.addEventListener("keydown", escPencereye, true);
+    const { cekirdek, kullanici } = ac(ORNEK_TELEFON);
+    await kullanici.click(await screen.findByRole("button", { name: `${m.yetkiler}: Tablet` }));
+    const gonder = cekirdek.istek;
+    let bitir = () => {};
+    cekirdek.istek = async (istek) => {
+      await new Promise<void>((tamam) => {
+        bitir = tamam;
+      });
+      return gonder(istek);
+    };
+    await kullanici.click(screen.getByRole("switch", { name: m.yazar }));
+    // In a browser a control that is switched off meanwhile has the focus no longer.
+    (document.activeElement as HTMLElement).blur();
+    bitir();
+    await kullanici.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    document.removeEventListener("keydown", escPencereye, true);
   });
 
   it("tells the phones apart by their names and by what each may do", async () => {

@@ -33,3 +33,20 @@ export function odagiIcerideTut(olay: TusOlayi<HTMLElement>): void {
     karsi?.focus();
   }
 }
+
+/**
+ * Hands Escape to the dialog that is open when nothing in it has the focus: a switch that is
+ * switched off while its choice is saved loses it, and so does a press between two controls.
+ */
+export function escPencereye(olay: KeyboardEvent): void {
+  const odakYok = olay.target === document.body || olay.target === document.documentElement;
+  if (olay.key !== "Escape" || olay.isComposing || !odakYok) {
+    return;
+  }
+  const pencere = [...document.querySelectorAll('[role="dialog"][aria-modal="true"]')].at(-1);
+  if (pencere) {
+    olay.preventDefault();
+    olay.stopImmediatePropagation();
+    pencere.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  }
+}

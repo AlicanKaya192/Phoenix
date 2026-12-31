@@ -19,6 +19,7 @@ import { IsaretUygulama } from "./isaret/IsaretUygulama";
 import { KayitSaglayici } from "./kayit/KayitSaglayici";
 import { kayitliTercih, tercihiKaydet } from "./kayit/kayitTercihi";
 import { KlasorGuveni } from "./klasorGuveni/KlasorGuveni";
+import { escPencereye } from "./ortak/pencereOdagi";
 import { tarayiciMenusunuKapat } from "./ortak/sagTik";
 import { Istemci } from "./protokol/istemci";
 import { rehberGoruldu } from "./rehber/goruldu";
@@ -66,6 +67,7 @@ if (!root) {
 }
 const kok = createRoot(root);
 document.addEventListener("contextmenu", tarayiciMenusunuKapat);
+document.addEventListener("keydown", escPencereye, true);
 
 async function kabuguYukle(): Promise<TumKabuk> {
   const yukle = kabukModulleri["./kabuk/kabuk.ts"];
