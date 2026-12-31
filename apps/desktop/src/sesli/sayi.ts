@@ -43,6 +43,14 @@ export function sayi(kac: number, dil: SesliDil): string {
   return kac % 10 === 0 ? on : `${on}${ara}${birler[kac % 10]}`;
 }
 
+/** A model's name as it is said: "Opus 5.6" is swallowed where it is written in digits. */
+export function adiSesli(ad: string, dil: SesliDil): string {
+  return ad
+    .replace(/-/g, " ")
+    .replace(/(?<=\d)\.(?=\d)/g, dil === "tr" ? " nokta " : " point ")
+    .replace(/\d{1,2}(?!\d)/g, (kac) => sayi(Number(kac), dil));
+}
+
 /** Each number in words, in both languages; the longest first, for "twenty" begins "twenty-four". */
 const YAZILANLAR: readonly [RegExp, string][] = (["tr", "en"] as const)
   .flatMap((dil) => Array.from({ length: 101 }, (_, kac) => [sayi(kac, dil), kac] as const))

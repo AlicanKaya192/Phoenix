@@ -47,9 +47,14 @@ Pulau adalah jendela kecil di tepi atas layar. Di program apa pun kamu berada, d
 | “Phoenix, how far are you?” (Phoenix, sudah sampai mana?) | Ia memberi tahu posisi pekerjaan yang sedang berjalan |
 | “Phoenix, stop, make the house blue” (Phoenix, berhenti, buat rumahnya biru) | Ia meninggalkan pekerjaan yang berjalan dan beralih ke permintaan baru |
 | “Phoenix, open a new chat” (Phoenix, buka obrolan baru) | Permintaanmu berikutnya dimulai di obrolan terpisah |
+| “Phoenix, switch to Opus with low effort” (Phoenix, pindah ke Opus dengan upaya rendah) | Obrolan berlanjut dengan model itu; kalau tingkat upaya tidak disebut, ia bekerja dengan upaya tinggi |
+| “Phoenix, have Claude write a calculator” (Phoenix, suruh Claude menulis kalkulator) | Claude mengerjakan tugas ini di obrolan tersendiri; kamu tetap berbicara dengan model pilihanmu |
+| “Phoenix, which model are you using?” (Phoenix, kamu memakai model apa?) | Ia menyebutkan model dan tingkat upayanya, dan menampilkannya di pulau |
 | “Phoenix, step back” (Phoenix, mundur dulu) | Ia menyingkir dari layar; pekerjaan yang berjalan tetap lanjut |
 
 Kamu bisa meminta hal lain saat pekerjaan masih berjalan. Kalau permintaannya soal pekerjaan itu, ia ditambahkan ke sana. Kalau bukan, Phoenix menjawabnya secara terpisah dan pekerjaan pertama tidak berhenti. Kalau kamu menyebut namanya saat ia sedang bicara, ia diam dan mendengarkanmu. Perintah pendek untuk volume, kecerahan, musik, waktu, baterai, kunci layar, folder, dan gulir halaman dijalankan tanpa dikirim ke AI.
+
+Saat kamu memanggil Phoenix, pulau menampilkan di bawah “Mendengarkan” model mana yang sedang kamu ajak bicara. Obrolan baru dimulai dengan model yang terakhir kamu pilih, di sini atau di jendela utama. Kalau model yang kamu sebut milik agen lain, obrolan baru dimulai: Phoenix tidak memberikan percakapanmu ke perusahaan lain tanpa memperlihatkannya dulu kepadamu. Begitu juga dengan tugas yang kamu berikan ke model lain; yang dikirim hanya permintaan itu, dan kalau permintaannya merujuk ke ucapanmu sebelumnya, kalimatmu yang sebelumnya juga.
 
 ### Yang ditanyakan dulu
 

@@ -42,8 +42,15 @@ function bilinenleriKaydet(bilinenler: Bilinenler): void {
   }
 }
 
+/** What a model of a list is called where nothing of the list is seen. */
+export function gorunenAd({ name, description }: AgentModel): string {
+  // Claude calls it "Default" and tells the model first in its description.
+  const [aciklanan] = description.split(" · ");
+  return /\d/.test(name) || !aciklanan || !/\d/.test(aciklanan) ? name : aciklanan;
+}
+
 /** The name of the model a new chat starts with; `null` while that is not known. */
-function baslayanAd(
+export function baslayanAd(
   secilen: SecilenModel | null | undefined,
   liste: ModelListesi | undefined,
 ): string | null {
@@ -52,12 +59,7 @@ function baslayanAd(
   }
   const kendi: AgentModel | undefined =
     liste?.durum === "hazir" ? liste.modeller.find((model) => model.is_default) : undefined;
-  if (!kendi) {
-    return null;
-  }
-  // Claude calls it "Default" and tells the model first in its description.
-  const [aciklanan] = kendi.description.split(" · ");
-  return /\d/.test(kendi.name) || !aciklanan || !/\d/.test(aciklanan) ? kendi.name : aciklanan;
+  return kendi ? gorunenAd(kendi) : null;
 }
 
 /** The user picked it themself, so it is no news. Every window keeps to it. */

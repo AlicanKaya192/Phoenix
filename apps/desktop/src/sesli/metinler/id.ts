@@ -2,7 +2,6 @@ import type { SesliMetinleri } from "./tr";
 
 export const id: SesliMetinleri = {
   dinliyor: "Mendengarkan",
-  soyle: "Katakan yang kamu mau",
   duydu: "Terdengar",
   gitmedi: "Tidak bisa bertanya",
   konusuyor: "Mengucapkan jawaban",

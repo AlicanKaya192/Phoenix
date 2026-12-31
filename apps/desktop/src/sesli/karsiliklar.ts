@@ -49,6 +49,16 @@ interface Karsiliklar {
   tarayicida: (ad: string) => string;
   /** Said as the microphone goes off, for nothing said is heard from there on. */
   mikrofonKapandi: string;
+  /** Said of the model the user speaks with; `caba` is `null` where nobody chose one. */
+  suAnki: (ad: string, caba: string | null) => string;
+  /** Said once it is another one. */
+  modelOldu: (ad: string, caba: string | null) => string;
+  /** The same where that begins another chat. */
+  modelYeni: (ad: string, caba: string | null) => string;
+  modelYok: string;
+  modelOlmadi: string;
+  /** Said as the one the user named takes a piece of work. */
+  oYapacak: (ad: string) => string;
   /** Whether there was any to be taken back. */
   hatirlatmaz: (varMiydi: boolean) => string;
 }
@@ -96,6 +106,13 @@ export const KARSILIKLAR: Record<SesliDil, Karsiliklar> = {
     vazgecildi: "Tamam, vazgeçtim.",
     bilgisayarAcilmadi: "Ayarı açamadım, ayarlardan bakman gerekiyor.",
     tarayicida: (ad) => `Tamam, siteleri ${ad} ile açarım.`,
+    suAnki: (ad, caba) => `Şu an ${ad}${caba ? `, çaba ${caba}` : ""}.`,
+    modelOldu: (ad, caba) => `Tamam, artık ${ad}${caba ? `, çaba ${caba}` : ""}.`,
+    modelYeni: (ad, caba) =>
+      `Tamam, artık ${ad}${caba ? `, çaba ${caba}` : ""}. Yeni sohbet, dinliyorum.`,
+    modelYok: "Öyle bir model bulamadım.",
+    modelOlmadi: "Modeli değiştiremedim.",
+    oYapacak: (ad) => `Tamam, bunu ${ad} yapacak.`,
     mikrofonKapandi: "Mikrofonu kapattım. Ada'daki düğmeyle açarsın.",
     hatirlatmaz: (varMiydi) =>
       varMiydi ? "Hatırlatıcıyı iptal ettim." : "Kurulu hatırlatıcı yok.",
@@ -135,6 +152,13 @@ export const KARSILIKLAR: Record<SesliDil, Karsiliklar> = {
     vazgecildi: "All right, never mind.",
     bilgisayarAcilmadi: "I couldn't switch it on; please look in the settings.",
     tarayicida: (ad) => `All right, I'll open sites in ${ad}.`,
+    suAnki: (ad, caba) => `It is ${ad} now${caba ? `, with ${caba} effort` : ""}.`,
+    modelOldu: (ad, caba) => `All right, it is ${ad} now${caba ? `, with ${caba} effort` : ""}.`,
+    modelYeni: (ad, caba) =>
+      `All right, it is ${ad} now${caba ? `, with ${caba} effort` : ""}. A new chat, I'm listening.`,
+    modelYok: "I found no such model.",
+    modelOlmadi: "I couldn't change the model.",
+    oYapacak: (ad) => `All right, ${ad} will do that.`,
     mikrofonKapandi: "The microphone is off. The button on the island switches it on.",
     hatirlatmaz: (varMiydi) => (varMiydi ? "The reminder is cancelled." : "No reminder is set."),
   },
@@ -391,6 +415,14 @@ export function iseEkMi(metin: string): boolean {
     istek !== "bak" &&
     (ISE_EK.test(soz) || ISTEKI.test(soz) || (istek === null && soz.split(" ").length <= EK_KELIME))
   );
+}
+
+const YAPILANDAN =
+  /(^|\s)(kod|dosya|klasör|test|hata|proje|program|uygulama|oyun|site|sayfa|code|file|folder|test|error|bug|app|page|game)/;
+
+/** The same once that work is done: another wish, or what came of it, is for whoever did it. */
+export function yapilaninMi(metin: string): boolean {
+  return iseEkMi(metin) || beklemeTuru(metin) === "yap" || YAPILANDAN.test(oz(metin));
 }
 
 /** "Would you" and "why don't you" to it, as one asks for something in Turkish. */

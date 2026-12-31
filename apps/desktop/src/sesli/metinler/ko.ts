@@ -2,7 +2,6 @@ import type { SesliMetinleri } from "./tr";
 
 export const ko: SesliMetinleri = {
   dinliyor: "듣고 있어요",
-  soyle: "원하는 것을 말하세요",
   duydu: "들었어요",
   gitmedi: "질문하지 못했어요",
   konusuyor: "답을 말하고 있어요",

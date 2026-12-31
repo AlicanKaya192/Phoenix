@@ -47,9 +47,14 @@ The island is a small window at the top edge of the screen. Whatever program you
 | “Phoenix, how far are you?” | It tells you where the running work stands |
 | “Phoenix, stop, make the house blue” | It drops the running work and turns to the new request |
 | “Phoenix, open a new chat” | Your next request begins in a separate chat |
+| “Phoenix, switch to Opus with low effort” | The chat goes on with that model; if you name no effort, it works at high effort |
+| “Phoenix, have Claude write a calculator” | Claude does this one job in a chat of its own; you keep talking with the model you chose |
+| “Phoenix, which model are you using?” | It tells you the model and its effort, and shows them on the island |
 | “Phoenix, step back” | It leaves the screen; running work goes on |
 
 You can ask for something else while work is running. If it is about that work, it is added to it. If it is not, Phoenix answers it separately and the first work does not stop. If you say its name while it is talking, it goes quiet and listens to you. Short commands for volume, brightness, music, time, battery, screen lock, folders and page scrolling are carried out without going to an AI.
+
+When you call Phoenix, the island shows below “Listening” which model you are speaking with. A new chat begins with the one you chose last, here or in the main window. If the model you name belongs to another agent, a new chat begins: Phoenix does not pass your conversation to another company without showing it to you first. The same holds for a job you give to another model; only that request goes to it, and where it refers to what you said before, your previous sentence as well.
 
 ### What it asks about
 

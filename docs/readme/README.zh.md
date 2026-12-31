@@ -47,9 +47,14 @@
 | “Phoenix, how far are you?”（Phoenix，做到哪儿了？） | 告诉你正在进行的工作到了哪一步 |
 | “Phoenix, stop, make the house blue”（Phoenix，停一下，把房子改成蓝色） | 放下正在做的事，转去处理新请求 |
 | “Phoenix, open a new chat”（Phoenix，开一个新对话） | 你的下一个请求从单独的对话开始 |
+| “Phoenix, switch to Opus with low effort”（Phoenix，用低思考强度切换到 Opus） | 对话改用这个模型继续；没有说思考强度时，按高强度工作 |
+| “Phoenix, have Claude write a calculator”（Phoenix，让 Claude 写一个计算器） | 这一项工作由 Claude 在单独的对话里完成；你仍然和自己选的模型说话 |
+| “Phoenix, which model are you using?”（Phoenix，你在用哪个模型？） | 它说出模型和思考强度，并显示在岛上 |
 | “Phoenix, step back”（Phoenix，退下吧） | 从屏幕上退下；正在进行的工作继续 |
 
 工作进行中，你还可以提别的要求。如果它和手头的工作有关，就并入这项工作；如果无关，Phoenix 会单独回答，原来的工作不会停下。它说话时你叫它的名字，它就停下来听你说。音量、亮度、音乐、时间、电量、锁屏、文件夹、页面滚动这类简短指令直接执行，不经过 AI。
+
+呼叫 Phoenix 时，岛上“正在聆听”的下方会显示你正在和哪个模型说话。新对话会使用你在这里或主窗口里最后选的模型。如果你说的模型属于另一个智能体，就会开始一个新对话：Phoenix 不会在没有先给你看的情况下把对话交给另一家公司。交给其他模型的工作也一样：只有这个请求会发给它；如果请求指的是你之前说的话，你的上一句话也会一起发过去。
 
 ### 它什么时候会问你
 

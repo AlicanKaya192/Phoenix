@@ -2,7 +2,6 @@ import type { SesliMetinleri } from "./tr";
 
 export const ru: SesliMetinleri = {
   dinliyor: "Слушаю",
-  soyle: "Скажите, что нужно",
   duydu: "Услышал",
   gitmedi: "Не удалось спросить",
   konusuyor: "Произношу ответ",

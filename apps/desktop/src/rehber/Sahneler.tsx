@@ -155,6 +155,7 @@ export function AdaSahnesi() {
 }
 
 const DINLIYOR = { tur: "dinliyor" } as const;
+const OPUS = { ajan: "claude", ad: "Opus 5.6", caba: "high" } as const;
 
 export function SesliSahne() {
   const { sesli: m } = useRehberMetinleri();
@@ -162,7 +163,7 @@ export function SesliSahne() {
     <Sahne ustten>
       <div className="ada-alan">
         <Kutu {...sesliKutusu(DINLIYOR)}>
-          <SesliIci hal={DINLIYOR} karakter="sakin" ajan="Claude" onSustur={hicbirSey} />
+          <SesliIci hal={DINLIYOR} karakter="sakin" kullanilan={OPUS} onSustur={hicbirSey} />
         </Kutu>
       </div>
       <dl className="reh-sozler">

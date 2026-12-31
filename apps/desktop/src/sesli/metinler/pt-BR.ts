@@ -2,7 +2,6 @@ import type { SesliMetinleri } from "./tr";
 
 export const ptBR: SesliMetinleri = {
   dinliyor: "Ouvindo",
-  soyle: "Diga o que você quer",
   duydu: "Ouvi",
   gitmedi: "Não consegui perguntar",
   konusuyor: "Dizendo a resposta",

@@ -7,6 +7,7 @@ import { AdaUygulama } from "../ada/AdaUygulama";
 import { VARSAYILAN_ADA } from "../ada/adaAyari";
 import { CevapUygulama } from "../cevap/CevapUygulama";
 import { okumaSuresi } from "../cevap/okumaSuresi";
+import { IstekHatasi } from "../protokol/istemci";
 import type { Event } from "../protokol/uretilen/Event";
 import type { Request } from "../protokol/uretilen/Request";
 import type { ResponseBody } from "../protokol/uretilen/ResponseBody";
@@ -247,6 +248,272 @@ describe("the chat the user speaks in", () => {
     await ac();
     await de(soz);
     expect(gidenler().map(({ method }) => method)).toEqual(["send_message"]);
+  });
+});
+
+describe("the model the user speaks with", () => {
+  const model = (id: string, name: string, efforts = ["low", "medium", "high", "max"]) => ({
+    id,
+    name,
+    description: "",
+    is_default: false,
+    efforts,
+  });
+  const GEMINI = model("gemini-3-pro", "Gemini 3 Pro", ["low", "high"]);
+  const OPUS = model("opus", "Opus 5.6");
+  const SONNET = model("sonnet", "Sonnet 5.6");
+  const sohbet = (session_id: string, agent: string, ek = {}) => ({
+    session_id,
+    title: session_id,
+    cwd: "C:/kod/odyssey",
+    agent,
+    started_at_ms: 1,
+    last_event_at_ms: 1,
+    running: false,
+    ...ek,
+  });
+  const istek = vi.fn<(istek: Request) => Promise<ResponseBody>>();
+  let olay: (olay: Event) => void;
+  let kayit: Record<string, unknown>[];
+  let sira: number;
+  const gidenler = () =>
+    istek.mock.calls.flatMap(([biri]) =>
+      ["send_message", "start_session", "start_scratch_session", "change_model"].includes(
+        biri.method,
+      )
+        ? [biri]
+        : [],
+    );
+  const de = async (text: string) => {
+    act(() => duy({ told: "wants", text }));
+    await act(async () => {});
+  };
+  const oldu = (session_id: string, ...olanlar: Record<string, unknown>[]) =>
+    act(() => {
+      for (const biri of olanlar) {
+        sira += 1;
+        olay({ seq: sira, at_ms: SIMDI, session_id, ...biri } as unknown as Event);
+      }
+    });
+  const secili = (ajan: string, modeller = {}, cabalar = {}) =>
+    localStorage.setItem("phoenix.sonSecim", JSON.stringify({ ajan, modeller, cabalar }));
+  const sonSoz = () => sesli.soyle.mock.lastCall?.[0];
+
+  beforeEach(() => {
+    sesliyiKaydet(ACIK);
+    localStorage.setItem(
+      "phoenix.modeller.2",
+      JSON.stringify({
+        claude: { anMs: Date.now(), modeller: [OPUS, SONNET] },
+        gemini: { anMs: Date.now(), modeller: [GEMINI] },
+      }),
+    );
+    secili("gemini", { gemini: GEMINI }, { "gemini gemini-3-pro": "low" });
+    kayit = [];
+    sira = 100;
+    let yeniler = 0;
+    istek.mockReset().mockImplementation(async ({ method }) => {
+      if (method === "list_sessions") {
+        const sessions = [
+          sohbet("g-1", "gemini"),
+          sohbet("c-1", "claude", { cwd: "C:/gecici/c-1", scratch: true }),
+          sohbet("yeni-1", "claude"),
+          sohbet("yeni-2", "claude"),
+        ];
+        return { type: "sessions", sessions } as unknown as ResponseBody;
+      }
+      if (method === "replay_events") {
+        return { type: "events", events: kayit } as unknown as ResponseBody;
+      }
+      if (method.startsWith("start_")) {
+        yeniler += 1;
+        return { type: "session_started", session_id: `yeni-${yeniler}` } as ResponseBody;
+      }
+      return { type: "accepted" };
+    });
+  });
+  const ac = async () => {
+    const cekirdek = {
+      baslat: async () => {},
+      olaylariDinle: (dinle: typeof olay) => {
+        olay = dinle;
+        return () => {};
+      },
+      olaylariTamamla: async () => {},
+      istek,
+    };
+    const kabuk = {
+      adaYerlestir: vi.fn(async () => {}),
+      adaSorulunca: async () => {},
+      anaPencereyiGoster: async () => {},
+      sesli,
+    };
+    render(<AdaUygulama cekirdek={cekirdek} kabuk={kabuk} simdi={() => SIMDI} />);
+    await act(async () => {});
+  };
+
+  it("stands below its call: the one a new chat begins with", async () => {
+    await ac();
+    act(() => duy({ told: "called" }));
+    expect(screen.getByRole("status").textContent).toBe("DinliyorumGemini 3 Pro · Düşük");
+  });
+
+  it("is the one that was picked in the main window meanwhile", async () => {
+    await ac();
+    secili("claude", { claude: OPUS }, { "claude opus": "max" });
+    act(() => void window.dispatchEvent(new StorageEvent("storage")));
+    act(() => duy({ told: "called" }));
+    expect(screen.getByText("Claude · Opus 5.6 · Maksimum")).toBeTruthy();
+    await de("naber");
+    expect(gidenler()).toMatchObject([{ params: { agent: "claude", model: "opus" } }]);
+  });
+
+  it("is the chat's own where one goes on, also from before Phoenix was started", async () => {
+    secili("claude", { claude: OPUS });
+    localStorage.setItem("phoenix.sesli.sohbet", JSON.stringify({ kimlik: "c-1", ajan: "claude" }));
+    kayit = [
+      { seq: 1, type: "model_chosen", model: "sonnet" },
+      { seq: 2, type: "effort_chosen", effort: "low" },
+      { seq: 3, type: "session_started", agent: "claude", model: "claude-sonnet-5-6", cwd: "" },
+    ];
+    await ac();
+    act(() => duy({ told: "called" }));
+    expect(screen.getByText("Claude · Sonnet 5.6 · Düşük")).toBeTruthy();
+  });
+
+  it("is told when it is asked for", async () => {
+    await ac();
+    await de("Hangi modeldesin?");
+    expect(screen.getByText("Gemini 3 Pro · Düşük")).toBeTruthy();
+    expect(sonSoz()).toBe("Şu an Gemini üç Pro, çaba düşük.");
+    expect(gidenler()).toEqual([]);
+  });
+
+  it("changes in the same chat, and works hard where no effort is named", async () => {
+    secili("claude", { claude: SONNET }, { "claude sonnet": "low" });
+    localStorage.setItem("phoenix.sesli.sohbet", JSON.stringify({ kimlik: "c-1", ajan: "claude" }));
+    await ac();
+    await de("Opus'a geç.");
+    expect(gidenler()).toEqual([
+      { method: "change_model", params: { session_id: "c-1", model: "opus", effort: "high" } },
+    ]);
+    expect(sonSoz()).toBe("Tamam, artık Opus beş nokta altı, çaba yüksek.");
+    expect(screen.getByText("Claude · Opus 5.6 · Yüksek")).toBeTruthy();
+    // The next chat begins with it as well.
+    expect(JSON.parse(localStorage.getItem("phoenix.sonSecim") ?? "")).toMatchObject({
+      ajan: "claude",
+      modeller: { claude: { id: "opus" } },
+      cabalar: { "claude opus": "high" },
+    });
+    oldu("c-1", { type: "model_changed", model: "opus", effort: "high" });
+    await de("Çabayı düşük yap ve testleri çalıştır.");
+    expect(gidenler().slice(1)).toMatchObject([
+      { method: "change_model", params: { model: "opus", effort: "low" } },
+      { method: "send_message", params: { session_id: "c-1", text: "testleri çalıştır." } },
+    ]);
+  });
+
+  it("begins another chat where another agent has it, with nothing of this one", async () => {
+    localStorage.setItem("phoenix.sesli.sohbet", JSON.stringify({ kimlik: "g-1", ajan: "gemini" }));
+    await ac();
+    await de("Opus'a düşük çabayla geç.");
+    expect(sonSoz()).toBe("Tamam, artık Opus beş nokta altı, çaba düşük. Yeni sohbet, dinliyorum.");
+    await de("Bana bir fıkra anlat.");
+    expect(gidenler()).toMatchObject([
+      {
+        method: "start_scratch_session",
+        params: { prompt: "Bana bir fıkra anlat.", agent: "claude", model: "opus", effort: "low" },
+      },
+    ]);
+  });
+
+  it("takes what was said along with the wish for another agent", async () => {
+    await ac();
+    await de("Sonnet'e geç, bana bir fıkra anlat.");
+    expect(gidenler()).toMatchObject([
+      { params: { prompt: "bana bir fıkra anlat.", model: "sonnet", effort: "high" } },
+    ]);
+  });
+
+  it("stays as it is where there is none of that name, or the core refuses", async () => {
+    secili("claude", { claude: SONNET });
+    localStorage.setItem("phoenix.sesli.sohbet", JSON.stringify({ kimlik: "c-1", ajan: "claude" }));
+    await ac();
+    await de("Opus 4'e geç.");
+    expect(sonSoz()).toBe("Öyle bir model bulamadım.");
+    expect(gidenler()).toEqual([]);
+    const once = istek.getMockImplementation() as NonNullable<
+      ReturnType<typeof istek.getMockImplementation>
+    >;
+    istek.mockImplementation(async (gelen) => {
+      if (gelen.method === "change_model") {
+        throw new IstekHatasi({ code: "invalid_model", message: "" } as never);
+      }
+      return once(gelen);
+    });
+    await de("Opus'a geç.");
+    expect(sonSoz()).toBe("Modeli değiştiremedim.");
+    expect(JSON.parse(localStorage.getItem("phoenix.sonSecim") ?? "").modeller.claude.id).toBe(
+      "sonnet",
+    );
+  });
+
+  it("does not have to be the one that writes the code", async () => {
+    localStorage.setItem("phoenix.sesli.sohbet", JSON.stringify({ kimlik: "g-1", ajan: "gemini" }));
+    await ac();
+    await de("Bana Claude ile bir hesap makinesi yaz.");
+    expect(sonSoz()).toBe("Tamam, bunu Claude yapacak.");
+    expect(gidenler()).toMatchObject([
+      {
+        method: "start_session",
+        // Where the talk is about a project, the work is done there.
+        params: {
+          cwd: "C:/kod/odyssey",
+          agent: "claude",
+          prompt: "Bana Claude ile bir hesap makinesi yaz.",
+          choices: { spoken: { aside: expect.stringContaining("named you") } },
+        },
+      },
+    ]);
+    // What is picked for the next chat, and the chat the user speaks in, are the same as before.
+    expect(JSON.parse(localStorage.getItem("phoenix.sonSecim") ?? "").ajan).toBe("gemini");
+    expect(localStorage.getItem("phoenix.sesli.sohbet")).toContain("g-1");
+    oldu(
+      "yeni-1",
+      { type: "user_message", text: "Bana Claude ile bir hesap makinesi yaz." },
+      { type: "assistant_text", text: "Yazdım." },
+      { type: "turn_finished", is_error: false, context: null },
+    );
+    await act(async () => {});
+    expect(sonSoz()).toBe("Yazdım.");
+    await de("Bir de karekök ekle.");
+    await de("Canım sıkıldı, ne önerirsin?");
+    expect(gidenler().slice(1)).toMatchObject([
+      { method: "send_message", params: { session_id: "yeni-1", text: "Bir de karekök ekle." } },
+      // While Claude works on, the talk itself is still Gemini's.
+      { method: "start_scratch_session", params: { agent: "gemini" } },
+    ]);
+  });
+
+  it("goes on in the chat from before once that work is done", async () => {
+    localStorage.setItem("phoenix.sesli.sohbet", JSON.stringify({ kimlik: "g-1", ajan: "gemini" }));
+    await ac();
+    await de("Bu kodu Opus yazsın.");
+    expect(sonSoz()).toBe("Tamam, bunu Opus beş nokta altı yapacak.");
+    expect(gidenler()).toMatchObject([
+      { params: { agent: "claude", model: "opus", effort: "high" } },
+    ]);
+    oldu(
+      "yeni-1",
+      { type: "user_message", text: "Bu kodu Opus yazsın." },
+      { type: "assistant_text", text: "Yazdım." },
+      { type: "turn_finished", is_error: false, context: null },
+    );
+    await act(async () => {});
+    await de("Canım sıkıldı, ne önerirsin?");
+    expect(gidenler().slice(1)).toMatchObject([
+      { method: "send_message", params: { session_id: "g-1" } },
+    ]);
   });
 });
 

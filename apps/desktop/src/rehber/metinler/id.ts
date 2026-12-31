@@ -44,11 +44,13 @@ export const id: RehberMetinleri = {
     ad: "Berbicara",
     baslik: "Ucapkan “Phoenix” dulu, lalu permintaanmu",
     metin:
-      "Mikrofon hanya menunggu namanya, jadi awali setiap permintaan dengan “Phoenix”. Bila pulau terbuka, kamu sudah didengar. Kamu juga bisa menyela dengan cara yang sama saat ia bekerja. Ia memahami bahasa Turki dan Inggris; suaramu diubah menjadi teks di komputer ini dan tidak disimpan.",
+      "Mikrofon hanya menunggu namanya, jadi awali setiap permintaan dengan “Phoenix”. Bila pulau terbuka, kamu sudah didengar. Di bawahnya tertulis model mana yang sedang kamu ajak bicara. Kamu juga bisa menyela dengan cara yang sama saat ia bekerja. Ia memahami bahasa Turki dan Inggris; suaramu diubah menjadi teks di komputer ini dan tidak disimpan.",
     dugme: "Aktifkan suara",
     ornekler: [
       { soz: "Phoenix, open the calculator", ne: "Membuka dan memakai program" },
       { soz: "Phoenix, will it rain tomorrow?", ne: "Menjawab dengan singkat" },
+      { soz: "Phoenix, switch to Opus", ne: "Mengganti model" },
+      { soz: "Phoenix, have Claude write a game", ne: "Memberikan tugas ke agen lain" },
       { soz: "Phoenix, step back", ne: "Menghilang dari layar" },
     ],
   },

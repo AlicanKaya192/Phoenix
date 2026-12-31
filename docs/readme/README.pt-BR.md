@@ -47,9 +47,14 @@ A ilha é uma janelinha na borda superior da tela. Em qualquer programa que voc�
 | “Phoenix, how far are you?” (Phoenix, em que pé está?) | Ele diz em que ponto está o trabalho em andamento |
 | “Phoenix, stop, make the house blue” (Phoenix, pare, pinte a casa de azul) | Ele larga o trabalho em andamento e passa para o novo pedido |
 | “Phoenix, open a new chat” (Phoenix, abra uma conversa nova) | O seu próximo pedido começa em uma conversa separada |
+| “Phoenix, switch to Opus with low effort” (Phoenix, mude para o Opus com esforço baixo) | A conversa continua com esse modelo; se você não disser o esforço, ele trabalha com esforço alto |
+| “Phoenix, have Claude write a calculator” (Phoenix, peça ao Claude para escrever uma calculadora) | O Claude faz só esse trabalho em uma conversa separada; você continua falando com o modelo que escolheu |
+| “Phoenix, which model are you using?” (Phoenix, que modelo você está usando?) | Ele diz o modelo e o esforço, e mostra os dois na ilha |
 | “Phoenix, step back” (Phoenix, pode se afastar) | Ele sai da tela; o trabalho em andamento continua |
 
 Você pode pedir outra coisa enquanto um trabalho está em andamento. Se o pedido for sobre esse trabalho, entra nele. Se não for, o Phoenix responde à parte e o primeiro trabalho não para. Se você disser o nome dele enquanto ele fala, ele se cala e ouve você. Comandos curtos de volume, brilho, música, hora, bateria, bloqueio de tela, pastas e rolagem de página são executados sem passar por uma IA.
+
+Quando você chama o Phoenix, a ilha mostra abaixo de “Ouvindo” com qual modelo você está falando. Uma conversa nova começa com o último que você escolheu, aqui ou na janela principal. Se o modelo que você disser for de outro agente, começa uma conversa nova: o Phoenix não passa a sua conversa para outra empresa sem mostrá-la a você antes. O mesmo vale para um trabalho dado a outro modelo; ele recebe só esse pedido e, se o pedido se referir ao que você disse antes, também a sua frase anterior.
 
 ### O que ele pergunta
 

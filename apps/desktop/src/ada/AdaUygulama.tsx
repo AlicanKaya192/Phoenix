@@ -19,7 +19,6 @@ import { type Dil, DilBaglami } from "../dil/dil";
 import { olayEkle } from "../durum/olayEkle";
 import { useSistemAzHareket } from "../gorunum/GorunumSaglayici";
 import { kayitliGorunum } from "../gorunum/gorunumAyari";
-import { AJAN_ADLARI } from "../ortak/ajanlar";
 import type { Istemci } from "../protokol/istemci";
 import type { Event } from "../protokol/uretilen/Event";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
@@ -332,7 +331,7 @@ export function AdaUygulama({ cekirdek, kabuk, simdi = Date.now }: AdaUygulamaPr
         <SesliIci
           hal={sesliHal}
           karakter={ayar.karakter}
-          ajan={AJAN_ADLARI[sor.ajan].ad}
+          kullanilan={sor.kullanilan}
           onSustur={sesli.sustur}
         />
       );

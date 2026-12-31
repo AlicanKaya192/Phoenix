@@ -2,7 +2,6 @@ import type { SesliMetinleri } from "./tr";
 
 export const de: SesliMetinleri = {
   dinliyor: "Ich höre zu",
-  soyle: "Sag, was du möchtest",
   duydu: "Verstanden",
   gitmedi: "Konnte nicht fragen",
   konusuyor: "Ich sage die Antwort",

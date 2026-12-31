@@ -49,11 +49,13 @@ export const fr: RehberMetinleri = {
     ad: "Parler",
     baslik: "Dites d’abord « Phoenix », puis votre demande",
     metin:
-      "Le microphone n’attend que ce nom : commencez donc chaque demande par « Phoenix ». Quand l’île s’ouvre, vous avez été entendu. Vous pouvez intervenir de la même façon pendant le travail. Le turc et l’anglais sont compris ; votre voix est transcrite sur cet ordinateur et n’est pas conservée.",
+      "Le microphone n’attend que ce nom : commencez donc chaque demande par « Phoenix ». Quand l’île s’ouvre, vous avez été entendu. En dessous s’affiche le modèle avec lequel vous parlez. Vous pouvez intervenir de la même façon pendant le travail. Le turc et l’anglais sont compris ; votre voix est transcrite sur cet ordinateur et n’est pas conservée.",
     dugme: "Activer la voix",
     ornekler: [
       { soz: "Phoenix, open the calculator", ne: "Ouvre des programmes et s’en sert" },
       { soz: "Phoenix, will it rain tomorrow?", ne: "Vous répond en quelques mots" },
+      { soz: "Phoenix, switch to Opus", ne: "Change de modèle" },
+      { soz: "Phoenix, have Claude write a game", ne: "Confie le travail à un autre agent" },
       { soz: "Phoenix, step back", ne: "Quitte l’écran" },
     ],
   },

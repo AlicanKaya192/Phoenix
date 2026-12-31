@@ -47,9 +47,14 @@ L’île est une petite fenêtre en haut de l’écran. Quel que soit le program
 | « Phoenix, how far are you? » (tu en es où ?) | Il vous dit où en est le travail en cours |
 | « Phoenix, stop, make the house blue » (arrête, fais la maison en bleu) | Il abandonne le travail en cours et passe à la nouvelle demande |
 | « Phoenix, open a new chat » (ouvre une nouvelle discussion) | Votre prochaine demande commence dans une discussion à part |
+| « Phoenix, switch to Opus with low effort » (passe à Opus avec un effort faible) | La discussion continue avec ce modèle ; sans effort précisé, il travaille avec un effort élevé |
+| « Phoenix, have Claude write a calculator » (fais écrire une calculatrice par Claude) | Claude fait ce seul travail dans une discussion à part ; vous continuez à parler avec le modèle que vous avez choisi |
+| « Phoenix, which model are you using? » (quel modèle utilises-tu ?) | Il vous dit le modèle et son effort, et les affiche sur l’île |
 | « Phoenix, step back » (retire-toi) | Il quitte l’écran ; le travail en cours continue |
 
 Vous pouvez demander autre chose pendant qu’un travail est en cours. Si la demande concerne ce travail, elle s’y ajoute. Sinon, Phoenix y répond à part et le premier travail ne s’arrête pas. Si vous dites son nom pendant qu’il parle, il se tait et vous écoute. Les commandes courtes pour le volume, la luminosité, la musique, l’heure, la batterie, le verrouillage de l’écran, les dossiers et le défilement d’une page s’exécutent sans passer par une IA.
+
+Quand vous appelez Phoenix, l’île affiche sous « J’écoute » le modèle avec lequel vous parlez. Une nouvelle discussion commence avec le dernier que vous avez choisi, ici ou dans la fenêtre principale. Si le modèle nommé appartient à un autre agent, une nouvelle discussion commence : Phoenix ne transmet pas votre conversation à une autre entreprise sans vous la montrer d’abord. Il en va de même pour un travail confié à un autre modèle ; il ne reçoit que cette demande et, si elle renvoie à ce que vous venez de dire, votre phrase précédente.
 
 ### Ce qu’il vous demande
 

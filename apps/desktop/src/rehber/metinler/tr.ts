@@ -43,11 +43,13 @@ export const tr = {
     ad: "Sesle konuşma",
     baslik: "Önce “Phoenix” de, sonra isteğini söyle",
     metin:
-      "Mikrofon yalnızca adını bekler; bu yüzden her isteğe “Phoenix” diye başla. Ada açılınca seni duymuş demektir. O çalışırken de aynı şekilde araya girebilirsin. Türkçe ve İngilizce anlar; sesin bu bilgisayarda yazıya çevrilir ve saklanmaz.",
+      "Mikrofon yalnızca adını bekler; bu yüzden her isteğe “Phoenix” diye başla. Ada açılınca seni duymuş demektir. Altında hangi modelle konuştuğun yazar. O çalışırken de aynı şekilde araya girebilirsin. Türkçe ve İngilizce anlar; sesin bu bilgisayarda yazıya çevrilir ve saklanmaz.",
     dugme: "Sesle konuşmayı aç",
     ornekler: [
       { soz: "Phoenix, hesap makinesini aç", ne: "Programları açar ve kullanır" },
       { soz: "Phoenix, yarın yağmur yağacak mı?", ne: "Kısaca söyler" },
+      { soz: "Phoenix, Opus'a geç", ne: "Modeli değiştirir" },
+      { soz: "Phoenix, Claude ile bir oyun yaz", ne: "İşi başka bir ajana verir" },
       { soz: "Phoenix, geri çekil", ne: "Ekrandan çekilir" },
     ],
   },

@@ -191,8 +191,9 @@
 
 .reh-sozler {
   display: grid;
-  gap: 12px;
-  width: min(430px, 100%);
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px 28px;
+  width: min(600px, 100%);
 }
 
 .reh-sozler dt {

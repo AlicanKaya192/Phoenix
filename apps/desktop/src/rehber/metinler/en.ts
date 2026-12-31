@@ -44,11 +44,13 @@ export const en: RehberMetinleri = {
     ad: "Talking",
     baslik: "Say “Phoenix” first, then what you want",
     metin:
-      "The microphone waits only for its name, so begin every request with “Phoenix”. When the island opens, it has heard you. You can break in the same way while it works. It understands Turkish and English; your voice is turned into text on this computer and not kept.",
+      "The microphone waits only for its name, so begin every request with “Phoenix”. When the island opens, it has heard you. Below that you see which model you are speaking with. You can break in the same way while it works. It understands Turkish and English; your voice is turned into text on this computer and not kept.",
     dugme: "Turn on talking",
     ornekler: [
       { soz: "Phoenix, open the calculator", ne: "Opens programs and uses them" },
       { soz: "Phoenix, will it rain tomorrow?", ne: "Tells you in a few words" },
+      { soz: "Phoenix, switch to Opus", ne: "Changes the model" },
+      { soz: "Phoenix, have Claude write a game", ne: "Gives the job to another agent" },
       { soz: "Phoenix, step back", ne: "Leaves the screen" },
     ],
   },

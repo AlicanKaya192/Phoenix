@@ -44,11 +44,13 @@ export const zh: RehberMetinleri = {
     ad: "语音",
     baslik: "先说“Phoenix”，再说你要什么",
     metin:
-      "麦克风只等待这个名字，所以每次都请以“Phoenix”开头。岛打开就表示听到了你。它工作时也可以这样插话。它听得懂土耳其语和英语；你的声音在这台电脑上转成文字，不会保留。",
+      "麦克风只等待这个名字，所以每次都请以“Phoenix”开头。岛打开就表示听到了你。下方会显示你正在和哪个模型说话。它工作时也可以这样插话。它听得懂土耳其语和英语；你的声音在这台电脑上转成文字，不会保留。",
     dugme: "开启语音",
     ornekler: [
       { soz: "Phoenix, open the calculator", ne: "打开并使用程序" },
       { soz: "Phoenix, will it rain tomorrow?", ne: "简短地告诉你" },
+      { soz: "Phoenix, switch to Opus", ne: "切换模型" },
+      { soz: "Phoenix, have Claude write a game", ne: "把工作交给另一个智能体" },
       { soz: "Phoenix, step back", ne: "从屏幕上退下" },
     ],
   },

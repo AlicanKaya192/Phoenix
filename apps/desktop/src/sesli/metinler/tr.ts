@@ -1,7 +1,6 @@
 /** Speaking with Phoenix: the island, the answer's window and the settings. */
 export const tr = {
   dinliyor: "Dinliyorum",
-  soyle: "Ne istediğini söyle",
   duydu: "Duydum",
   gitmedi: "Soramadım",
   konusuyor: "Cevabı söylüyorum",

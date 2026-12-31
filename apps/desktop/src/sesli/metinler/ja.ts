@@ -2,7 +2,6 @@ import type { SesliMetinleri } from "./tr";
 
 export const ja: SesliMetinleri = {
   dinliyor: "聞いています",
-  soyle: "ご用件をどうぞ",
   duydu: "聞こえました",
   gitmedi: "質問できませんでした",
   konusuyor: "回答を話しています",

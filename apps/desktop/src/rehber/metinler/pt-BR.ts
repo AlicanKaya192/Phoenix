@@ -44,11 +44,13 @@ export const ptBR: RehberMetinleri = {
     ad: "Falar",
     baslik: "Diga primeiro “Phoenix”, depois o que você quer",
     metin:
-      "O microfone espera só pelo nome, então comece cada pedido com “Phoenix”. Quando a ilha abre, ele ouviu você. Dá para interromper do mesmo jeito enquanto ele trabalha. Ele entende turco e inglês; sua voz vira texto neste computador e não é guardada.",
+      "O microfone espera só pelo nome, então comece cada pedido com “Phoenix”. Quando a ilha abre, ele ouviu você. Abaixo aparece com qual modelo você está falando. Dá para interromper do mesmo jeito enquanto ele trabalha. Ele entende turco e inglês; sua voz vira texto neste computador e não é guardada.",
     dugme: "Ativar a fala",
     ornekler: [
       { soz: "Phoenix, open the calculator", ne: "Abre programas e os usa" },
       { soz: "Phoenix, will it rain tomorrow?", ne: "Responde em poucas palavras" },
+      { soz: "Phoenix, switch to Opus", ne: "Troca o modelo" },
+      { soz: "Phoenix, have Claude write a game", ne: "Passa o trabalho para outro agente" },
       { soz: "Phoenix, step back", ne: "Sai da tela" },
     ],
   },

@@ -48,6 +48,16 @@ export function modelVeCaba(
   return `${ad} · ${cabaAdi(m, ajan, caba)}`;
 }
 
+/** "Claude · Opus 5.6 · High": also whose it is, where its name does not tell. */
+export function ajanModelVeCaba(
+  m: SecimMetinleri,
+  { ajan, ad, caba }: { ajan: AjanTuru; ad: string | null; caba: string | null },
+): string {
+  const kimin = AJAN_ADLARI[ajan].ad;
+  const model = modelVeCaba(m, ajan, ad ?? kimin, caba);
+  return model.toLowerCase().startsWith(kimin.toLowerCase()) ? model : `${kimin} · ${model}`;
+}
+
 /** What stands for the model when the agent picks it; an effort leaves it little room. */
 export function ajaninModeli(m: SecimMetinleri, ajan: AjanTuru, caba: string | null): string {
   const { ad } = AJAN_ADLARI[ajan];

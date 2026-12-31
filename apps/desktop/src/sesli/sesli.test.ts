@@ -214,6 +214,13 @@ describe("speaking with Phoenix", () => {
     durdur: vi.fn(),
     isDurumu: vi.fn<() => string | null>(() => null),
     ajan: "claude" as "claude" | "codex",
+    kullanilan: { ajan: "claude" as const, ad: null, caba: null, model: null },
+    modeller: new Map(),
+    olacagi: vi.fn<AdaSorDurumu["olacagi"]>(),
+    modelDegistir: vi.fn<AdaSorDurumu["modelDegistir"]>(),
+    ayril: vi.fn(),
+    oncekineDon: vi.fn(),
+    klasoru: () => null,
   };
   const YAN = {
     sor: vi.fn<(istem: string, yanina?: string) => void>(),

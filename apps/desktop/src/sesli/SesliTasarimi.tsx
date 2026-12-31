@@ -5,6 +5,7 @@ import type { SesliSecimi } from "./SesliSaglayici";
 import type { SesliHal } from "./useSesliSohbet";
 
 const hicbirSey = () => {};
+const OPUS = { ajan: "claude", ad: "Opus 5.6", caba: "high" } as const;
 
 const HALLER: [ad: string, hal: Exclude<SesliHal, { tur: "yok" }>][] = [
   ["Adı söylendi", { tur: "dinliyor" }],
@@ -23,7 +24,7 @@ export function SesliTasarimi() {
           <div className="ada-masa">
             <div className="ada-alan">
               <Kutu {...sesliKutusu(hal)}>
-                <SesliIci hal={hal} karakter="sakin" ajan="Claude" onSustur={hicbirSey} />
+                <SesliIci hal={hal} karakter="sakin" kullanilan={OPUS} onSustur={hicbirSey} />
               </Kutu>
             </div>
           </div>

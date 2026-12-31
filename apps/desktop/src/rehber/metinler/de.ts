@@ -47,11 +47,13 @@ export const de: RehberMetinleri = {
     ad: "Sprechen",
     baslik: "Sag zuerst „Phoenix“, dann deinen Wunsch",
     metin:
-      "Das Mikrofon wartet nur auf den Namen, beginne deshalb jeden Wunsch mit „Phoenix“. Öffnet sich die Insel, hat es dich gehört. Genauso kannst du es bei der Arbeit unterbrechen. Es versteht Türkisch und Englisch; deine Stimme wird auf diesem Computer in Text umgewandelt und nicht gespeichert.",
+      "Das Mikrofon wartet nur auf den Namen, beginne deshalb jeden Wunsch mit „Phoenix“. Öffnet sich die Insel, hat es dich gehört. Darunter steht, mit welchem Modell du sprichst. Genauso kannst du es bei der Arbeit unterbrechen. Es versteht Türkisch und Englisch; deine Stimme wird auf diesem Computer in Text umgewandelt und nicht gespeichert.",
     dugme: "Sprechen einschalten",
     ornekler: [
       { soz: "Phoenix, open the calculator", ne: "Öffnet Programme und bedient sie" },
       { soz: "Phoenix, will it rain tomorrow?", ne: "Sagt es dir in wenigen Worten" },
+      { soz: "Phoenix, switch to Opus", ne: "Wechselt das Modell" },
+      { soz: "Phoenix, have Claude write a game", ne: "Gibt die Aufgabe einem anderen Agenten" },
       { soz: "Phoenix, step back", ne: "Verschwindet vom Bildschirm" },
     ],
   },

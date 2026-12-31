@@ -2,7 +2,6 @@ import type { SesliMetinleri } from "./tr";
 
 export const zh: SesliMetinleri = {
   dinliyor: "正在聆听",
-  soyle: "说出你想要的",
   duydu: "听到了",
   gitmedi: "没能提问",
   konusuyor: "正在说出回答",

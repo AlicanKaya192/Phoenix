@@ -2,13 +2,17 @@ import { Karakter, type KutuOlcusu } from "../ada/Ada";
 import type { KarakterHali } from "../ada/adaAyari";
 import { MikrofonDugmesi } from "../ada/MikrofonDugmesi";
 import { useAdaSorMetinleri } from "../adaSor/metinler";
+import type { Kullanilan } from "../adaSor/useKullanilan";
+import { ajanModelVeCaba } from "../ajanSecimi/cabalar";
+import { useSecimMetinleri } from "../ajanSecimi/metinler";
+import { AJAN_ADLARI } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
 import { useSesliMetinleri } from "./metinler";
 import type { SesliHal } from "./useSesliSohbet";
 import "./sesli.css";
 
 const GENISLIK = {
-  dinliyor: 280,
+  dinliyor: 300,
   duydu: 380,
   gitmedi: 340,
   konusuyor: 290,
@@ -19,8 +23,8 @@ const GENISLIK = {
 interface SesliKutuProps {
   hal: Exclude<SesliHal, { tur: "yok" }>;
   karakter: KarakterHali;
-  /** Whom it was to ask. */
-  ajan: string;
+  /** With what the user speaks. */
+  kullanilan: Pick<Kullanilan, "ajan" | "ad" | "caba">;
   onSustur: () => void;
 }
 
@@ -31,10 +35,16 @@ export const sesliKutusu = ({ tur }: SesliKutuProps["hal"]): KutuOlcusu => ({
 });
 
 /** On the island while the user speaks with Phoenix: that it listens, and what it understood. */
-export function SesliIci({ hal, karakter, ajan, onSustur }: SesliKutuProps) {
+export function SesliIci({ hal, karakter, kullanilan, onSustur }: SesliKutuProps) {
   const m = useSesliMetinleri();
   const sorMetni = useAdaSorMetinleri();
-  const alt = hal.tur === "dinliyor" ? m.soyle : hal.tur === "duydu" ? hal.metin : null;
+  const secimMetni = useSecimMetinleri();
+  const alt =
+    hal.tur === "dinliyor"
+      ? ajanModelVeCaba(secimMetni, kullanilan)
+      : hal.tur === "duydu"
+        ? hal.metin
+        : null;
   const gitmedi = hal.tur === "gitmedi";
   return (
     <>
@@ -69,7 +79,9 @@ export function SesliIci({ hal, karakter, ajan, onSustur }: SesliKutuProps) {
       {gitmedi && (
         <p className="ada-not">
           <span>
-            {hal.neden === "projeGerek" ? sorMetni.projeGerek(ajan) : sorMetni[hal.neden]}
+            {hal.neden === "projeGerek"
+              ? sorMetni.projeGerek(AJAN_ADLARI[kullanilan.ajan].ad)
+              : sorMetni[hal.neden]}
           </span>
         </p>
       )}

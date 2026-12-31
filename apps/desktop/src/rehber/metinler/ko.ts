@@ -44,11 +44,13 @@ export const ko: RehberMetinleri = {
     ad: "음성",
     baslik: "먼저 “Phoenix”, 그다음에 원하는 것",
     metin:
-      "마이크는 이름만 기다리므로 부탁할 때마다 “Phoenix”로 시작하세요. 아일랜드가 열리면 들은 것입니다. 일하는 중에도 같은 방법으로 끼어들 수 있습니다. 튀르키예어와 영어를 알아듣습니다. 목소리는 이 컴퓨터에서 글로 바뀌고 저장되지 않습니다.",
+      "마이크는 이름만 기다리므로 부탁할 때마다 “Phoenix”로 시작하세요. 아일랜드가 열리면 들은 것입니다. 그 아래에 지금 이야기하는 모델이 표시됩니다. 일하는 중에도 같은 방법으로 끼어들 수 있습니다. 튀르키예어와 영어를 알아듣습니다. 목소리는 이 컴퓨터에서 글로 바뀌고 저장되지 않습니다.",
     dugme: "음성 켜기",
     ornekler: [
       { soz: "Phoenix, open the calculator", ne: "프로그램을 열고 사용합니다" },
       { soz: "Phoenix, will it rain tomorrow?", ne: "짧게 알려 줍니다" },
+      { soz: "Phoenix, switch to Opus", ne: "모델을 바꿉니다" },
+      { soz: "Phoenix, have Claude write a game", ne: "일을 다른 에이전트에게 맡깁니다" },
       { soz: "Phoenix, step back", ne: "화면에서 물러납니다" },
     ],
   },

@@ -44,11 +44,13 @@ export const ja: RehberMetinleri = {
     ad: "音声",
     baslik: "まず「Phoenix」、それから頼みごとを",
     metin:
-      "マイクは名前だけを待っているので、頼むときは毎回「Phoenix」から始めてください。アイランドが開いたら聞こえています。作業中も同じように割り込めます。トルコ語と英語がわかります。声はこのコンピューターで文字になり、保存されません。",
+      "マイクは名前だけを待っているので、頼むときは毎回「Phoenix」から始めてください。アイランドが開いたら聞こえています。その下に、いま話しているモデルが表示されます。作業中も同じように割り込めます。トルコ語と英語がわかります。声はこのコンピューターで文字になり、保存されません。",
     dugme: "音声をオンにする",
     ornekler: [
       { soz: "Phoenix, open the calculator", ne: "プログラムを開いて使います" },
       { soz: "Phoenix, will it rain tomorrow?", ne: "短く答えます" },
+      { soz: "Phoenix, switch to Opus", ne: "モデルを切り替えます" },
+      { soz: "Phoenix, have Claude write a game", ne: "作業を別のエージェントに任せます" },
       { soz: "Phoenix, step back", ne: "画面から下がります" },
     ],
   },

@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import type { AdaSorDurumu, SorSorunu, YeniYer } from "../adaSor/useAdaSor";
+import type { Kullanilan } from "../adaSor/useKullanilan";
 import type { YanSoru } from "../adaSor/useYanSoru";
+import { ajanModelVeCaba, cabaAdi } from "../ajanSecimi/cabalar";
+import { ceviriler as secimCevirileri } from "../ajanSecimi/metinler";
 import type { Dil } from "../dil/dil";
 import { yollariKisalt } from "../dosyalar/dosyaYolu";
 import { BILGISAYAR_GEREK, ONA_DEGIL } from "../durum/yanSozler";
+import { AJAN_ADLARI } from "../ortak/ajanlar";
 import {
   type AnlikEmir,
   anlikEmirler,
@@ -55,10 +59,13 @@ import {
   susMu,
   topluOnay,
   vazgecMi,
+  yapilaninMi,
   yeterMi,
   yineSorMu,
 } from "./karsiliklar";
 import { ceviriler } from "./metinler";
+import { type ModelEmri, modelEmri, type YapacakOlan, yapacakOlan } from "./modelEmri";
+import { adiSesli } from "./sayi";
 import type { SesliAyari } from "./sesliAyari";
 import { programiDaVarMi } from "./siteler";
 import { projeIstegi, type SohbetEmri, sohbetEmri } from "./sohbetEmri";
@@ -169,6 +176,13 @@ interface SesliGirdisi {
     | "cevapla"
     | "ajan"
     | "isDurumu"
+    | "kullanilan"
+    | "modeller"
+    | "olacagi"
+    | "modelDegistir"
+    | "ayril"
+    | "oncekineDon"
+    | "klasoru"
   >;
   /** Answers beside the work what has nothing to do with it. */
   yan: Pick<YanSoru, "sor" | "durdur" | "kaldir" | "yolda" | "suruyor" | "sonuclar">;
@@ -220,6 +234,22 @@ const neYapildi = (istek: HemenIstek, sonuc: HemenSonuc): string | null => {
   return null;
 };
 
+/** So much of what the user said before is told to whom they give the work. */
+const ONCEKI_SOZ = 400;
+/** The work is told by what was said before. */
+const ONU_MU = /(?:^|\s)(?:bunu|şunu|onu|bunları|onları|bu|şu|it|this|that|them)(?=$|[\s,.])/i;
+
+/** Told to whom the user named for a piece of work: it was not there as they spoke of it. */
+const verileneYanina = (metin: string, onceki: string | null): string =>
+  [
+    "The user speaks with another agent through Phoenix and named you for this piece of work. The name in their words is yours: do all of it yourself and hand it to nobody.",
+    onceki !== null && ONU_MU.test(metin)
+      ? `Just before, they said: “${onceki.slice(0, ONCEKI_SOZ)}”`
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
 /** What the agent is told beside the user's words; it knows nothing of what Phoenix does alone. */
 const ajanaYanina = (yapilanlar: readonly string[], arkada: boolean): string | null => {
   const tarayici = kayitliTarayici();
@@ -236,6 +266,10 @@ const ajanaYanina = (yapilanlar: readonly string[], arkada: boolean): string | n
 /** Done without a word that would have to be heard. */
 const sessizMi = (emir: AnlikEmir): boolean =>
   emir.tur === "kabuk" && emir.istek.do !== "battery" && emir.istek.do !== "weather";
+
+/** Whether whom the user named is whom they speak with already. */
+const ayniMi = (kim: YapacakOlan, kullanilan: Kullanilan): boolean =>
+  kim.ajan === kullanilan.ajan && (kim.model === null || kim.model.id === kullanilan.model?.id);
 
 const bildir = (hata: unknown) => {
   console.error("phoenix: speaking with the user failed", hata);
@@ -348,10 +382,16 @@ export function useSesliSohbet({
   const sormadanYap = useRef((_sormadan: boolean) => {});
   const cevapVer = useRef((_metin: string) => {});
   const ajanaSor = useRef((_metin: string) => {});
-  const iseSoyle = useRef((_metin: string) => {});
+  const iseSoyle = useRef((_metin: string, _ajana?: string) => {});
   const yanaSoyle = useRef((_metin: string) => {});
   /** The same for the work of a project, which begins a chat of its own. */
   const projeyeSoyle = useRef((_metin: string, _yer: true | YeniYer) => {});
+  /** Tells the model, or has another one from now on. */
+  const modelSoyle = useRef(async (_emir: ModelEmri) => {});
+  /** Gives this one piece of work to whom the user named. */
+  const verIsi = useRef((_metin: string, _kim: YapacakOlan) => {});
+  /** The work that is spoken of is another's than whom the user speaks with. */
+  const baskasinda = useRef(false);
   /** Whether there is something to say to it. */
   const bekletme = useRef((_metin: string): boolean => false);
   /** Does it, or hands on to the agent what was said. */
@@ -569,8 +609,65 @@ export function useSesliSohbet({
           ajanaSor.current(metin);
         });
     };
+    const modelSozu = ({ ajan, ad, caba }: Kullanilan) => {
+      const m = secimCevirileri[ayar.dil];
+      return [
+        adiSesli(ad ?? AJAN_ADLARI[ajan].ad, ayar.dil),
+        caba && cabaAdi(m, ajan, caba).toLocaleLowerCase(ayar.dil),
+      ] as const;
+    };
+    const modelYazisi = (biri: Kullanilan) => ajanModelVeCaba(secimCevirileri[arayuzDili], biri);
+    modelSoyle.current = async (emir) => {
+      const { suAnki, modelOldu, modelYeni, modelYok, modelOlmadi } = KARSILIKLAR[ayar.dil];
+      if (emir.tur === "hangi") {
+        yaptim.current(modelYazisi(sor.kullanilan), suAnki(...modelSozu(sor.kullanilan)));
+        return;
+      }
+      if (emir.tur === "yok") {
+        yaptim.current(modelYok, modelYok);
+        return;
+      }
+      const sonuc = await sor.modelDegistir(
+        emir.tur === "caba" ? { caba: emir.caba } : { ...emir },
+      );
+      if (sonuc.tur === "olmadi") {
+        yaptim.current(modelOlmadi, modelOlmadi);
+        return;
+      }
+      baskasinda.current = false;
+      yandan.current = { ...yandan.current, sordu: false };
+      if (sonuc.yeni) {
+        yeniIstendi.current = true;
+      }
+      sonKonusan.current = "is";
+      const soz = (sonuc.yeni ? modelYeni : modelOldu)(...modelSozu(sonuc.kullanilan));
+      if (emir.kalan === "") {
+        yaptim.current(modelYazisi(sonuc.kullanilan), soz, sonuc.yeni);
+      } else {
+        iseSoyle.current(emir.kalan);
+      }
+    };
+    verIsi.current = (metin, kim) => {
+      const { oYapacak } = KARSILIKLAR[ayar.dil];
+      const ad = projeIstegi(metin)?.ad;
+      const klasor = (ad ? sor.baskaProje(ad)?.klasor : undefined) ?? sor.klasoru() ?? undefined;
+      const onceki = sor.soru;
+      if (!baskasinda.current) {
+        sor.ayril();
+      }
+      baskasinda.current = true;
+      yeniIstendi.current = { ...(klasor !== undefined && { klasor }), kim };
+      yandan.current = { ...yandan.current, sordu: false };
+      iseSoyle.current(metin, verileneYanina(metin, onceki));
+      clearTimeout(sessizlik.current);
+      basladiDendi.current = true;
+      const olacak = sor.olacagi(kim);
+      const [adi] = modelSozu(kim.model ? olacak : { ...olacak, ad: null });
+      yaptim.current(modelYazisi(olacak), oYapacak(adi));
+    };
     sohbetSec.current = (emir) => {
       const soz = KARSILIKLAR[ayar.dil];
+      baskasinda.current = false;
       yeniIstendi.current = emir.tur === "yeni";
       sonKonusan.current = "is";
       yandan.current = { ...yandan.current, sordu: false };
@@ -608,6 +705,13 @@ export function useSesliSohbet({
       yandan.current = { ...yandan.current, sordu: false };
       const eskidi = simdi() - sonMs.current > SURER_MS;
       // What it is about cannot always be told by the words: the agent beside hands it over then.
+      if (baskasinda.current && !turVar.current && (eskidi || !yapilaninMi(metin))) {
+        // That work is done; they speak on with whom they spoke before.
+        baskasinda.current = false;
+        sor.oncekineDon();
+        iseSoyle.current(metin);
+        return;
+      }
       const yana = sordu || (turVar.current ? !iseEkMi(metin) : sonKonusan.current === "yan");
       if (!yana || yeniIstendi.current || (eskidi && !turVar.current)) {
         iseSoyle.current(metin);
@@ -639,9 +743,9 @@ export function useSesliSohbet({
         yan.sor(metin, yanina);
       }
     };
-    iseSoyle.current = (metin) => {
+    iseSoyle.current = (metin, ajana) => {
       const arayaSoyledi = turVar.current && !yeniIstendi.current;
-      const yanina = yaninaAl.current(metin);
+      const yanina = [ajana, yaninaAl.current(metin)].filter(Boolean).join(" ") || null;
       if (yanina === null) {
         sor.sor(metin, yeniIstendi.current);
       } else {
@@ -991,6 +1095,16 @@ export function useSesliSohbet({
       const ek = havadan ? havaEki(haber.text, onceki.soru, onceki.soruldu) : null;
       if (ek) {
         havaSoyle.current(ek, haber.text).catch(bildir);
+        return;
+      }
+      const modelden = modelEmri(haber.text, sor.modeller, sor.kullanilan.ajan);
+      if (modelden) {
+        modelSoyle.current(modelden).catch(bildir);
+        return;
+      }
+      const istenen = yapacakOlan(haber.text, sor.modeller, sor.kullanilan.ajan);
+      if (istenen && !ayniMi(istenen, sor.kullanilan)) {
+        verIsi.current(haber.text, istenen);
         return;
       }
       const sohbet = sohbetEmri(haber.text);

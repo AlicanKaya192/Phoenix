@@ -47,9 +47,14 @@ Die Insel ist ein kleines Fenster am oberen Bildschirmrand. Egal in welchem Prog
 | „Phoenix, how far are you?“ (wie weit bist du?) | Es sagt dir, wo die laufende Arbeit steht |
 | „Phoenix, stop, make the house blue“ (stopp, mach das Haus blau) | Es lässt die laufende Arbeit fallen und wendet sich dem neuen Wunsch zu |
 | „Phoenix, open a new chat“ (öffne einen neuen Chat) | Dein nächster Auftrag beginnt in einem eigenen Chat |
+| „Phoenix, switch to Opus with low effort“ (wechsle zu Opus mit niedrigem Denkaufwand) | Der Chat geht mit diesem Modell weiter; nennst du keinen Denkaufwand, arbeitet es mit hohem |
+| „Phoenix, have Claude write a calculator“ (lass Claude einen Taschenrechner schreiben) | Claude erledigt diese eine Aufgabe in einem eigenen Chat; du sprichst weiter mit dem Modell, das du gewählt hast |
+| „Phoenix, which model are you using?“ (welches Modell nutzt du?) | Es nennt dir das Modell und den Denkaufwand und zeigt beides auf der Insel |
 | „Phoenix, step back“ (zieh dich zurück) | Es verschwindet vom Bildschirm; die laufende Arbeit geht weiter |
 
 Während eine Arbeit läuft, kannst du auch um etwas anderes bitten. Gehört es zu dieser Arbeit, wird es ihr hinzugefügt. Gehört es nicht dazu, beantwortet Phoenix es getrennt, und die erste Arbeit läuft weiter. Sagst du seinen Namen, während es spricht, verstummt es und hört dir zu. Kurze Befehle für Lautstärke, Helligkeit, Musik, Uhrzeit, Akku, Bildschirmsperre, Ordner und das Scrollen einer Seite werden ausgeführt, ohne an eine KI zu gehen.
+
+Wenn du Phoenix rufst, zeigt die Insel unter „Ich höre zu“, mit welchem Modell du sprichst. Ein neuer Chat beginnt mit dem, das du zuletzt gewählt hast, hier oder im Hauptfenster. Gehört das genannte Modell zu einem anderen Agenten, beginnt ein neuer Chat: Phoenix gibt dein Gespräch nicht an ein anderes Unternehmen weiter, ohne es dir vorher zu zeigen. Dasselbe gilt für eine Aufgabe, die du einem anderen Modell gibst; es bekommt nur diesen Auftrag und, wenn er sich auf vorher Gesagtes bezieht, auch deinen vorigen Satz.
 
 ### Wonach Phoenix fragt
 
