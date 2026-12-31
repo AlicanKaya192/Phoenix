@@ -32,6 +32,16 @@ const JUST_BEFORE: usize = 50;
 /// What is behind the user is known anew after a second or so.
 const LEARNS: f32 = 0.03;
 
+/// A fan, music or keys that go on once the user is silent are no part of what
+/// they say: whatever is less than a third as loud as they are.
+const FAR_SOFTER: f32 = 12.0;
+/// They may say a few words so softly themselves: of 76 sentences none had more
+/// than a second of that. So the pause begins later there than in a quiet room.
+const SOFT_WORDS: usize = 25;
+/// How soon it is known how loud the user is, and forgotten again.
+const LOUDER_BY: f32 = 0.2;
+const SOFTER_BY: f32 = 0.005;
+
 /// What one more block says.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Heard {
@@ -55,6 +65,11 @@ pub struct Speech {
     /// How loud it is behind the user: a film, music, others in the room.
     /// Zero where nothing is known of that.
     behind: f32,
+    /// How loud whoever speaks in this clip is.
+    speaker: f32,
+    /// For how many blocks there was only what is far softer, and since when not.
+    soft: usize,
+    near: usize,
     /// It is the user who is waited for now, and nobody behind them.
     is_for_the_user: bool,
 }
@@ -71,6 +86,9 @@ impl Default for Speech {
             clip: Vec::new(),
             nearer_at: 0,
             behind: 0.0,
+            speaker: 0.0,
+            soft: 0,
+            near: 0,
             is_for_the_user: false,
         }
     }
@@ -90,15 +108,29 @@ impl Speech {
             }
             self.speaking = true;
             self.quiet = 0;
+            self.soft = 0;
             return Heard::Speech;
         }
+        self.listen_for_the_speaker(power(&block));
         // One loud moment in a pause is a noise, not the next word.
         if is_loud && (self.quiet == 0 || self.loud >= BEGINS_AFTER) {
             self.quiet = 0;
-            Heard::Speech
         } else {
             self.quiet += 1;
-            Heard::Pause(self.quiet)
+        }
+        match self.quiet() {
+            0 => Heard::Speech,
+            quiet => Heard::Pause(quiet),
+        }
+    }
+
+    fn listen_for_the_speaker(&mut self, level: f32) {
+        let is_near = !self.is_for_the_user || level * FAR_SOFTER > self.speaker;
+        self.near = if is_near { self.near + 1 } else { 0 };
+        if is_near && (self.soft == 0 || self.near >= BEGINS_AFTER) {
+            self.soft = 0;
+        } else {
+            self.soft += 1;
         }
     }
 
@@ -120,6 +152,7 @@ impl Speech {
             return false;
         }
         self.behind = before;
+        self.speaker = now;
         self.take_up_to(self.clip.len() - (BEFORE + NOW) * BLOCK);
         self.nearer_at = BEFORE;
         true
@@ -154,7 +187,7 @@ impl Speech {
 
     /// For how many blocks nothing was said, within what is being said.
     pub fn quiet(&self) -> usize {
-        self.quiet
+        self.quiet.max(self.soft.saturating_sub(SOFT_WORDS))
     }
 
     /// The sound since a moment before the speech began.
@@ -167,6 +200,7 @@ impl Speech {
     pub fn take_said(&mut self) -> Vec<i16> {
         self.speaking = false;
         self.quiet = 0;
+        self.soft = 0;
         self.take_up_to(self.clip.len().saturating_sub(BEFORE * BLOCK))
     }
 
@@ -183,12 +217,20 @@ impl Speech {
         self.loud = 0;
         self.quiet = 0;
         self.nearer_at = 0;
+        self.speaker = 0.0;
+        self.soft = 0;
         self.clip.clear();
     }
 
     fn is_loud(&mut self, block: &[i16]) -> bool {
         let level = power(block);
         self.levels.push_back(level);
+        let share = if level > self.speaker {
+            LOUDER_BY
+        } else {
+            SOFTER_BY
+        };
+        self.speaker += (level - self.speaker) * share;
         if self.levels.len() > REMEMBERED {
             self.levels.pop_front();
             let mut sorted: Vec<f32> = self.levels.iter().copied().collect();
@@ -337,6 +379,29 @@ mod tests {
         feed(&mut speech, 0, 200);
         let heard: Vec<Heard> = hum.chunks(BLOCK).map(|block| speech.push(block)).collect();
         assert!(heard[10..].iter().all(|it| *it == Heard::Nothing));
+    }
+
+    #[test]
+    fn end_of_what_the_user_says_is_heard_over_noise_that_comes_and_goes() {
+        // Keys, a game or music far softer than they are, and quiet between.
+        let noise = |speech: &mut Speech| {
+            (0..12).fold(Heard::Nothing, |_, _| {
+                feed(speech, 60, 2);
+                feed(speech, 400, 6).pop().expect("a block")
+            })
+        };
+        let mut speech = Speech::default();
+        noise(&mut speech);
+        speech.done();
+        speech.listen_to_the_user(true);
+        assert_eq!(feed(&mut speech, 4_000, 60).pop(), Some(Heard::Speech));
+
+        let Heard::Pause(quiet) = noise(&mut speech) else {
+            panic!("they are silent");
+        };
+        assert!(quiet > 60, "{quiet}");
+        // Softer words of theirs still belong to it.
+        assert_eq!(feed(&mut speech, 1_000, 5).pop(), Some(Heard::Speech));
     }
 
     #[test]

@@ -7,11 +7,14 @@ use crate::made_up::{is_echo, is_no_wish};
 use crate::reader::RATE;
 use std::f32::consts::TAU;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
 
 /// The mean logarithm of how likely each word was. Below it the words are
 /// wrong more often than not; what is clear stays above it and takes no longer.
 const UNSURE: f32 = -0.2;
 const SLOWER: f32 = 1.25;
+/// Where the first look took longer, the user would wait too long for another.
+const PATIENCE: Duration = Duration::from_millis(1_500);
 /// The models look at no more than thirty seconds.
 const LONGEST: usize = 24 * RATE;
 
@@ -31,10 +34,12 @@ pub fn hear_well<E>(
     stop: &AtomicBool,
     mut hear: impl FnMut(&[i16]) -> Result<(String, f32), E>,
 ) -> Result<String, E> {
+    let began = Instant::now();
     let (said, certainty) = hear(sound)?;
     // Nothing at all was a noise, and slower it is one still.
     let is_clear = said.is_empty() || certainty > UNSURE;
-    if is_clear || sound.len() > LONGEST || stop.load(Ordering::Relaxed) {
+    let is_slow = began.elapsed() > PATIENCE;
+    if is_clear || is_slow || sound.len() > LONGEST || stop.load(Ordering::Relaxed) {
         return Ok(wish(said, certainty, told));
     }
     let (again, now) = hear(&slowed(sound))?;

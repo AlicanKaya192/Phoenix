@@ -20,6 +20,10 @@ const LOOKS_FOR_THE_NAME: [usize; 3] = [blocks(800), blocks(1_400), blocks(2_400
 /// than what was heard last.
 const LOOKS_AGAIN_AFTER: usize = blocks(800);
 const LOOKS_AT_THE_LAST: usize = blocks(2_400);
+/// So many looks may wait for the small model. On a slow computer talk that
+/// goes on would ask for more than it can answer, and whoever calls then would
+/// be heard once all of that is done.
+const MOST_LOOKS_WAITING: usize = 4;
 /// The text is asked for here already, to be there when the pause is over.
 /// Whoever goes on speaking has it asked again.
 const GUESS_AFTER: usize = blocks(240);
@@ -116,6 +120,8 @@ pub struct Ear {
     /// Where in this clip each of those begins that the small model has not
     /// answered for yet.
     looking: VecDeque<usize>,
+    /// The end of what was said is still to be looked at, once there is room.
+    looks_later: bool,
     /// The small model heard the name alone in what is taken for a wish.
     is_only_the_name: bool,
     /// The number of the text that is on its way, for the clip as it is.
@@ -139,6 +145,7 @@ impl Default for Ear {
             looks: 0,
             looked_at: 0,
             looking: VecDeque::new(),
+            looks_later: false,
             is_only_the_name: false,
             asked: None,
             text: None,
@@ -161,6 +168,7 @@ impl Ear {
         match heard {
             Heard::Nothing => self.nothing(&mut asks),
             Heard::Speech => {
+                self.looks_later = false;
                 self.drop_text();
                 if let State::Named { alone } = &mut self.state {
                     *alone = false;
@@ -169,7 +177,9 @@ impl Ear {
                     if self.speech.somebody_nearer_begins() {
                         self.looks = 0;
                         self.looking.iter_mut().for_each(|at| *at = 0);
-                    } else if length >= self.looks_next_at() {
+                    } else if self.looking.len() < MOST_LOOKS_WAITING
+                        && length >= self.looks_next_at()
+                    {
                         self.look_for_name(&mut asks);
                     }
                 }
@@ -193,6 +203,11 @@ impl Ear {
             return Vec::new();
         }
         let Some(rest) = after_call(said).filter(|_| self.state == State::Waiting) else {
+            if self.state == State::Waiting && self.looks_later {
+                let mut asks = Vec::new();
+                self.look_for_name(&mut asks);
+                return asks;
+            }
             // Over Phoenix there is no pause to wait for: its own voice may
             // fill it. Whoever still speaks is noticed again at once.
             let is_no_call = self.is_over_phoenix && self.looks >= LOOKS_FOR_THE_NAME.len();
@@ -604,6 +619,10 @@ impl Ear {
     }
 
     fn look_for_name(&mut self, asks: &mut Vec<Ask>) {
+        self.looks_later = self.looking.len() >= MOST_LOOKS_WAITING;
+        if self.looks_later {
+            return;
+        }
         self.looks += 1;
         let clip = self.speech.clip();
         let begins = clip.len().saturating_sub(LOOKS_AT_THE_LAST * BLOCK);
@@ -644,6 +663,7 @@ impl Ear {
         // What is read of the clip before has no place in the next.
         self.looking.iter_mut().for_each(|at| *at = 0);
         self.looks = 0;
+        self.looks_later = false;
         self.looked_at = 0;
         self.over = false;
         self.is_over_phoenix = false;
@@ -692,6 +712,31 @@ mod tests {
         assert_eq!(ear.text_read(*number, "Tamam, sus."), []);
         let told = Ask::Tell(Told::Wants("Tamam, sus.".to_owned()));
         assert_eq!(quiet(&mut ear, 500), [told]);
+    }
+
+    #[test]
+    fn slow_computer_is_not_asked_for_more_names_than_it_can_look_for() {
+        let mut ear = Ear::default();
+        let asked = speak(&mut ear, 10_000).len();
+        assert_eq!(asked, MOST_LOOKS_WAITING);
+        // As one is answered there is room for what was said last.
+        assert_eq!(ear.name_read("bir film"), []);
+        assert_eq!(speak(&mut ear, 1_000).len(), 1);
+    }
+
+    #[test]
+    fn end_that_was_not_looked_at_yet_is_looked_at_once_there_is_room() {
+        let mut ear = Ear::default();
+        assert_eq!(speak(&mut ear, 3_300).len(), MOST_LOOKS_WAITING);
+        assert_eq!(quiet(&mut ear, 2_000), [], "there is no room for it");
+        let asks = ear.name_read("bir");
+        assert!(matches!(asks.as_slice(), [Ask::Name(_)]), "{asks:?}");
+        for _ in 1..MOST_LOOKS_WAITING {
+            assert_eq!(ear.name_read("bir şey"), []);
+        }
+        // The call was at the end of it.
+        let told = [Ask::Tell(Told::Called), Ask::Tell(Told::Waits)];
+        assert_eq!(ear.name_read("Phoenix"), told);
     }
 
     #[test]
@@ -873,7 +918,7 @@ mod tests {
         ear.open();
         assert_eq!(quiet(&mut ear, 6_000), []);
         speak(&mut ear, 800);
-        let asked = number(&quiet(&mut ear, 700));
+        let asked = number(&quiet(&mut ear, 680));
         assert_eq!(ear.text_read(asked, "Phoenix."), []);
         assert_eq!(quiet(&mut ear, 20), [WAITS]);
         assert_eq!(quiet(&mut ear, 7_000), []);

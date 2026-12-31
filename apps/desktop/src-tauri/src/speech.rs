@@ -13,6 +13,7 @@ use std::io::{self, BufRead, BufReader, Write};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::thread;
+use std::time::{Duration, Instant};
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, Webview};
 
@@ -20,6 +21,11 @@ const EAR: &str = "phoenix-ear";
 const VOICE: &str = "phoenix-voice";
 /// To the ear, in place of a language: it is to wait for no name.
 const NO_NAME: &str = "-";
+/// An ear that ended by itself is started again: nobody else would do it, and
+/// Phoenix would not hear its name any more. One that ends as soon as it is
+/// started only so often.
+const STARTED_AGAIN: u32 = 3;
+const STAYED_FOR: Duration = Duration::from_secs(30);
 /// An answer longer than this is not for listening.
 const LONGEST_TEXT: usize = 20_000;
 /// All that is had ready together; these are words, not answers.
@@ -282,7 +288,7 @@ pub async fn set_ear(app: AppHandle, language: Option<Language>) -> Result<EarSt
         *lock(&speech.voice.helper) = None;
         return Ok(EarState::Off);
     };
-    start_ear(&app, &mut held, Some(language))
+    start_ear(&app, &mut held, Some(language), 0)
 }
 
 fn gone() -> Value {
@@ -294,6 +300,7 @@ fn start_ear(
     app: &AppHandle,
     held: &mut Option<Helper>,
     language: Option<Language>,
+    failed: u32,
 ) -> Result<EarState, String> {
     let speech = app.state::<Speech>();
     let turn = speech.ear.begin_turn();
@@ -304,7 +311,9 @@ fn start_ear(
     arguments.push(language.map_or(NO_NAME, Language::code).into());
     arguments.extend(models.card.map(OsString::from));
     let handle = app.clone();
+    let since = Instant::now();
     let started = Helper::start(EAR, arguments, move |line| {
+        let is_gone = line.is_none();
         let line = line.unwrap_or_else(gone);
         let speech = handle.state::<Speech>();
         if !speech.ear.is_turn(turn) {
@@ -331,6 +340,16 @@ fn start_ear(
         if meant.listeners {
             speech.ear.told(turn, &line);
         }
+        if let Some(failed) = again_after(is_gone, since.elapsed(), failed)
+            && language.is_some()
+        {
+            let mut held = lock(&speech.ear.helper);
+            // The user may have changed the settings meanwhile.
+            if speech.ear.is_turn(turn) {
+                *held = None;
+                let _ = start_ear(&handle, &mut held, language, failed);
+            }
+        }
     });
     Ok(match started {
         Ok(helper) => {
@@ -339,6 +358,12 @@ fn start_ear(
         }
         Err(_) => EarState::Unsupported,
     })
+}
+
+/// How often it failed in a row, where it is to be started once more.
+fn again_after(is_gone: bool, stayed: Duration, failed: u32) -> Option<u32> {
+    let failed = if stayed > STAYED_FOR { 1 } else { failed + 1 };
+    (is_gone && failed <= STARTED_AGAIN).then_some(failed)
 }
 
 /// Writes down what the user says from now on, in that language, and tells
@@ -352,7 +377,7 @@ pub async fn start_dictation(
     let speech = app.state::<Speech>();
     let mut held = lock(&speech.ear.helper);
     if held.as_mut().is_none_or(Helper::is_gone) {
-        let state = start_ear(&app, &mut held, None)?;
+        let state = start_ear(&app, &mut held, None, 0)?;
         if state != EarState::Started {
             return Ok(state);
         }
@@ -602,6 +627,17 @@ mod tests {
         });
         let ear = ["tr", "en", "zh", "ko", "ja", "de", "pt", "id", "ru", "fr"];
         assert_eq!(codes, ear);
+    }
+
+    #[test]
+    fn ear_that_ended_is_started_again_but_not_forever() {
+        let (long, short) = (STAYED_FOR * 2, Duration::from_millis(10));
+        // Every line it says comes by here as well.
+        assert_eq!(again_after(false, long, 0), None);
+        assert_eq!(again_after(true, long, 0), Some(1));
+        assert_eq!(again_after(true, long, 3), Some(1));
+        assert_eq!(again_after(true, short, 2), Some(3));
+        assert_eq!(again_after(true, short, 3), None);
     }
 
     #[test]

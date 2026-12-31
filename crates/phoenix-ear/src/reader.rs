@@ -27,7 +27,8 @@ const MOST_WORDS: usize = 224;
 /// It hears nothing in less than a second.
 const LEAST_SAMPLES: usize = RATE + RATE / 10;
 const LONGEST_TEXT: usize = 8 * 1024;
-/// More hold each other up: measured best at 8 on 24.
+/// More hold each other up: measured best at 8 on 24. Two of those the system
+/// counts are one core, and a second on the same core does not help.
 const MOST_THREADS: usize = 8;
 
 unsafe extern "C" {
@@ -68,7 +69,7 @@ impl Reader {
             ));
         }
         let path = CString::new(model.to_str().ok_or(io::ErrorKind::InvalidInput)?)?;
-        let threads = thread::available_parallelism().map_or(4, |all| all.get() / 3);
+        let threads = thread::available_parallelism().map_or(4, |all| all.get() / 2);
         // SAFETY: the text ends with a zero and lives through the call.
         let ear =
             unsafe { phoenix_ear_open(path.as_ptr(), threads.clamp(2, MOST_THREADS) as c_int) };

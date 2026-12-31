@@ -177,6 +177,9 @@ mod hearing {
     /// Whoever turns it up hears it at once.
     const LOOKS_HOW_LOUD_AFTER: Duration = Duration::from_millis(100);
     const TRIES_AGAIN_AFTER: Duration = Duration::from_secs(3);
+    /// A microphone gives sound also where it is quiet. One that gives none
+    /// was lost without a word, as when a headset changes how it plays.
+    const GIVES_WITHIN: Duration = Duration::from_secs(5);
     /// The user may set another microphone while this one is there still.
     const COMPARES_AFTER: Duration = Duration::from_secs(1);
     /// The large model fills most of a gigabyte; it goes when nobody called
@@ -737,9 +740,11 @@ mod hearing {
         let mut own = Own::default();
         let mut tried = Tried::default();
         let mut compared = Instant::now();
+        let mut gave = Instant::now();
         while is_wanted.load(Ordering::Relaxed)
             && microphone
                 .read(|at, sound| {
+                    gave = Instant::now();
                     let sound = &tried.along_with(sound);
                     both.hear(&Part { at, sound });
                 })
@@ -752,6 +757,9 @@ mod hearing {
                     let (heard, played) = (heard.to_vec(), played.to_vec());
                     news.send(News::Block(Block { heard, played })).ok()?;
                 }
+            }
+            if gave.elapsed() > GIVES_WITHIN {
+                break;
             }
             if compared.elapsed() > COMPARES_AFTER {
                 if microphone.is_another_set() {
