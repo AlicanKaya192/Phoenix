@@ -59,6 +59,11 @@ impl Installation {
             &dir.join("cli"),
             None,
         );
+        // Programs are also looked for where the user of this computer has them;
+        // these stand before those and cannot be started.
+        for name in ["codex.exe", "agy.exe"] {
+            fs::write(dir.join("cli").join(name), "").expect("the file is made");
+        }
         let account = format!("phoenix-test-t14-{name}-{}", std::process::id());
         Self { dir, account }
     }

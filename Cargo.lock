@@ -2487,7 +2487,7 @@ dependencies = [
 
 [[package]]
 name = "phoenix-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "getrandom 0.4.4",
  "phoenix-adapter-acp",
@@ -2718,7 +2718,7 @@ dependencies = [
 
 [[package]]
 name = "phoenixd"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "futures-util",
  "getrandom 0.4.4",

@@ -9,7 +9,7 @@ use std::cmp::Ordering;
 use std::process::Stdio;
 use std::time::Duration;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
-use tokio::process::{Child, Command};
+use tokio::process::Child;
 use tokio::time::timeout;
 
 /// The CLI's own entry for "whatever it would use anyway".
@@ -27,7 +27,7 @@ impl ClaudeCli {
     /// that the list does not hold stand right after the default, and the
     /// newest of a family behind its short name; `newer` keeps those.
     pub async fn models(&self, used: &[String], newer: &NewerModels) -> Option<Vec<AgentModel>> {
-        let mut command = Command::new(self.program());
+        let mut command = self.command();
         command
             .args(["-p", "--verbose"])
             .args(["--input-format", "stream-json"])

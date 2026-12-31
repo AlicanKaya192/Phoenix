@@ -171,7 +171,7 @@ impl CodexSession {
         ) {
             return Err(AdapterError::NotReady(agent_state));
         }
-        let mut command = Command::new(cli.program());
+        let mut command = cli.command();
         command.arg("app-server").current_dir(&config.cwd);
         Self::open(command, None, agent_state, config)
     }

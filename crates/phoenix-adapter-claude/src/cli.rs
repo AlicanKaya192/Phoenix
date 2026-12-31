@@ -1,7 +1,7 @@
 //! Finding the `claude` program and asking it which version it is.
 
 use crate::version::CliVersion;
-use phoenix_platform::answer_of;
+use phoenix_platform::{answer_of, search_path};
 use phoenix_protocol::{AgentKind, AgentReport, AgentState};
 use serde_json::Value;
 use std::env;
@@ -30,9 +30,10 @@ pub struct ClaudeCli {
 }
 
 impl ClaudeCli {
-    /// Looks the program up in `PATH`; `None` when it is not installed.
+    /// Looks the program up where programs are now; `None` when it is not
+    /// installed.
     pub fn locate() -> Option<Self> {
-        Self::locate_in(&env::var_os("PATH")?)
+        Self::locate_in(&search_path())
     }
 
     pub fn locate_in(search_path: &OsString) -> Option<Self> {
@@ -54,6 +55,14 @@ impl ClaudeCli {
 
     pub fn program(&self) -> &Path {
         &self.program
+    }
+
+    /// A command that starts the program. npm installs it as a script that
+    /// needs `node`, which is looked for in the same folders.
+    pub(crate) fn command(&self) -> Command {
+        let mut command = Command::new(&self.program);
+        command.env("PATH", search_path());
+        command
     }
 
     /// Asks the program for its version and sign-in and decides whether it
@@ -102,7 +111,7 @@ impl ClaudeCli {
     /// Standard output of a short command, or `None` when it cannot start or
     /// does not answer.
     async fn run(&self, arguments: &[&str]) -> Option<String> {
-        let output = answer_of(Command::new(&self.program).args(arguments)).await?;
+        let output = answer_of(self.command().args(arguments)).await?;
         Some(String::from_utf8_lossy(&output.stdout).into_owned())
     }
 }

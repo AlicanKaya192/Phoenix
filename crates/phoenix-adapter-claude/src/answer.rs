@@ -66,7 +66,7 @@ impl ClaudeCli {
                 "hooks": [{ "type": "command", "command": REFUSE_EVERY_CALL }]
             }]},
         });
-        let mut command = Command::new(self.program());
+        let mut command = self.command();
         command
             .args(["-p", "--verbose"])
             .args(["--input-format", "stream-json"])

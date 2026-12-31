@@ -5,6 +5,7 @@
 //! Windows a script behind a bare name (`npx`) has to be found first to know
 //! that it is one.
 
+use crate::search_path::search_path;
 use std::env;
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
@@ -44,8 +45,7 @@ pub const OWN_VARIABLES: &str = "PHOENIX_";
 /// path, with every argument passed on as it is and none of Phoenix's own
 /// variables.
 pub fn program(command: &str, args: &[String]) -> Result<Command, ProgramError> {
-    let search_path = env::var_os("PATH").unwrap_or_default();
-    let found = find(command, &search_path)?;
+    let found = find(command, &search_path())?;
     if is_shell_script(&found)
         && let Some(unsafe_argument) = args
             .iter()

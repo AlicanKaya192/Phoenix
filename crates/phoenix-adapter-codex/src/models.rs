@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use std::process::Stdio;
 use std::time::Duration;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, Lines};
-use tokio::process::{Child, ChildStdin, ChildStdout, Command};
+use tokio::process::{Child, ChildStdin, ChildStdout};
 use tokio::time::timeout;
 
 const ANSWER_TIMEOUT: Duration = Duration::from_secs(30);
@@ -47,7 +47,7 @@ struct Running {
 
 impl Running {
     fn start(cli: &CodexCli) -> Option<Self> {
-        let mut command = Command::new(cli.program());
+        let mut command = cli.command();
         command
             .arg("app-server")
             .stdin(Stdio::piped())

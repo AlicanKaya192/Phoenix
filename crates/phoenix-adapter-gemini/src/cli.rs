@@ -2,7 +2,7 @@
 //! somebody is signed in.
 
 use crate::version::CliVersion;
-use phoenix_platform::answer_of;
+use phoenix_platform::{answer_of, search_path};
 use phoenix_protocol::{AgentKind, AgentReport, AgentState};
 use std::env;
 use std::ffi::OsString;
@@ -27,8 +27,7 @@ impl GeminiCli {
     /// Looks the program up in `PATH` and then where its installer puts it;
     /// `None` when it is not installed.
     pub fn locate() -> Option<Self> {
-        let search_path = env::var_os("PATH").unwrap_or_default();
-        Self::locate_in(&search_path, env::home_dir().as_deref())
+        Self::locate_in(&search_path(), env::home_dir().as_deref())
     }
 
     pub fn locate_in(search_path: &OsString, home: Option<&Path>) -> Option<Self> {

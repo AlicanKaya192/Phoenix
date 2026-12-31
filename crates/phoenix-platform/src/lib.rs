@@ -28,6 +28,7 @@ mod overlay;
 mod policy_place;
 mod program;
 mod scratch;
+mod search_path;
 mod sleep;
 mod terminal;
 
@@ -69,5 +70,6 @@ pub use scratch::{
     copy_into_scratch, is_scratch_name, make_scratch_folder, names_scratch_folder,
     restore_scratch_folder, scratch_folder_of,
 };
+pub use search_path::search_path;
 pub use sleep::SleepInhibitor;
 pub use terminal::{Shell, Terminal, TerminalOutput, TerminalSize, users_shell};

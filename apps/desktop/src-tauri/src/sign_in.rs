@@ -1,6 +1,7 @@
 //! Opens an agent CLI's own sign-in in a terminal window. Phoenix only starts
 //! it: what the user types there goes to the CLI, never through Phoenix.
 
+use phoenix_platform::search_path;
 use serde::Deserialize;
 use std::env;
 use std::ffi::{OsStr, OsString};
@@ -73,8 +74,7 @@ type Launch = (OsString, Vec<OsString>);
 /// Opens the sign-in and waits until its window closes. On macOS, and with a
 /// Linux terminal that hands over to one already open, it returns at once.
 pub fn open(agent: Agent) -> Result<(), String> {
-    let mut folders: Vec<PathBuf> =
-        env::split_paths(&env::var_os("PATH").unwrap_or_default()).collect();
+    let mut folders: Vec<PathBuf> = env::split_paths(&search_path()).collect();
     folders.extend(own_folder(agent, env::home_dir()));
     let search_path = env::join_paths(folders).map_err(|error| error.to_string())?;
     open_from(agent, &search_path)
@@ -90,8 +90,7 @@ fn own_folder(agent: Agent, home: Option<PathBuf>) -> Option<PathBuf> {
 /// for it.
 pub fn open_in(agent: Agent, container: &str) -> Result<(), String> {
     let arguments = arguments_in(agent, container).ok_or("Bu kapsayıcıda giriş yapılamaz.")?;
-    let search_path = env::var_os("PATH").unwrap_or_default();
-    let docker = locate(DOCKER, &search_path).ok_or("Docker PATH içinde bulunamadı.")?;
+    let docker = locate(DOCKER, &search_path()).ok_or("Docker PATH içinde bulunamadı.")?;
     start(&docker, &arguments)
 }
 
@@ -123,7 +122,8 @@ fn start(program: &Path, arguments: &[&str]) -> Result<(), String> {
     let mut last_error = io::Error::from(io::ErrorKind::NotFound);
     for (terminal, arguments) in launches(env::consts::OS, program, arguments) {
         let mut command = Command::new(terminal);
-        command.args(arguments);
+        // A CLI from npm is a script that needs `node` from there.
+        command.args(arguments).env("PATH", search_path());
         if let Some(home) = env::home_dir() {
             command.current_dir(home);
         }

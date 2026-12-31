@@ -687,7 +687,7 @@ mod tests {
     fn only_a_later_version_or_one_that_cannot_be_read_is_newer() {
         assert!(!is_newer(VERSION));
         assert!(!is_newer("0.0.9"));
-        assert!(is_newer("0.1.1"));
+        assert!(is_newer("0.2.0"));
         assert!(is_newer("0.10.0"));
         assert!(is_newer("1.0.0"));
         assert!(is_newer("sonraki"));

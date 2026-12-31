@@ -9,7 +9,6 @@ use phoenix_protocol::{AgentState, QuotaWindow};
 use serde_json::Value;
 use std::process::Stdio;
 use std::time::Duration;
-use tokio::process::Command;
 use tokio::time::timeout;
 
 const ANSWER_TIMEOUT: Duration = Duration::from_secs(30);
@@ -37,7 +36,7 @@ impl ClaudeCli {
         ) {
             return Vec::new();
         }
-        let mut command = Command::new(self.program());
+        let mut command = self.command();
         command
             .args(["-p", "/usage", "--output-format", "json"])
             // Should it become a turn after all, it is the smallest there is.

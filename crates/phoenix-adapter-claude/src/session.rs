@@ -370,7 +370,7 @@ impl Place<'_> {
         environment.push((steps::ENABLED.0.to_owned(), steps::ENABLED.1.to_owned()));
         match self {
             Self::Here(cli) => {
-                let mut command = Command::new(cli.program());
+                let mut command = cli.command();
                 command
                     .current_dir(&config.cwd)
                     .envs(environment)
