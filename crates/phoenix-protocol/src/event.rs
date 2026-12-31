@@ -6,6 +6,7 @@ use crate::document::{DocumentAuthor, DocumentChoices};
 use crate::local::LocalNotice;
 use crate::look::{DraftOutcome, DraftRow};
 use crate::memory::PastPassage;
+use crate::past::ChatSource;
 use crate::picture::SentPicture;
 use crate::plan::PlanLine;
 use crate::progress::ProgressStep;
@@ -47,6 +48,14 @@ pub enum EventKind {
         model: Option<String>,
         cli_version: Option<String>,
         cwd: String,
+    },
+    /// The user had this chat in another program; what follows was said there.
+    ChatTakenOver {
+        source: ChatSource,
+        /// The id it had there.
+        chat_id: String,
+        /// The name it had there; may be empty.
+        title: String,
     },
     /// The user was asked, before the session started, whether it gets a note
     /// in the vault.

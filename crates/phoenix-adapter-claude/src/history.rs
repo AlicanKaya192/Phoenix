@@ -101,6 +101,31 @@ impl ClaudeHistory {
     /// and which tools ran. Helper agents and the CLI's own notes are left
     /// out.
     pub fn read(&self, agent_session_id: &str) -> Result<Vec<EventKind>, HistoryError> {
+        let mut events = Vec::new();
+        self.visit(agent_session_id, |line| {
+            events.extend(conversation_events(line))
+        })?;
+        Ok(events)
+    }
+
+    /// The same, each with the time its line has.
+    pub fn read_line_by_line(
+        &self,
+        agent_session_id: &str,
+    ) -> Result<Vec<(Option<String>, EventKind)>, HistoryError> {
+        let mut events = Vec::new();
+        self.visit(agent_session_id, |line| {
+            let at = line["timestamp"].as_str().map(str::to_owned);
+            events.extend(
+                conversation_events(line)
+                    .into_iter()
+                    .map(|kind| (at.clone(), kind)),
+            );
+        })?;
+        Ok(events)
+    }
+
+    fn visit(&self, agent_session_id: &str, visit: impl FnMut(&Value)) -> Result<(), HistoryError> {
         if !is_session_id(agent_session_id) {
             return Err(HistoryError::InvalidId);
         }
@@ -109,9 +134,7 @@ impl ClaudeHistory {
             .into_iter()
             .find(|path| session_id(path) == agent_session_id)
             .ok_or(HistoryError::NotFound)?;
-        let mut events = Vec::new();
-        for_each_line(&path, |line| events.extend(conversation_events(line)))?;
-        Ok(events)
+        Ok(for_each_line(&path, visit)?)
     }
 
     fn transcripts(&self) -> io::Result<Vec<PathBuf>> {
@@ -152,6 +175,7 @@ fn entry(path: &Path) -> io::Result<AgentHistoryEntry> {
         cwd: summary.cwd.unwrap_or_default(),
         last_active_ms: millis_since_epoch(modified),
         in_list: false,
+        taken_over: false,
     })
 }
 

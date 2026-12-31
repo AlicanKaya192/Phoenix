@@ -104,6 +104,7 @@ CLI adalah program yang dijalankan dari baris perintah. Phoenix menjalankan prog
 - **Utas:** Agen bisa membagi pekerjaan menjadi beberapa bagian. Tiap bagian terbuka di kanan dengan percakapannya sendiri.
 - **Memanggil dengan `@`:** Ketik `@` di kotak pesan dan pilih agen lain, atau agen yang kamu buat sendiri. Pesanmu dikirim kepadanya bersama jawaban terakhir, dan terbuka di obrolan tersendiri.
 - **Memindahkan obrolan:** Kamu bisa memindahkan obrolan antara Claude, Codex, dan Gemini. Teks yang akan dikirim kamu lihat dulu. Fitur ini awalnya mati.
+- **Membawa obrolanmu:** Lewat menu, kamu bisa membawa obrolan dari Claude Code, Codex, dan Antigravity, bahkan satu proyek sekaligus, lalu melanjutkannya di sini. Obrolan ChatGPT dan claude.ai diambil dari ekspor data akunmu. Obrolan disalin; aslinya tidak berubah.
 - **Rencana dulu:** Kamu bisa minta agen membuat rencana dulu. Kamu mengomentari baris di rencana itu, dan pekerjaan baru dimulai setelah kamu setujui.
 - **Menjadwalkan pesan:** Pesan dikirim satu jam lagi, pagi hari, atau saat jatah pemakaianmu diperbarui.
 - **Mendikte:** Mikrofon di kotak pesan mengubah ucapanmu menjadi teks dalam sepuluh bahasa.

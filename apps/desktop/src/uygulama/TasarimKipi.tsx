@@ -6,6 +6,7 @@ import { AjanModelMenusu } from "../ajanSecimi/AjanModelMenusu";
 import { ajaninModeli, cabaAdi } from "../ajanSecimi/cabalar";
 import { useSecimMetinleri } from "../ajanSecimi/metinler";
 import { YeniModelBandi } from "../ajanSecimi/YeniModelBandi";
+import { SohbetAktarma } from "../aktarma/SohbetAktarma";
 import { AlintiTasarimi } from "../alinti/AlintiTasarimi";
 import { AnaMenuTasarimi } from "../anaMenu/AnaMenuTasarimi";
 import { AramaPenceresi } from "../arama/AramaPenceresi";
@@ -106,7 +107,6 @@ import { yerelKart } from "../yerel/yerelKart";
 import { YukseltmeTasarimi } from "../yonlendirme/YonlendirmeTasarimi";
 import type { TasarimEkrani } from "./adres";
 import { Cerceve } from "./Cerceve";
-import { IceAktarma } from "./IceAktarma";
 import { KenarCubugu } from "./KenarCubugu";
 import * as veri from "./tasarimVerisi";
 
@@ -964,11 +964,14 @@ export function TasarimKipi({ ekran }: { ekran: TasarimEkrani }) {
       return (
         <>
           <TasarimKipi ekran="sohbet" />
-          <IceAktarma
-            girdiler={veri.ICE_AKTARMA}
-            simdi={veri.ICE_AKTARMA_SIMDI}
-            baslangicSecimi={veri.ICE_AKTARMA_SECILI}
-            onEkle={hicbirSey}
+          <SohbetAktarma
+            girdiler={veri.SOHBET_AKTARMA}
+            simdi={veri.SOHBET_AKTARMA_SIMDI}
+            ilkSecim={veri.SOHBET_AKTARMA_SECILI}
+            onAktar={async () => 0}
+            onDosyadanAktar={async () => 0}
+            klasorSec={async () => "~/Downloads/export"}
+            onDosyaOku={async () => veri.DISA_AKTARIM}
             onKapat={hicbirSey}
           />
         </>

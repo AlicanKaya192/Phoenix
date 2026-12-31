@@ -13,7 +13,7 @@ export const fr: RehberMetinleri = {
     ad: "Vos agents",
     baslik: "Fonctionne avec votre propre compte",
     metin:
-      "Phoenix réunit dans une seule fenêtre Claude, Codex et Gemini installés sur votre ordinateur. Vous vous connectez avec votre propre abonnement ; Phoenix ne voit jamais votre mot de passe. Il suffit d’en connecter un pour commencer.",
+      "Phoenix réunit dans une seule fenêtre Claude, Codex et Gemini installés sur votre ordinateur. Vous vous connectez avec votre propre abonnement ; Phoenix ne voit jamais votre mot de passe. Il suffit d’en connecter un pour commencer. Depuis le menu, vous pouvez importer vos anciennes discussions de Claude Code, Codex, Antigravity et ChatGPT et les poursuivre ici.",
     dugme: "Ouvrir vos comptes",
   },
   taraflar: {

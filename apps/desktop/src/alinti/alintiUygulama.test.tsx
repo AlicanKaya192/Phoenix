@@ -305,6 +305,7 @@ it("offers nothing in a chat of the program's own, which is only read", async ()
       cwd: PROJE,
       last_active_ms: SIMDI.getTime(),
       in_list: true,
+      taken_over: false,
     } as AgentHistoryEntry,
   ];
   cekirdek.dokum = [{ type: "assistant_text", text: "Terminalde yazılan" } as EventKind];

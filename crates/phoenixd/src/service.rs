@@ -4,6 +4,7 @@ use crate::api::ApiDoor;
 use crate::audit::{AuditSources, audit};
 use crate::computer::Computer;
 use crate::gate::Role;
+use crate::past::OtherPrograms;
 use crate::phones::{PhoneDoor, PhonePlace};
 use crate::server::Service;
 use crate::web_page::{WebDoor, tab};
@@ -32,7 +33,8 @@ const VAULT_HITS: usize = 100;
 
 pub struct CoreService<L: AgentLauncher> {
     pub(crate) core: Arc<Core<L>>,
-    claude_history: Arc<ClaudeHistory>,
+    pub(crate) claude_history: Arc<ClaudeHistory>,
+    pub(crate) others: Option<Arc<OtherPrograms>>,
     computer: Arc<Computer>,
     workspace: Arc<Workspace>,
     audit_sources: Option<AuditSources>,
@@ -57,6 +59,7 @@ impl<L: AgentLauncher> CoreService<L> {
         Self {
             core,
             claude_history: Arc::new(claude_history),
+            others: None,
             computer: Arc::default(),
             workspace,
             audit_sources: None,
@@ -69,6 +72,14 @@ impl<L: AgentLauncher> CoreService<L> {
             web_page: None,
             phones: None,
             itself: OnceLock::new(),
+        }
+    }
+
+    /// Lets the window show the chats the user had in Codex and Antigravity.
+    pub fn with_other_programs(self, others: OtherPrograms) -> Self {
+        Self {
+            others: Some(Arc::new(others)),
+            ..self
         }
     }
 
@@ -865,6 +876,12 @@ impl<L: AgentLauncher> CoreService<L> {
                 agent: AgentKind::Claude,
                 agent_session_id,
             } => self.read_agent_history(agent_session_id).await,
+            Request::TakeOverAgentSessions {
+                agent,
+                agent_session_ids,
+            } => self.take_over(agent, agent_session_ids).await,
+            Request::ListChatExport { folder } => self.list_chat_export(folder).await,
+            Request::TakeOverChatExport { folder, ids } => self.take_over_export(folder, ids).await,
             Request::AddAgentSessions {
                 agent: AgentKind::Codex | AgentKind::Gemini | AgentKind::Local | AgentKind::Plugin,
                 ..
@@ -1547,22 +1564,6 @@ impl<L: AgentLauncher> CoreService<L> {
         Ok(ResponseBody::CheckpointRestore { restore })
     }
 
-    /// The CLI's sessions, with anything secret-shaped in their titles
-    /// hidden: the window shows what the store would have masked.
-    async fn list_agent_history(&self) -> Result<ResponseBody, RpcError> {
-        let history = Arc::clone(&self.claude_history);
-        let mut entries = tokio::task::spawn_blocking(move || history.list())
-            .await
-            .map_err(|_| history_unreadable())?
-            .map_err(|_| history_unreadable())?;
-        let listed = self.core.listed_agent_sessions().map_err(core_error)?;
-        for entry in &mut entries {
-            entry.title = mask_secrets(&entry.title).into_owned();
-            entry.in_list = listed.contains(&entry.agent_session_id);
-        }
-        Ok(ResponseBody::AgentHistory { entries })
-    }
-
     async fn computer_usage(&self, folder: Option<String>) -> Result<ResponseBody, RpcError> {
         let computer = Arc::clone(&self.computer);
         let agents = self.core.agent_processes();
@@ -1678,7 +1679,7 @@ fn masked(kind: EventKind) -> EventKind {
     serde_json::from_value(value).unwrap_or(EventKind::Unknown)
 }
 
-fn history_unreadable() -> RpcError {
+pub(crate) fn history_unreadable() -> RpcError {
     error(
         ErrorCode::Internal,
         "the agent's session folder could not be read",

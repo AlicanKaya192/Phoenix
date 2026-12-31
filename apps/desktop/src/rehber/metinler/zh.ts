@@ -13,7 +13,7 @@ export const zh: RehberMetinleri = {
     ad: "你的智能体",
     baslik: "使用你自己的账户",
     metin:
-      "Phoenix 把你电脑上的 Claude、Codex 和 Gemini 集中到一个窗口。你用自己的订阅登录，Phoenix 看不到你的密码。只需连接其中一个就能开始。",
+      "Phoenix 把你电脑上的 Claude、Codex 和 Gemini 集中到一个窗口。你用自己的订阅登录，Phoenix 看不到你的密码。只需连接其中一个就能开始。你还可以从菜单导入 Claude Code、Codex、Antigravity 和 ChatGPT 里以前的对话，在这里继续。",
     dugme: "打开账户",
   },
   taraflar: {

@@ -28,6 +28,7 @@ mod mcp;
 mod memory;
 mod merge;
 mod notice;
+mod past;
 mod phone;
 mod phone_use;
 mod picture;
@@ -133,6 +134,7 @@ pub use notice::{
     FinishNotice, FinishNoticeReply, FinishNoticeRequest, FinishNoticeState, FinishState,
     NoticeOutcome, NoticeRefusal, NoticeSent,
 };
+pub use past::{ChatSource, ExportProblem, ExportedChatEntry, PastEvent};
 pub use picture::{MOST_PICTURES, PictureWindow, SentPicture, TakenPicture};
 pub use plan::{
     LONGEST_PLAN_PATH, LONGEST_PLAN_TEXT, MOST_PLAN_PATHS, MOST_PLAN_STEPS, PlanLine, PlanMark,

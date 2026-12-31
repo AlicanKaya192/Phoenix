@@ -303,20 +303,19 @@ describe("TasarimKipi", () => {
     );
   });
 
-  it("draws the import dialog over the chat screen with the design's sample", () => {
+  it("draws the chats of other programs over the chat screen with the design's sample", () => {
     render(<TasarimKipi ekran="ice-aktarma" />);
 
     gorunur(
-      "Claude Code oturumlarını listele",
+      "Başka uygulamalardan sohbet aktar",
       "Ders listesinde arama kutusu",
-      "~/code/odyssey-web",
+      "odyssey-web",
       "Bugün 11:20",
       "Dün 18:05",
       "15 Ara",
-      "listede",
+      "Phoenix'te",
       "2 seçili",
-      "Oturumlar kopyalanmaz ve değiştirilmez; bulunduğu yerden okunur.",
-      "Listeye ekle",
+      "Aktar",
     );
   });
 

@@ -20,7 +20,7 @@ interface CerceveProps {
 }
 
 const ETKISIZ: MenuIslevleri = {
-  onClaudeOturumlari: () => {},
+  onSohbetAktar: () => {},
   onAyarlar: () => {},
   onKisayollar: () => {},
   onRehber: () => {},

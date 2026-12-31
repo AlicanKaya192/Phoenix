@@ -58,6 +58,39 @@ impl Store {
         })
     }
 
+    /// Writes a chat that was held elsewhere, each event with its own time:
+    /// all of them or none.
+    pub fn append_past(
+        &self,
+        session_id: &str,
+        past: &[(u64, EventKind)],
+    ) -> Result<(), StoreError> {
+        let whole = self.connection.unchecked_transaction()?;
+        for (at_ms, kind) in past {
+            self.append(session_id, *at_ms, kind)?;
+        }
+        Ok(whole.commit()?)
+    }
+
+    /// The ids the agents' own programs gave to the chats that are here.
+    pub fn ids_of_agents(&self) -> Result<HashSet<String>, StoreError> {
+        let ids_in = |kind: &str, field: &str| {
+            format!(
+                "SELECT json_extract(payload, '$.{field}') FROM events
+                  WHERE json_extract(payload, '$.type') = '{kind}'
+                    AND json_extract(payload, '$.{field}') IS NOT NULL
+                    AND session_id NOT IN (SELECT session_id FROM deleted_sessions)"
+            )
+        };
+        let mut statement = self.connection.prepare(&format!(
+            "{} UNION {}",
+            ids_in("session_started", "agent_session_id"),
+            ids_in("chat_taken_over", "chat_id")
+        ))?;
+        let ids = statement.query_map([], |row| row.get(0))?;
+        Ok(ids.collect::<Result<_, _>>()?)
+    }
+
     /// The session's events after `after_seq`, oldest first; pass 0 for all.
     pub fn events_after(&self, session_id: &str, after_seq: u64) -> Result<Vec<Event>, StoreError> {
         self.select_events(
@@ -293,7 +326,8 @@ impl Store {
         };
         let sql = format!(
             "SELECT session_id, min(at_ms), max(at_ms),
-                    coalesce({run_name}, {own_title}, {title}, {forked_title}),
+                    coalesce({run_name}, nullif({name_before}, ''), {own_title}, {title},
+                             {forked_title}),
                     {cwd}, {agent}, {forked_from}, {under}, {beside_session},
                     {thread_of}, {routine},
                     coalesce({spoken_to} < {written}, 0),
@@ -301,6 +335,7 @@ impl Store {
              FROM events
              WHERE session_id NOT IN (SELECT session_id FROM deleted_sessions)
              GROUP BY session_id ORDER BY max(seq) DESC",
+            name_before = first_field("chat_taken_over", "title"),
             forked_title = first_field("session_forked", "title"),
             cwd = started_or_forked("cwd"),
             agent = started_or_forked("agent"),

@@ -88,8 +88,8 @@ pub use computer::{
 };
 pub use container::{Contained, ContainerFault, Containers};
 pub use core::{
-    ApiMessages, BrokerAnswer, Core, CoreError, NewSession, PermissionSettings, Picked, SecretRun,
-    Start, ThisComputer, Writing, guideline_candidates,
+    ApiMessages, BrokerAnswer, Core, CoreError, NewSession, PastChat, PermissionSettings, Picked,
+    SecretRun, Start, ThisComputer, Writing, guideline_candidates,
 };
 pub use draft::{DraftError, DraftReply};
 pub use folder_trust::{FolderTrust, TrustFault};

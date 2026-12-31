@@ -104,6 +104,7 @@ CLI, komut satırından çalışan program demektir. Phoenix bu programları sen
 - **İş kolları:** Ajan bir işi parçalara bölebilir. Her parça sağda kendi konuşmasıyla açılır.
 - **`@` ile seslenme:** Yazı kutusuna `@` yazar, başka bir ajanı ya da kendi tanımladığın ajanı seçersin. Mesajın son cevapla birlikte ona gider ve kendi sohbetinde açılır.
 - **Sohbeti taşıma:** Bir sohbeti Claude, Codex ve Gemini arasında taşıyabilirsin. Gidecek metni önce görürsün. Kapalı gelir.
+- **Sohbetlerini getirme:** Claude Code, Codex ve Antigravity'deki sohbetlerini, istersen bütün bir projeyi, menüden Phoenix'e aktarır ve burada sürdürürsün. ChatGPT ve claude.ai sohbetleri, hesabından indirdiğin veri dosyasıyla gelir. Sohbetler kopyalanır; asılları değişmez.
 - **Önce plan:** Ajandan önce plan isteyebilirsin. Planın bir satırına yorum yazar, onaylamadan işi başlatmazsın.
 - **Mesajı zamanlama:** Mesaj bir saat sonra, sabah ya da kullanım hakkın yenilenince gider.
 - **Sesle yazma:** Yazı kutusundaki mikrofon söylediklerini on dilde yazıya çevirir.

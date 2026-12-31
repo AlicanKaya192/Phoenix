@@ -5,6 +5,7 @@ type EventType = Event["type"];
 // The compiler rejects this table when an event type is added to or removed
 // from the generated bindings, so it cannot drift from the Rust side.
 const KNOWN_EVENT_TYPES: Record<EventType, true> = {
+  chat_taken_over: true,
   session_started: true,
   note_answered: true,
   note_saved: true,

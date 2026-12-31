@@ -67,6 +67,19 @@ impl Recorder {
         Ok(event)
     }
 
+    /// Stores a chat that was held elsewhere. Nobody is told: it is no news.
+    pub fn record_past(
+        &self,
+        session_id: &str,
+        past: &[(u64, EventKind)],
+    ) -> Result<(), StoreError> {
+        self.store().append_past(session_id, past)
+    }
+
+    pub fn ids_of_agents(&self) -> Result<HashSet<String>, StoreError> {
+        self.store().ids_of_agents()
+    }
+
     /// Shows a reply that is still being written, masked as a whole like a
     /// stored one. Nothing of it is kept.
     pub fn show_typing(&self, session_id: &str, text: &str) {

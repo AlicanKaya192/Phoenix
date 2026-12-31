@@ -187,7 +187,11 @@ fn slow(request: &Request) -> Option<Slow> {
         Request::AgentStatus | Request::ListModels { .. } | Request::FindLocalModels => {
             Some(Slow::Agents)
         }
-        Request::ListAgentHistory | Request::ReadAgentHistory { .. } => Some(Slow::Transcripts),
+        Request::ListAgentHistory
+        | Request::ReadAgentHistory { .. }
+        | Request::TakeOverAgentSessions { .. }
+        | Request::ListChatExport { .. }
+        | Request::TakeOverChatExport { .. } => Some(Slow::Transcripts),
         Request::Mcp {
             request: McpRequest::AwaitAccount { .. },
         } => Some(Slow::SignIn),

@@ -568,7 +568,9 @@ describe("side by side: approvals", () => {
     expect(yazmaKutusu().value).toBe("12");
 
     await userEvent.click(screen.getByRole("button", { name: "Menü" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: /Claude Code oturumlarını/ }));
+    await userEvent.click(
+      screen.getByRole("menuitem", { name: /Başka uygulamalardan sohbet aktar/ }),
+    );
     const pencere = screen.getByRole("dialog");
     within(pencere).getByRole("button", { name: "İptal" }).focus();
     await userEvent.keyboard("1");
@@ -866,6 +868,7 @@ describe("side by side: the CLI's own session", () => {
         cwd: PROJE,
         last_active_ms: SIMDI.getTime() - 3_600_000,
         in_list: true,
+        taken_over: false,
       },
     ];
     cekirdek.dokumler = { eski: [{ type: "assistant_text", text: "eskiden yazıldı" }] };

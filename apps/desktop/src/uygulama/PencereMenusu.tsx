@@ -1,7 +1,7 @@
 import { useEffect } from "react";
+import { useAktarmaMetinleri } from "../aktarma/metinler";
 import { useKisayolYazisi } from "../komutlar/kisayollar";
 import { oklarlaGez, useAcilirMenu } from "../ortak/acilirMenu";
-import { AJAN_ADLARI } from "../ortak/ajanlar";
 import { Simge, type SimgeAdi } from "../ortak/Simge";
 import { useRehberMetinleri } from "../rehber/metinler";
 import { useUygulamaMetinleri } from "./metinler";
@@ -9,7 +9,8 @@ import { useUygulamaMetinleri } from "./metinler";
 const OGE = "[role=menuitem]";
 
 export interface MenuIslevleri {
-  onClaudeOturumlari: () => void;
+  /** Opens the list of the chats held in other programs. */
+  onSohbetAktar: () => void;
   onAyarlar: () => void;
   onKisayollar: () => void;
   /** Opens the introduction again. */
@@ -28,7 +29,7 @@ interface PencereMenusuProps extends MenuIslevleri {
 
 /** The three lines the title bar begins with, and the menu they open (v6b.py `nokta_menusu`). */
 export function PencereMenusu({
-  onClaudeOturumlari,
+  onSohbetAktar,
   onAyarlar,
   onKisayollar,
   onRehber,
@@ -39,6 +40,7 @@ export function PencereMenusu({
 }: PencereMenusuProps) {
   const m = useUygulamaMetinleri();
   const { baslik: rehber } = useRehberMetinleri();
+  const { baslik: sohbetAktar } = useAktarmaMetinleri();
   const kisayolAyarlar = useKisayolYazisi("ayarlar");
   const { acik, dugme, menu, degistir, kapat } = useAcilirMenu(ilkAcik);
 
@@ -86,10 +88,7 @@ export function PencereMenusu({
           aria-label={m.menu}
           onKeyDown={(olay) => oklarlaGez(olay, OGE)}
         >
-          <div className="pm-baslik">{m.cliOturumlari}</div>
-          {oge("liste", m.iceAktarBaslik(AJAN_ADLARI.claude.urun), onClaudeOturumlari)}
-          {tumu && oge("liste", m.iceAktarBaslik(AJAN_ADLARI.codex.ad))}
-          <div className="pm-not">{m.iceAktarYardim}</div>
+          {oge("liste", sohbetAktar, onSohbetAktar)}
           <hr />
           {oge("gear", m.ayarlar, onAyarlar, kisayolAyarlar)}
           {oge("kbd", m.klavyeKisayollari, onKisayollar)}

@@ -13,7 +13,7 @@ export const de: RehberMetinleri = {
     ad: "Deine Agenten",
     baslik: "Arbeitet mit deinem eigenen Konto",
     metin:
-      "Phoenix vereint Claude, Codex und Gemini auf deinem Computer in einem Fenster. Du meldest dich mit deinem eigenen Abo an; dein Passwort sieht Phoenix nie. Für den Anfang genügt es, einen davon zu verbinden.",
+      "Phoenix vereint Claude, Codex und Gemini auf deinem Computer in einem Fenster. Du meldest dich mit deinem eigenen Abo an; dein Passwort sieht Phoenix nie. Für den Anfang genügt es, einen davon zu verbinden. Frühere Chats aus Claude Code, Codex, Antigravity und ChatGPT übernimmst du über das Menü und führst sie hier weiter.",
     dugme: "Konten öffnen",
   },
   taraflar: {

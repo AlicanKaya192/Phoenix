@@ -29,6 +29,8 @@ import type { ComputerUsage } from "./ComputerUsage";
 import type { ContainerReply } from "./ContainerReply";
 import type { Event } from "./Event";
 import type { EventKind } from "./EventKind";
+import type { ExportProblem } from "./ExportProblem";
+import type { ExportedChatEntry } from "./ExportedChatEntry";
 import type { FileDifference } from "./FileDifference";
 import type { FinishNoticeReply } from "./FinishNoticeReply";
 import type { Guideline } from "./Guideline";
@@ -122,7 +124,23 @@ paused: boolean, } | { "type": "agent_limits_saved",
  * Set once, the first time the limit goes past eight: the window
  * warns about usage quotas and terms then.
  */
-warn_about_usage: boolean, } | { "type": "agent_history", entries: Array<AgentHistoryEntry>, } | { "type": "agent_transcript", events: Array<EventKind>, } | { "type": "workspace_settings", settings: WorkspaceSettings, } | { "type": "project_changes", 
+warn_about_usage: boolean, } | { "type": "agent_history", entries: Array<AgentHistoryEntry>, } | { "type": "agent_transcript", events: Array<EventKind>, } | { "type": "chat_export", 
+/**
+ * The latest first.
+ */
+chats: Array<ExportedChatEntry>, 
+/**
+ * Set where there are none.
+ */
+problem: ExportProblem | null, } | { "type": "chats_taken_over", 
+/**
+ * Of the chats that are in Phoenix now.
+ */
+session_ids: Array<string>, 
+/**
+ * How many could not be read.
+ */
+left_out: number, } | { "type": "workspace_settings", settings: WorkspaceSettings, } | { "type": "project_changes", 
 /**
  * `None` when the folder is in no repository.
  */

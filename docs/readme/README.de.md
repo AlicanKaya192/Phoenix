@@ -104,6 +104,7 @@ Eine CLI ist ein Programm, das über die Befehlszeile läuft. Phoenix startet di
 - **Threads:** Ein Agent kann eine Arbeit in Teile zerlegen. Jeder Teil öffnet sich rechts mit seinem eigenen Gesprächsverlauf.
 - **Mit `@` ansprechen:** Tippe `@` ins Eingabefeld und wähle einen anderen Agenten oder einen, den du selbst definiert hast. Deine Nachricht geht zusammen mit der letzten Antwort an ihn und öffnet sich in einem eigenen Chat.
 - **Chat verschieben:** Du kannst einen Chat zwischen Claude, Codex und Gemini verschieben. Vorher siehst du den Text, der übertragen wird. Anfangs ausgeschaltet.
+- **Chats mitbringen:** Über das Menü übernimmst du deine Chats aus Claude Code, Codex und Antigravity, auf Wunsch ein ganzes Projekt auf einmal, und führst sie hier weiter. Chats aus ChatGPT und claude.ai kommen aus dem Datenexport deines Kontos. Chats werden kopiert; die Originale ändern sich nicht.
 - **Erst planen:** Du kannst von einem Agenten zuerst einen Plan verlangen. Du kommentierst eine Zeile des Plans, und die Arbeit beginnt erst, wenn du ihn freigibst.
 - **Nachricht planen:** Eine Nachricht geht in einer Stunde raus, am Morgen oder sobald sich dein Nutzungskontingent erneuert.
 - **Diktieren:** Das Mikrofon im Eingabefeld macht aus dem, was du sagst, Text in zehn Sprachen.

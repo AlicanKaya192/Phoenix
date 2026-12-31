@@ -113,6 +113,7 @@ fn sessions_are_listed_newest_first_with_their_title_and_folder() {
                 cwd: "C:/kod/web".to_owned(),
                 last_active_ms: LATER_MS,
                 in_list: false,
+                taken_over: false,
             },
             AgentHistoryEntry {
                 agent: AgentKind::Claude,
@@ -121,6 +122,7 @@ fn sessions_are_listed_newest_first_with_their_title_and_folder() {
                 cwd: "C:/kod/örnek".to_owned(),
                 last_active_ms: EARLIER_MS,
                 in_list: false,
+                taken_over: false,
             },
         ]
     );

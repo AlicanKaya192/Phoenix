@@ -374,6 +374,7 @@ it("a session the CLI keeps is only read and offers no way to move it", async ()
       cwd: "C:/kod/odyssey",
       last_active_ms: SIMDI.getTime(),
       in_list: true,
+      taken_over: false,
     },
   ];
   await sohbetiAc("Eski sohbet");

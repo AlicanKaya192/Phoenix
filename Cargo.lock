@@ -2568,6 +2568,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "phoenix-past"
+version = "0.1.0"
+dependencies = [
+ "phoenix-protocol",
+ "phoenix-testkit",
+ "rusqlite",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "phoenix-permission"
 version = "0.1.0"
 dependencies = [
@@ -2717,6 +2728,7 @@ dependencies = [
  "phoenix-git",
  "phoenix-link",
  "phoenix-local",
+ "phoenix-past",
  "phoenix-platform",
  "phoenix-protocol",
  "phoenix-store",

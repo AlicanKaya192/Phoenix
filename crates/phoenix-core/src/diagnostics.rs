@@ -250,6 +250,7 @@ mod tests {
     fn one_of_each() -> Vec<Event> {
         // In parts: the macro reads only so many in one.
         let first = json!([
+            {"type": "chat_taken_over", "source": "codex", "chat_id": MARK, "title": MARK},
             {"type": "session_started", "agent": "claude", "agent_session_id": MARK, "model": MARK, "cli_version": MARK, "cwd": MARK},
             {"type": "note_answered", "answer": {"answer": "yes", "style": {"folder": MARK, "user": MARK, "files": MARK, "utc_offset_minutes": 0}}},
             {"type": "note_saved", "folder": MARK, "path": MARK},

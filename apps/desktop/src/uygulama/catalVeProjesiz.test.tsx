@@ -422,6 +422,7 @@ describe("a branch", () => {
         cwd: PROJE,
         last_active_ms: an(9, 0),
         in_list: true,
+        taken_over: false,
       },
     ];
     await oturumuAc();

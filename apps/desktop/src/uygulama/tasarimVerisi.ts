@@ -6,6 +6,7 @@
  */
 
 import type { ModelListesi } from "../ajanSecimi/modelListeleri";
+import type { DisaAktarim } from "../aktarma/SohbetAktarma";
 import { YEREL_MODELLER as HESAP_MODELLERI } from "../ayarlar/ornekVeri";
 import type { Baglam } from "../baglam/dokum";
 import type { Alici } from "../devir/DevirPenceresi";
@@ -371,62 +372,90 @@ export const AJAN_DURUMLARI: AjanBlogu[] = [
   },
 ];
 
-/** The import dialog's sample: the design's day and its six sessions, two chosen. */
-export const ICE_AKTARMA_SIMDI = new Date(2026, 11, 18, 12, 0);
-const iceAktarmaGirdisi = (
+/** The import dialog's sample: the design's day and its chats, two chosen. */
+export const SOHBET_AKTARMA_SIMDI = new Date(2026, 11, 18, 12, 0);
+const aktarmaGirdisi = (
   kimlik: string,
   title: string,
   cwd: string,
   an: Date,
-  in_list = false,
+  taken_over = false,
+  agent: AjanTuru = "claude",
 ): AgentHistoryEntry => ({
-  agent: "claude",
+  agent,
   agent_session_id: kimlik,
   title,
   cwd,
   last_active_ms: an.getTime(),
-  in_list,
+  in_list: false,
+  taken_over,
 });
-export const ICE_AKTARMA: AgentHistoryEntry[] = [
-  iceAktarmaGirdisi(
+export const SOHBET_AKTARMA: AgentHistoryEntry[] = [
+  aktarmaGirdisi(
     "arama",
     "Ders listesinde arama kutusu",
     "~/code/odyssey",
     new Date(2026, 11, 18, 11, 20),
   ),
-  iceAktarmaGirdisi(
+  aktarmaGirdisi(
     "sql",
     "SQL dersleri için örnek veri",
     "~/code/odyssey",
     new Date(2026, 11, 17, 18, 5),
   ),
-  iceAktarmaGirdisi(
+  aktarmaGirdisi(
     "kopya",
     "Kopya kâğıdım paneli",
     "~/code/odyssey",
     new Date(2026, 11, 15, 10),
     true,
   ),
-  iceAktarmaGirdisi(
+  aktarmaGirdisi(
     "giris",
     "Giriş ekranı erişilebilirlik denetimi",
     "~/code/odyssey-web",
     new Date(2026, 11, 14, 10),
   ),
-  iceAktarmaGirdisi(
+  aktarmaGirdisi(
     "readme",
     "README kurulum bölümü",
     "~/code/odyssey/docs",
     new Date(2026, 11, 11, 10),
   ),
-  iceAktarmaGirdisi(
-    "mac",
-    "Mac derlemesi imza hatası",
+  aktarmaGirdisi("mac", "Mac derlemesi imza hatası", "~/code/odyssey", new Date(2026, 11, 2, 10)),
+  aktarmaGirdisi(
+    "sema",
+    "Veritabanı şemasını böl",
     "~/code/odyssey",
-    new Date(2026, 11, 2, 10),
+    new Date(2026, 11, 9, 15),
+    false,
+    "codex",
   ),
 ];
-export const ICE_AKTARMA_SECILI = ["arama", "sql"];
+export const SOHBET_AKTARMA_SECILI = ["arama", "sql"];
+export const DISA_AKTARIM: DisaAktarim = {
+  problem: null,
+  chats: [
+    {
+      source: "chat_gpt",
+      agent: "codex",
+      id: "tarif",
+      title: "Haftalık yemek planı",
+      last_active_ms: new Date(2026, 11, 16, 20, 10).getTime(),
+      messages: 14,
+      taken_over: false,
+    },
+    {
+      source: "claude_app",
+      agent: "claude",
+      id: "tez",
+      title: "Tez özetini kısalt",
+      last_active_ms: new Date(2026, 11, 12, 9, 30).getTime(),
+      messages: 6,
+      taken_over: true,
+    },
+  ],
+};
 
 /** v4a `queue_goal`: a running turn, a side question and two waiting messages. */
 export const HEDEF =

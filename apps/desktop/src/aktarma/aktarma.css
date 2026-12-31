@@ -1,0 +1,40 @@
+/* The chats of other programs, to go on with in Phoenix. */
+
+.akt-dosya {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  font-size: 13.5px;
+  line-height: 20px;
+}
+
+.akt-dosya p,
+.akt-bos,
+.akt-sorun {
+  margin: 0;
+}
+
+.akt-bos {
+  padding: 28px 12px;
+  color: var(--muted);
+  font-size: 13.5px;
+  text-align: center;
+}
+
+.akt-sorun {
+  color: var(--err);
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.x4a-irow.akt-proje {
+  background: var(--raised);
+}
+
+.x4a-irow .faint.akt-alt {
+  text-align: left;
+}
+
+.x4a-irow.akt-icinde {
+  padding-left: 34px;
+}

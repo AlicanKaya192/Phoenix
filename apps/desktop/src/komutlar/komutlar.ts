@@ -64,6 +64,7 @@ export const ISTEK_SINIFI = {
   get_permission_settings: "okur",
   get_agent_limits: "okur",
   list_agent_history: "okur",
+  list_chat_export: "okur",
   read_agent_history: "okur",
   get_workspace_settings: "okur",
   project_changes: "okur",
@@ -103,6 +104,8 @@ export const ISTEK_SINIFI = {
   mark_session: "degistirir",
   remove_agent_session: "degistirir",
   add_agent_sessions: "degistirir",
+  take_over_agent_sessions: "degistirir",
+  take_over_chat_export: "degistirir",
   pause_all: "degistirir",
   // Adds a session to the list; no agent starts before the user writes in it.
   fork_session: "degistirir",
@@ -532,7 +535,7 @@ export const KOMUTLAR = komutlariKaydet({
     yer: "yeniOturum",
     degistirir: ["scratch_folder"],
   },
-  "claude-oturumlari": { grup: "genel", simge: "liste", yer: "menu" },
+  "sohbet-aktar": { grup: "genel", simge: "liste", yer: "menu" },
 
   "kontrol-odasi": { grup: "gorunum", simge: "grid", yer: "baslik", kisayol: ctrlShift("k") },
   "sohbete-don": { grup: "gorunum", simge: "chat", yer: "ayarlarVeOda" },

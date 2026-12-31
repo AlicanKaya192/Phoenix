@@ -24,6 +24,7 @@ use crate::mcp::{McpLaunch, McpReply, McpRequest, SecretText};
 use crate::memory::{MemoryReply, MemoryRequest, MemoryTool};
 use crate::merge::{MergeReply, MergeRequest};
 use crate::notice::{FinishNoticeReply, FinishNoticeRequest};
+use crate::past::{ExportProblem, ExportedChatEntry};
 use crate::phone::{PhoneReply, PhoneRequest};
 use crate::picture::{PictureWindow, TakenPicture};
 use crate::plan::PlanTool;
@@ -729,6 +730,21 @@ pub enum Request {
         agent: AgentKind,
         agent_session_ids: Vec<String>,
     },
+    /// Brings sessions of the agent's own programs into Phoenix as chats that
+    /// go on. There they stay as they are.
+    TakeOverAgentSessions {
+        agent: AgentKind,
+        agent_session_ids: Vec<String>,
+    },
+    /// The chats in the export of a ChatGPT or Claude account the user has
+    /// unpacked in `folder`.
+    ListChatExport {
+        folder: String,
+    },
+    TakeOverChatExport {
+        folder: String,
+        ids: Vec<String>,
+    },
     /// Takes one of them off Phoenix's list again; the CLI keeps it.
     RemoveAgentSession {
         agent: AgentKind,
@@ -1277,6 +1293,18 @@ pub enum ResponseBody {
     AgentTranscript {
         events: Vec<EventKind>,
     },
+    ChatExport {
+        /// The latest first.
+        chats: Vec<ExportedChatEntry>,
+        /// Set where there are none.
+        problem: Option<ExportProblem>,
+    },
+    ChatsTakenOver {
+        /// Of the chats that are in Phoenix now.
+        session_ids: Vec<String>,
+        /// How many could not be read.
+        left_out: u32,
+    },
     WorkspaceSettings {
         settings: WorkspaceSettings,
     },
@@ -1708,8 +1736,8 @@ impl SessionChoices {
     }
 }
 
-/// A session the agent CLI keeps in its own folder. Phoenix lists it and
-/// shows it read-only; it is never copied into Phoenix's store.
+/// A session one of the agent's own programs keeps in its folder. Phoenix
+/// shows it read-only until the user takes it over.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct AgentHistoryEntry {
@@ -1720,6 +1748,9 @@ pub struct AgentHistoryEntry {
     pub last_active_ms: u64,
     /// Whether the user added it to Phoenix's session list.
     pub in_list: bool,
+    /// Whether it goes on in Phoenix already, or was begun there.
+    #[serde(default)]
+    pub taken_over: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

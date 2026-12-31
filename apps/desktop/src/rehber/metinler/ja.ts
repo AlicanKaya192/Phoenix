@@ -13,7 +13,7 @@ export const ja: RehberMetinleri = {
     ad: "エージェント",
     baslik: "自分のアカウントで動きます",
     metin:
-      "Phoenix は、このコンピューターの Claude、Codex、Gemini を一つのウィンドウにまとめます。自分のサブスクリプションでログインし、パスワードが Phoenix に見えることはありません。どれか一つをつなげば始められます。",
+      "Phoenix は、このコンピューターの Claude、Codex、Gemini を一つのウィンドウにまとめます。自分のサブスクリプションでログインし、パスワードが Phoenix に見えることはありません。どれか一つをつなげば始められます。Claude Code、Codex、Antigravity、ChatGPT のこれまでのチャットは、メニューから取り込んでここで続けられます。",
     dugme: "アカウントを開く",
   },
   taraflar: {

@@ -13,7 +13,7 @@ export const ptBR: RehberMetinleri = {
     ad: "Seus agentes",
     baslik: "Funciona com a sua própria conta",
     metin:
-      "O Phoenix reúne em uma só janela o Claude, o Codex e o Gemini do seu computador. Você entra com a sua própria assinatura; o Phoenix nunca vê a sua senha. Basta conectar um deles para começar.",
+      "O Phoenix reúne em uma só janela o Claude, o Codex e o Gemini do seu computador. Você entra com a sua própria assinatura; o Phoenix nunca vê a sua senha. Basta conectar um deles para começar. Pelo menu, você pode trazer as conversas antigas do Claude Code, do Codex, do Antigravity e do ChatGPT e continuá-las aqui.",
     dugme: "Abrir suas contas",
   },
   taraflar: {

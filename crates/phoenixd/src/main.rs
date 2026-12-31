@@ -24,9 +24,10 @@ use phoenix_core::{
 use phoenix_platform::{SleepInhibitor, policy_file};
 use phoenix_store::{DatabaseKey, OsKeyVault, OsSecretVault, Store, load_or_create_key};
 use phoenixd::{
-    API_PORTS, AuditSources, CoreService, PhonePlace, Server, ThisBrowser, WEB_PAGE_PORTS,
-    WEBHOOK_PORTS, Workspace, keep_checkpoints, merge_memories, tell_finishes, tend_bridge,
-    tend_github, tend_hooks, tend_later, tend_plugins, tend_routines, usage, watch_agents,
+    API_PORTS, AuditSources, CoreService, OtherPrograms, PhonePlace, Server, ThisBrowser,
+    WEB_PAGE_PORTS, WEBHOOK_PORTS, Workspace, keep_checkpoints, merge_memories, tell_finishes,
+    tend_bridge, tend_github, tend_hooks, tend_later, tend_plugins, tend_routines, usage,
+    watch_agents,
 };
 use serde_json::json;
 use std::env;
@@ -215,6 +216,13 @@ fn claude_projects_dir(options: &Options) -> Result<PathBuf, String> {
     }
 }
 
+/// Codex can be told to keep everything in another folder.
+fn other_programs() -> Result<OtherPrograms, String> {
+    let home = home_dir()?;
+    let codex = env::var_os("CODEX_HOME").map_or_else(|| home.join(".codex"), PathBuf::from);
+    Ok(OtherPrograms::new(codex, home.join(".gemini")))
+}
+
 fn home_dir() -> Result<PathBuf, String> {
     ["USERPROFILE", "HOME"]
         .into_iter()
@@ -360,6 +368,7 @@ async fn run(arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Erro
     let backups = core.backups(data_dir.join(DATABASE_FILE), key);
     let service = Arc::new(
         CoreService::new(Arc::clone(&core), claude_history, workspace)
+            .with_other_programs(other_programs()?)
             .auditing(AuditSources {
                 address,
                 database: data_dir.join(DATABASE_FILE),

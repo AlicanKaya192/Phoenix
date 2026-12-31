@@ -30,6 +30,7 @@ import {
 import { YeniModelBandi } from "../ajanSecimi/YeniModelBandi";
 import { useYeniModeller } from "../ajanSecimi/yeniModel";
 import { TarayiciIzleme } from "../ajanTarayicisi/TarayiciIzleme";
+import { type DisaAktarim, SohbetAktarma } from "../aktarma/SohbetAktarma";
 import { AlintiEkleri } from "../alinti/AlintiEkleri";
 import { alintiEkle, alintiliMesaj, alintisizBaslik, EN_COK_ALINTI } from "../alinti/alinti";
 import { AltSohbetSeridi } from "../altSohbet/AltSohbetSeridi";
@@ -124,6 +125,7 @@ import type { Delivery } from "../protokol/uretilen/Delivery";
 import type { Event } from "../protokol/uretilen/Event";
 import type { EventKind } from "../protokol/uretilen/EventKind";
 import type { LaterRequest } from "../protokol/uretilen/LaterRequest";
+import type { Request } from "../protokol/uretilen/Request";
 import type { RoutineRequest } from "../protokol/uretilen/RoutineRequest";
 import type { RoutingAnswer } from "../protokol/uretilen/RoutingAnswer";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
@@ -222,7 +224,6 @@ import { useYonlendirmeMetinleri } from "../yonlendirme/metinler";
 import { useKurallarAcik, useTutulanlar } from "../yonlendirme/useTutulanlar";
 import { TutulanKarti } from "../yonlendirme/YukseltmeKarti";
 import { Cerceve } from "./Cerceve";
-import { IceAktarma } from "./IceAktarma";
 import { KenarCubugu, type SatirGrubu } from "./KenarCubugu";
 import type { Kabuk, KlasorYeri } from "./kabuk";
 import { useUygulamaMetinleri } from "./metinler";
@@ -235,8 +236,13 @@ export type Cekirdek = Pick<Istemci, "baslat" | "istek" | "olaylariDinle" | "ola
 /** Started when the user picks no other agent. */
 const VARSAYILAN_AJAN: AjanTuru = "claude";
 
-/** Only Claude's own earlier sessions can be listed and read. */
+/** Whose own sessions could be put into the list to be read only. */
 const GECMIS_AJANI: AjanTuru = "claude";
+
+/** Of the sessions put into the list to be read, those that do not go on in Phoenix by now. */
+function okunanlar(girdiler: readonly AgentHistoryEntry[]): SessionSummary[] {
+  return girdiler.filter((girdi) => girdi.in_list && !girdi.taken_over).map(ozet);
+}
 
 /** Sidebar ids of the CLI's own sessions, kept apart from Phoenix's session ids. */
 const CLI_ONEKI = "cli:";
@@ -452,7 +458,7 @@ function CanliEkranlar({
   const [gecmis, setGecmis] = useState<AgentHistoryEntry[]>([]);
   const [gecmisOkunuyor, setGecmisOkunuyor] = useState(false);
   const [dokumler, setDokumler] = useState(new Map<string, Event[]>());
-  const [iceAktarmaAcik, setIceAktarmaAcik] = useState(false);
+  const [aktarmaAcik, aktarmayiGoster] = useState(false);
   const [aramaAcik, setAramaAcik] = useState(false);
   const { sekmede, kararVerir, penceredeYapilir } = useSekme();
   /** Has the window do what a tab may not; closing a screen is always done here. */
@@ -462,6 +468,7 @@ function CanliEkranlar({
       kararVerir || !yeni ? ac(yeni) : penceredeYapilir("yetki");
   const [acikAyar, ayariGoster] = useState<CanliSayfa | null>(null);
   const setAcikAyar = pencereninse(ayariGoster);
+  const setAktarmaAcik = pencereninse(aktarmayiGoster);
   /** The part of the introduction that is open. It stays so while the settings it led to are. */
   const [rehberBolumu, setRehberBolumu] = useState<number | null>(rehberleAcilir ? 0 : null);
   // Counts the openings: a command goes to its page from any page the user went on to.
@@ -659,10 +666,7 @@ function CanliEkranlar({
   /** Brings back the panes of the last time, unless the user was quicker. */
   const duzeniGeriYukle = useCallback(
     (liste: readonly SessionSummary[], girdiler: readonly AgentHistoryEntry[]) => {
-      const acilabilirler = [
-        ...liste.filter((aday) => !aday.removed),
-        ...girdiler.filter((girdi) => girdi.in_list).map(ozet),
-      ];
+      const acilabilirler = [...liste.filter((aday) => !aday.removed), ...okunanlar(girdiler)];
       for (const oturum of taraflariGeriYukle(acilabilirler)) {
         kaydiniOku(oturum);
       }
@@ -885,7 +889,7 @@ function CanliEkranlar({
   const oneriler = useOneriler(cekirdek, yeniOturumGorunur);
 
   // The CLI's own sessions are shown where the CLI keeps them, and only read.
-  const listedekiler = gecmis.filter((girdi) => girdi.in_list).map(ozet);
+  const listedekiler = okunanlar(gecmis);
   const tumOturumlar = [...oturumlar, ...listedekiler];
   const listelenenler = tumOturumlar.filter((aday) => !aday.removed);
   const oturumOzeti = (kimlik: string) =>
@@ -1767,13 +1771,22 @@ function CanliEkranlar({
     }
   }, [cekmece.acik, cekmece.menu]);
 
-  const listeyeEkle = async (kimlikler: string[]) => {
-    await cekirdek.istek({
-      method: "add_agent_sessions",
-      params: { agent: GECMIS_AJANI, agent_session_ids: kimlikler },
-    });
-    await gecmisiYenile();
-    setIceAktarmaAcik(false);
+  /** Takes over chats of other programs, and gives how many could not be read. */
+  const sohbetAktar = async (istek: Request): Promise<number> => {
+    const cevap = await cekirdek.istek(istek);
+    if (cevap.type !== "chats_taken_over") {
+      return 0;
+    }
+    await Promise.all([listeyiYenile(), gecmisiYenile()]);
+    const [ilk, ...otekiler] = cevap.session_ids;
+    if (ilk !== undefined && otekiler.length === 0) {
+      oturumSec(ilk);
+    }
+    return cevap.left_out;
+  };
+  const dosyayiOku = async (folder: string): Promise<DisaAktarim> => {
+    const cevap = await cekirdek.istek({ method: "list_chat_export", params: { folder } });
+    return cevap.type === "chat_export" ? cevap : { chats: [], problem: "unreadable" };
   };
 
   const planIste = async (kimlik: string, on: boolean) => {
@@ -2091,7 +2104,7 @@ function CanliEkranlar({
     !odaAcik &&
     !vaultAcik &&
     devirPenceresiYok &&
-    !iceAktarmaAcik &&
+    !aktarmaAcik &&
     !aramaAcik &&
     rehberBolumu === null &&
     !(guncelleme && ekranOnde(guncelleme));
@@ -2114,9 +2127,9 @@ function CanliEkranlar({
       simdi={simdi()}
     />
   );
-  const claudeOturumlariniAc = () => {
+  const aktarmayiAc = () => {
     void gecmisiYenile();
-    setIceAktarmaAcik(true);
+    setAktarmaAcik(true);
   };
 
   // The same work as the buttons and menu entries, for the palette and the shortcuts. What
@@ -2188,7 +2201,7 @@ function CanliEkranlar({
       engel: acikAyar === null ? undefined : "zatenAcik",
     },
     "klasor-sec": { calistir: () => void klasorSec(), engel: ekranEngeli },
-    "claude-oturumlari": { calistir: claudeOturumlariniAc, engel: ekranEngeli },
+    "sohbet-aktar": { calistir: aktarmayiAc, engel: ekranEngeli },
     "kontrol-odasi": {
       calistir: () =>
         ekranDegistir(() => {
@@ -2896,7 +2909,7 @@ function CanliEkranlar({
             <KolBaglami value={kolIslevleri}>
               <Cerceve
                 menu={{
-                  onClaudeOturumlari: claudeOturumlariniAc,
+                  onSohbetAktar: aktarmayiAc,
                   onAyarlar: () => setAcikAyar("genel"),
                   onKisayollar: () => setAcikAyar("kisayollar"),
                   onRehber: () => setRehberBolumu(0),
@@ -3420,13 +3433,23 @@ function CanliEkranlar({
                   simdi={simdi()}
                 />
               )}
-              {iceAktarmaAcik && (
-                <IceAktarma
+              {aktarmaAcik && (
+                <SohbetAktarma
                   girdiler={gecmis}
                   okunuyor={gecmisOkunuyor}
                   simdi={simdi()}
-                  onEkle={(kimlikler) => void listeyeEkle(kimlikler)}
-                  onKapat={() => setIceAktarmaAcik(false)}
+                  onAktar={(agent, agent_session_ids) =>
+                    sohbetAktar({
+                      method: "take_over_agent_sessions",
+                      params: { agent, agent_session_ids },
+                    })
+                  }
+                  onDosyadanAktar={(folder, ids) =>
+                    sohbetAktar({ method: "take_over_chat_export", params: { folder, ids } })
+                  }
+                  klasorSec={() => kabuk.klasorSec()}
+                  onDosyaOku={dosyayiOku}
+                  onKapat={() => setAktarmaAcik(false)}
                 />
               )}
             </KolBaglami>

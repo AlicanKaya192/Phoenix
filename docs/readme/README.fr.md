@@ -104,6 +104,7 @@ Une CLI est un programme qui s’utilise en ligne de commande. Phoenix lance ces
 - **Fils :** un agent peut découper un travail en plusieurs parties. Chacune s’ouvre à droite avec sa propre conversation.
 - **Appeler avec `@` :** tapez `@` dans le champ de message et choisissez un autre agent, ou un agent que vous avez défini. Votre message lui parvient avec la dernière réponse et s’ouvre dans une discussion à part.
 - **Déplacer une discussion :** vous pouvez faire passer une discussion entre Claude, Codex et Gemini. Vous voyez d’abord le texte qui partira. Désactivé au départ.
+- **Importer vos discussions :** depuis le menu, vous importez vos discussions de Claude Code, Codex et Antigravity, un projet entier d’un coup si vous voulez, et vous les poursuivez ici. Celles de ChatGPT et de claude.ai viennent de l’export des données de votre compte. Les discussions sont copiées ; les originaux ne changent pas.
 - **Un plan d’abord :** vous pouvez demander d’abord un plan à un agent. Vous commentez une ligne du plan, et le travail ne commence pas tant que vous ne l’avez pas approuvé.
 - **Planifier le message :** un message part dans une heure, le matin, ou quand votre quota d’utilisation se renouvelle.
 - **Dicter :** le micro du champ de message transforme vos paroles en texte dans dix langues.

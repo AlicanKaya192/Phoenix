@@ -12,7 +12,7 @@ export const tr = {
     ad: "Ajanların",
     baslik: "Kendi hesabınla çalışır",
     metin:
-      "Phoenix, bilgisayarındaki Claude, Codex ve Gemini'yi tek pencerede toplar. Kendi aboneliğinle giriş yaparsın; Phoenix şifreni görmez. Başlamak için birini bağlaman yeter.",
+      "Phoenix, bilgisayarındaki Claude, Codex ve Gemini'yi tek pencerede toplar. Kendi aboneliğinle giriş yaparsın; Phoenix şifreni görmez. Başlamak için birini bağlaman yeter. Claude Code, Codex, Antigravity ve ChatGPT'deki eski sohbetlerini menüden aktarıp burada sürdürebilirsin.",
     dugme: "Hesaplarını aç",
   },
   taraflar: {

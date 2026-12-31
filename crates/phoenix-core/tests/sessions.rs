@@ -2,17 +2,18 @@
 
 use phoenix_core::{
     AgentApproval, AgentLauncher, AgentOutput, AgentSession, AppDraft, Core, CoreError, KeepAwake,
-    LaunchRequest, Launchers, MarkChange, ModelsError, NewSession, PermissionSettings, Recorder,
-    SUGGEST_STOP_AT, Start, WARN_AT, WHAT_THE_USER_SEES,
+    LaunchRequest, Launchers, MarkChange, ModelsError, NewSession, PastChat, PermissionSettings,
+    Recorder, SUGGEST_STOP_AT, Start, WARN_AT, WHAT_THE_USER_SEES,
 };
 use phoenix_permission::{AnswerError, CommandRule, RuleDecision, ShellMode};
 use phoenix_protocol::{
     AgentDefinition, AgentKind, AgentLimits, AgentModel, AgentPermissions, AgentReport, AgentRole,
-    AgentState, CodexAccess, CodexApproval, CodexWriteScope, CommandRuleConfig, ComputerUse,
-    ContextBreakdown, ContextItem, ContextLists, ContextUsage, Decision, DecisionSource, Delivery,
-    EndReason, Event, EventKind, FileMode, Guideline, GuidelineScope, MovePreview, NoteAnswer,
-    NoteStyle, PermissionConfig, ProgressStep, Risk, RoutingInput, SavedRule, SessionChoices,
-    Speaker, SpokenChat, StepState, VaultSettings, WaitReason, WorkspaceSettings,
+    AgentState, ChatSource, CodexAccess, CodexApproval, CodexWriteScope, CommandRuleConfig,
+    ComputerUse, ContextBreakdown, ContextItem, ContextLists, ContextUsage, Decision,
+    DecisionSource, Delivery, EndReason, Event, EventKind, FileMode, Guideline, GuidelineScope,
+    MovePreview, NoteAnswer, NoteStyle, PastEvent, PermissionConfig, ProgressStep, Risk,
+    RoutingInput, SavedRule, SessionChoices, Speaker, SpokenChat, StepState, VaultSettings,
+    WaitReason, WorkspaceSettings,
 };
 use phoenix_store::{DatabaseKey, KEY_LEN, MASK, Store};
 use serde_json::{Value, json};
@@ -6607,4 +6608,128 @@ async fn running_session_is_not_taken_for_one_left_open() {
     harness.core.close_left_open().expect("the store answers");
 
     assert_eq!(harness.stored(&session).len(), 2);
+}
+
+/// A chat of another program, with what a tool gave cut to a sign.
+fn past_chat(source: ChatSource, agent: AgentKind, folder: Option<PathBuf>) -> PastChat {
+    let said = |at_ms, text: &str| PastEvent {
+        at_ms,
+        kind: EventKind::UserMessage {
+            text: text.to_owned(),
+        },
+    };
+    let answered = |at_ms, text: &str| PastEvent {
+        at_ms,
+        kind: EventKind::AssistantText {
+            text: text.to_owned(),
+        },
+    };
+    PastChat {
+        source,
+        agent,
+        id: "baska-1".to_owned(),
+        title: "Yılan oyunu".to_owned(),
+        folder,
+        is_with_agent: matches!(source, ChatSource::Codex | ChatSource::ClaudeCode),
+        talk: vec![
+            said(1_000, "Bir oyun yap"),
+            PastEvent {
+                at_ms: 2_000,
+                kind: EventKind::ToolFinished {
+                    tool_use_id: "t".to_owned(),
+                    is_error: false,
+                    output: "x".repeat(50_000),
+                },
+            },
+            answered(3_000, "Yaptım: ghp_AbCdEfGhIjKlMnOpQrStUvWxYz0123456789"),
+            said(4_000, "Rengi mavi olsun"),
+            answered(5_000, "Oldu"),
+        ],
+    }
+}
+
+#[tokio::test]
+async fn chat_of_another_program_is_a_chat_of_phoenix_with_its_own_times() {
+    let harness = harness("past-list");
+    let chat = past_chat(
+        ChatSource::Codex,
+        AgentKind::Codex,
+        Some(harness.cwd.clone()),
+    );
+
+    let session = harness.core.take_over(chat).expect("it is taken over");
+
+    let listed = harness.core.sessions().expect("listed");
+    assert_eq!(listed.len(), 1);
+    assert_eq!(listed[0].session_id, session);
+    assert_eq!(listed[0].title, "Yılan oyunu");
+    assert_eq!(listed[0].agent, Some(AgentKind::Codex));
+    assert_eq!(listed[0].cwd, harness.cwd.display().to_string());
+    assert_eq!(
+        (listed[0].started_at_ms, listed[0].last_event_at_ms),
+        (1_000, 5_000)
+    );
+    assert!(!listed[0].running);
+    let known = harness.core.ids_of_agents().expect("read");
+    assert!(known.contains("baska-1"));
+
+    let record = harness.stored(&session);
+    let ends = record
+        .iter()
+        .filter(|kind| matches!(kind, EventKind::TurnFinished { .. }))
+        .count();
+    assert_eq!(ends, 2, "each turn is over");
+    let text = serde_json::to_string(&record).expect("it is serialised");
+    assert!(text.contains(MASK) && !text.contains("ghp_AbCd"), "{text}");
+    assert!(text.len() < 6_000, "what the tool gave is cut");
+}
+
+#[tokio::test]
+async fn chat_its_program_has_still_goes_on_by_its_id() {
+    let mut harness = harness("past-resume");
+    let chat = past_chat(
+        ChatSource::ClaudeCode,
+        AgentKind::Claude,
+        Some(harness.cwd.clone()),
+    );
+    let session = harness.core.take_over(chat).expect("it is taken over");
+
+    harness
+        .core
+        .send_message(&session, "Devam et".to_owned(), Delivery::Queue)
+        .await
+        .expect("it is sent");
+
+    harness
+        .expect(|kind| matches!(kind, EventKind::UserMessage { text } if text == "Devam et"))
+        .await;
+    let launch = harness.stage.launches.lock().unwrap()[0].clone();
+    assert_eq!(launch.resume.as_deref(), Some("baska-1"));
+    assert_eq!(harness.stage.received(), ["Devam et"]);
+}
+
+#[tokio::test]
+async fn chat_nobody_can_hand_on_is_told_to_the_agent_once() {
+    let mut harness = harness("past-told");
+    let chat = past_chat(ChatSource::ChatGpt, AgentKind::Claude, None);
+    let session = harness.core.take_over(chat).expect("it is taken over");
+    let folder = harness.core.sessions().expect("listed")[0].cwd.clone();
+    assert!(Path::new(&folder).is_dir(), "a folder of its own: {folder}");
+
+    harness
+        .core
+        .send_message(&session, "Şimdi yeşil yap".to_owned(), Delivery::Queue)
+        .await
+        .expect("it is sent");
+
+    assert_eq!(harness.stage.launches.lock().unwrap()[0].resume, None);
+    harness
+        .expect(|kind| matches!(kind, EventKind::UserMessage { text } if text == "Şimdi yeşil yap"))
+        .await;
+    let told = harness.stage.received()[0].clone();
+    for part in ["ChatGPT", "Bir oyun yap", "Rengi mavi olsun", "Oldu"] {
+        assert!(told.contains(part), "{part} is not in: {told}");
+    }
+    assert!(told.ends_with("Şimdi yeşil yap"), "{told}");
+    assert!(!told.contains("had begun"), "nobody stopped it: {told}");
 }

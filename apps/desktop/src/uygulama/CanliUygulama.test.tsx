@@ -189,13 +189,23 @@ class SahteCekirdek implements Cekirdek {
             : girdi,
         );
         return { type: "accepted" };
-      case "add_agent_sessions":
-        this.gecmis = this.gecmis.map((girdi) =>
-          istek.params.agent_session_ids.includes(girdi.agent_session_id)
-            ? { ...girdi, in_list: true }
-            : girdi,
+      case "take_over_agent_sessions": {
+        const alinan = this.gecmis.filter(({ agent_session_id }) =>
+          istek.params.agent_session_ids.includes(agent_session_id),
         );
-        return { type: "accepted" };
+        this.gecmis = this.gecmis.map((girdi) =>
+          alinan.includes(girdi) ? { ...girdi, taken_over: true } : girdi,
+        );
+        this.oturumlar = [
+          ...this.oturumlar,
+          ...alinan.map((girdi) => oturum(`alinan-${girdi.agent_session_id}`, girdi.title, SIMDI)),
+        ];
+        return {
+          type: "chats_taken_over",
+          session_ids: alinan.map((girdi) => `alinan-${girdi.agent_session_id}`),
+          left_out: 0,
+        };
+      }
       case "start_session":
         if (this.baslatmaHatasi) {
           throw new IstekHatasi({
@@ -347,6 +357,7 @@ function gecmisGirdisi(kimlik: string, baslik: string, cwd: string, listede = fa
     cwd,
     last_active_ms: new Date(2026, 11, 18, 9).getTime(),
     in_list: listede,
+    taken_over: false,
   } satisfies AgentHistoryEntry;
 }
 
@@ -646,16 +657,14 @@ describe("CanliUygulama: the control room", () => {
   });
 });
 
-describe("CanliUygulama: the CLI's own sessions", () => {
-  const pencere = () =>
-    within(screen.getByRole("dialog", { name: "Claude Code oturumlarını listele" }));
+describe("CanliUygulama: chats of other programs", () => {
+  const ADI = "Başka uygulamalardan sohbet aktar";
+  const pencere = () => within(screen.getByRole("dialog", { name: ADI }));
 
   async function pencereyiAc(): Promise<void> {
     await userEvent.click(await screen.findByRole("button", { name: "Menü" }));
-    await userEvent.click(
-      screen.getByRole("menuitem", { name: "Claude Code oturumlarını listele" }),
-    );
-    await screen.findByRole("dialog", { name: "Claude Code oturumlarını listele" });
+    await userEvent.click(screen.getByRole("menuitem", { name: ADI }));
+    await screen.findByRole("dialog", { name: ADI });
   }
 
   beforeEach(() => {
@@ -666,89 +675,52 @@ describe("CanliUygulama: the CLI's own sessions", () => {
     ];
   });
 
-  it("opens the list from the title bar menu with every session and marks the listed ones", async () => {
-    ac();
-
-    await pencereyiAc();
-
-    expect(pencere().getByText("3 oturum")).toBeTruthy();
-    expect(pencere().getByRole("checkbox", { name: "Ders listesinde arama kutusu" })).toBeTruthy();
-    const listede = pencere().getByRole("checkbox", { name: "Kopya kâğıdım paneli" });
-    expect((listede as HTMLInputElement).disabled).toBe(true);
-    expect(within(listede.closest("label") as HTMLElement).getByText("listede")).toBeTruthy();
-    expect(
-      pencere().getByText("Oturumlar kopyalanmaz ve değiştirilmez; bulunduğu yerden okunur."),
-    ).toBeTruthy();
-  });
-
-  it("says the sessions are being read until they come", async () => {
+  it("says the chats are being read until they come", async () => {
     let bitir = () => {};
     cekirdek.gecmisBekler = new Promise((coz) => {
       bitir = coz;
     });
     ac();
     await pencereyiAc();
-    expect(pencere().getByText("Oturumlar okunuyor…")).toBeTruthy();
+    expect(pencere().getByText("Sohbetler okunuyor…")).toBeTruthy();
 
     bitir();
 
-    expect(await pencere().findByText("3 oturum")).toBeTruthy();
-    expect(pencere().queryByText("Oturumlar okunuyor…")).toBeNull();
+    expect(await pencere().findByText("3 sohbet")).toBeTruthy();
+    expect(pencere().queryByText("Sohbetler okunuyor…")).toBeNull();
   });
 
-  it("finds sessions by title or folder", async () => {
-    ac();
-    await pencereyiAc();
-
-    await userEvent.type(pencere().getByRole("searchbox"), "WEB");
-
-    expect(pencere().queryByRole("checkbox", { name: "Ders listesinde arama kutusu" })).toBeNull();
-    expect(pencere().getByRole("checkbox", { name: "Giriş ekranı denetimi" })).toBeTruthy();
-  });
-
-  it("adds the chosen sessions to the list and shows them in the sidebar", async () => {
+  it("opens the chat that was taken over, to go on with", async () => {
     ac();
     await pencereyiAc();
 
     await userEvent.click(pencere().getByRole("checkbox", { name: "Giriş ekranı denetimi" }));
-    expect(pencere().getByText("1 seçili")).toBeTruthy();
-    await userEvent.click(pencere().getByRole("button", { name: "Listeye ekle" }));
+    await userEvent.click(pencere().getByRole("button", { name: "Aktar" }));
 
-    expect(cekirdek.gonderilen("add_agent_sessions")).toEqual([
+    expect(cekirdek.gonderilen("take_over_agent_sessions")).toEqual([
       {
-        method: "add_agent_sessions",
+        method: "take_over_agent_sessions",
         params: { agent: "claude", agent_session_ids: ["bbbb-2222"] },
       },
     ]);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    await userEvent.click(await kenar().findByText("Giriş ekranı denetimi"));
-
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Giriş ekranı denetimi", expanded: false }),
-    );
-    await userEvent.click(screen.getByRole("menuitem", { name: "Listeden kaldır" }));
-
-    expect(cekirdek.gonderilen("remove_agent_session")).toEqual([
-      {
-        method: "remove_agent_session",
-        params: { agent: "claude", agent_session_id: "bbbb-2222" },
-      },
-    ]);
-    await waitFor(() => expect(screen.queryByText("Giriş ekranı denetimi")).toBeNull());
+    expect(await kenar().findByText("Giriş ekranı denetimi")).toBeTruthy();
+    expect((yazmaKutusu() as HTMLTextAreaElement).disabled).toBe(false);
   });
 
-  it("closes without adding when the user cancels", async () => {
+  it("no longer lists the one to be read once the chat goes on in Phoenix", async () => {
     ac();
+    expect(await kenar().findByText("Kopya kâğıdım paneli")).toBeTruthy();
     await pencereyiAc();
 
-    await userEvent.click(pencere().getByRole("checkbox", { name: "Giriş ekranı denetimi" }));
-    await userEvent.click(pencere().getByRole("button", { name: "İptal" }));
+    await userEvent.click(pencere().getByRole("checkbox", { name: "Kopya kâğıdım paneli" }));
+    await userEvent.click(pencere().getByRole("button", { name: "Aktar" }));
 
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(cekirdek.gonderilen("add_agent_sessions")).toEqual([]);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(kenar().getAllByText("Kopya kâğıdım paneli")).toHaveLength(1);
   });
 
-  it("shows a listed session read-only, read where the CLI keeps it", async () => {
+  it("shows a session listed to be read, and takes it off the list", async () => {
     cekirdek.dokumler["cccc-3333"] = [
       { type: "user_message", text: "paneli yap" },
       { type: "assistant_text", text: "Paneli ekledim." },
@@ -766,6 +738,19 @@ describe("CanliUygulama: the CLI's own sessions", () => {
     ]);
     expect((yazmaKutusu() as HTMLTextAreaElement).disabled).toBe(true);
     expect(screen.getByText("odyssey · salt okunur")).toBeTruthy();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Kopya kâğıdım paneli", expanded: false }),
+    );
+    await userEvent.click(screen.getByRole("menuitem", { name: "Listeden kaldır" }));
+
+    expect(cekirdek.gonderilen("remove_agent_session")).toEqual([
+      {
+        method: "remove_agent_session",
+        params: { agent: "claude", agent_session_id: "cccc-3333" },
+      },
+    ]);
+    await waitFor(() => expect(screen.queryByText("Kopya kâğıdım paneli")).toBeNull());
   });
 });
 
@@ -1128,10 +1113,10 @@ describe("CanliUygulama", () => {
     await screen.findByText("Claude bir komut çalıştırmak istiyor");
     await userEvent.click(screen.getByRole("button", { name: "Menü" }));
     await userEvent.click(
-      screen.getByRole("menuitem", { name: "Claude Code oturumlarını listele" }),
+      screen.getByRole("menuitem", { name: "Başka uygulamalardan sohbet aktar" }),
     );
     const pencere = await screen.findByRole("dialog", {
-      name: "Claude Code oturumlarını listele",
+      name: "Başka uygulamalardan sohbet aktar",
     });
     const kapat = within(pencere).getByRole("button", { name: "Kapat" });
     act(() => kapat.focus());
@@ -1736,7 +1721,7 @@ describe("CanliUygulama: the title bar's menu", () => {
     await menuyuAc();
 
     expect(ogeler()).toEqual([
-      "Claude Code oturumlarını listele",
+      "Başka uygulamalardan sohbet aktar",
       "AyarlarCtrl ,",
       "Klavye kısayolları",
       "Phoenix'i tanı",
@@ -1763,14 +1748,14 @@ describe("CanliUygulama: the title bar's menu", () => {
   it("is walked with the arrow keys and closed with Escape, back on its button", async () => {
     ac();
     const dugme = await menuyuAc();
-    expect(odakta()).toBe("Claude Code oturumlarını listele");
+    expect(odakta()).toBe("Başka uygulamalardan sohbet aktar");
 
     await userEvent.keyboard("{ArrowDown}");
     expect(odakta()).toBe("AyarlarCtrl ,");
     await userEvent.keyboard("{ArrowUp}{ArrowUp}");
     expect(odakta()).toBe("Phoenix hakkında");
     await userEvent.keyboard("{ArrowDown}");
-    expect(odakta()).toBe("Claude Code oturumlarını listele");
+    expect(odakta()).toBe("Başka uygulamalardan sohbet aktar");
     await userEvent.keyboard("{End}");
     expect(odakta()).toBe("Phoenix hakkında");
     await userEvent.keyboard("{Escape}");

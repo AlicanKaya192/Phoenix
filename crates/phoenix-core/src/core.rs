@@ -8,6 +8,7 @@ mod computers;
 mod documents;
 mod hooks;
 mod later;
+mod past;
 mod phone_steps;
 mod phones;
 pub use phones::ThisComputer;
@@ -24,6 +25,7 @@ mod waiting;
 use hooks::HookQueues;
 
 pub use hooks::Writing;
+pub use past::PastChat;
 pub use routed::{Picked, Start};
 pub use scripts::ApiMessages;
 
@@ -2374,7 +2376,8 @@ impl<L: AgentLauncher> Core<L> {
             message,
             preface: match agent_session_id {
                 Some(_) => None,
-                None => unheard::preface(&events),
+                None => crate::transfer::brought_along(&events, agent, &self.transfer_key)
+                    .or_else(|| unheard::preface(&events)),
             },
             cut_off: cut_off::unsettled(&events).map_or_else(Vec::new, |(_, calls)| calls),
         };

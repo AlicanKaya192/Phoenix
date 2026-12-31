@@ -13,7 +13,7 @@ export const id: RehberMetinleri = {
     ad: "Agenmu",
     baslik: "Bekerja dengan akunmu sendiri",
     metin:
-      "Phoenix menyatukan Claude, Codex, dan Gemini di komputermu dalam satu jendela. Kamu masuk dengan langganan sendiri; Phoenix tidak pernah melihat kata sandimu. Menghubungkan satu saja sudah cukup untuk memulai.",
+      "Phoenix menyatukan Claude, Codex, dan Gemini di komputermu dalam satu jendela. Kamu masuk dengan langganan sendiri; Phoenix tidak pernah melihat kata sandimu. Menghubungkan satu saja sudah cukup untuk memulai. Obrolan lama dari Claude Code, Codex, Antigravity, dan ChatGPT bisa kamu bawa lewat menu dan lanjutkan di sini.",
     dugme: "Buka akunmu",
   },
   taraflar: {

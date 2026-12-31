@@ -13,7 +13,7 @@ export const en: RehberMetinleri = {
     ad: "Your agents",
     baslik: "Works with your own account",
     metin:
-      "Phoenix brings the Claude, Codex and Gemini on your computer into one window. You sign in with your own subscription; Phoenix never sees your password. Connecting one of them is enough to start.",
+      "Phoenix brings the Claude, Codex and Gemini on your computer into one window. You sign in with your own subscription; Phoenix never sees your password. Connecting one of them is enough to start. You can bring your earlier chats from Claude Code, Codex, Antigravity and ChatGPT with the menu and go on with them here.",
     dugme: "Open your accounts",
   },
   taraflar: {

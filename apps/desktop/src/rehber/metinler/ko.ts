@@ -13,7 +13,7 @@ export const ko: RehberMetinleri = {
     ad: "내 에이전트",
     baslik: "내 계정으로 작동합니다",
     metin:
-      "Phoenix는 이 컴퓨터의 Claude, Codex, Gemini를 한 창에 모읍니다. 내 구독으로 로그인하며, Phoenix는 비밀번호를 볼 수 없습니다. 하나만 연결해도 시작할 수 있습니다.",
+      "Phoenix는 이 컴퓨터의 Claude, Codex, Gemini를 한 창에 모읍니다. 내 구독으로 로그인하며, Phoenix는 비밀번호를 볼 수 없습니다. 하나만 연결해도 시작할 수 있습니다. Claude Code, Codex, Antigravity, ChatGPT의 이전 대화를 메뉴에서 가져와 여기서 이어 갈 수 있습니다.",
     dugme: "계정 열기",
   },
   taraflar: {

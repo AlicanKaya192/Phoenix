@@ -14,6 +14,7 @@ members = [
     "crates/phoenix-link",
     "crates/phoenix-local",
     "crates/phoenix-onnx",
+    "crates/phoenix-past",
     "crates/phoenix-permission",
     "crates/phoenix-phone",
     "crates/phoenix-platform",

@@ -1,4 +1,5 @@
 import { useAgacMetinleri } from "../agac/metinler";
+import { useAktarmaMetinleri } from "../aktarma/metinler";
 import { useAyarMetinleri } from "../ayarlar/metinler";
 import { useDevirMetinleri } from "../devir/metinler";
 import { useFarkMetinleri } from "../fark/metinler";
@@ -27,6 +28,7 @@ export function useKomutAdlari(): Record<KomutKimligi, string> {
   const { noktalar } = useNoktaMetinleri();
   const { onizleme } = useOnizlemeMetinleri();
   const { terminal } = useTerminalMetinleri();
+  const aktarma = useAktarmaMetinleri();
   const { devret } = useDevirMetinleri();
   const tasima = useTasimaMetinleri();
   const agac = useAgacMetinleri();
@@ -40,7 +42,7 @@ export function useKomutAdlari(): Record<KomutKimligi, string> {
     ayarlar: uygulama.ayarlar,
     "klasor-sec": uygulama.klasorSec,
     "projesiz-oturum": projesizOturum,
-    "claude-oturumlari": uygulama.iceAktarBaslik(AJAN_ADLARI.claude.urun),
+    "sohbet-aktar": aktarma.baslik,
     "kontrol-odasi": sohbet.kontrolOdasi,
     "sohbete-don": ayar.sohbeteDon,
     vault,
