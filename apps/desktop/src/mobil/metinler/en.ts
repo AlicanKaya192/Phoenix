@@ -74,7 +74,7 @@ export const en: MobilMetinleri = {
   donem: "Period",
   donemler: { hepsi: "All", otuzGun: "30 days", yediGun: "7 days" },
   ilkKayit: (tarih: string) =>
-    `First record: ${tarih}. That is why longer periods show the same numbers.`,
+    `First record: ${tarih}. Longer periods appear once the records go back that far.`,
   yeniSohbet: "New chat",
   hangiKlasor: "Folder",
   projesiz: "No project",

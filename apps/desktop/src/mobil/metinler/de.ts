@@ -75,7 +75,7 @@ export const de: MobilMetinleri = {
   donem: "Zeitraum",
   donemler: { hepsi: "Alle", otuzGun: "30 Tage", yediGun: "7 Tage" },
   ilkKayit: (tarih: string) =>
-    `Erster Eintrag: ${tarih}. Deshalb zeigen längere Zeiträume dieselben Zahlen.`,
+    `Erster Eintrag: ${tarih}. Längere Zeiträume erscheinen, sobald die Einträge so weit zurückreichen.`,
   yeniSohbet: "Neuer Chat",
   hangiKlasor: "Ordner",
   projesiz: "Ohne Projekt",

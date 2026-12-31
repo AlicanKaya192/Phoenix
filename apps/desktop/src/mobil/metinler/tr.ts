@@ -72,7 +72,8 @@ export const tr = {
   okunuyor: "Okunuyor…",
   donem: "Dönem",
   donemler: { hepsi: "Tümü", otuzGun: "30 gün", yediGun: "7 gün" },
-  ilkKayit: (tarih: string) => `İlk kayıt: ${tarih}. Daha uzun dönemlerde sayılar bu yüzden aynı.`,
+  ilkKayit: (tarih: string) =>
+    `İlk kayıt: ${tarih}. Daha uzun dönemler, kayıtlar o kadar geriye gidince görünür.`,
   yeniSohbet: "Yeni sohbet",
   hangiKlasor: "Klasör",
   projesiz: "Projesiz",

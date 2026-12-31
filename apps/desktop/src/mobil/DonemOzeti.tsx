@@ -48,24 +48,30 @@ export function DonemOzeti({ kayitlar, bugun, ilk, ajaniBul }: DonemOzetiProps) 
     new Date(bugun).setHours(saat),
   );
   const enCok = ozet.modeller[0];
-  // Where a period reaches back before the first record, it counts the same as a shorter one.
-  const ayniKalan = kayitlar.turlar.length > 0 && ilk > gunBasi(bugun, 1 - DONEMLER.otuzGun);
+  // A period that reaches back to the first record counts the same as the whole.
+  const adaylar = DONEM_ADLARI.filter((aday) => {
+    const gunSayisi = DONEMLER[aday];
+    return gunSayisi === null || ilk < gunBasi(bugun, 1 - gunSayisi);
+  });
+  const eksik = kayitlar.turlar.length > 0 && adaylar.length < DONEM_ADLARI.length;
   const ilkGun = new Intl.DateTimeFormat(dil, { dateStyle: "long" }).format(ilk);
   return (
     <>
-      <fieldset className="mbl-secim" aria-label={m.donem}>
-        {DONEM_ADLARI.map((aday) => (
-          <button
-            key={aday}
-            type="button"
-            aria-pressed={aday === donem}
-            onClick={() => setDonem(aday)}
-          >
-            {m.donemler[aday]}
-          </button>
-        ))}
-      </fieldset>
-      {ayniKalan && <p className="mbl-ilk-kayit">{m.ilkKayit(ilkGun)}</p>}
+      {adaylar.length > 1 && (
+        <fieldset className="mbl-secim" aria-label={m.donem}>
+          {adaylar.map((aday) => (
+            <button
+              key={aday}
+              type="button"
+              aria-pressed={aday === donem}
+              onClick={() => setDonem(aday)}
+            >
+              {m.donemler[aday]}
+            </button>
+          ))}
+        </fieldset>
+      )}
+      {eksik && <p className="mbl-ilk-kayit">{m.ilkKayit(ilkGun)}</p>}
       <dl className="mbl-ozet">
         {(
           [

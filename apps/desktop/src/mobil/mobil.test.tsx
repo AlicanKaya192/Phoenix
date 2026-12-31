@@ -1149,7 +1149,7 @@ describe("the statistics", () => {
 
   const ILK_KAYIT = /^İlk kayıt/;
 
-  /** Opens the page over one turn on each of the days before today, and gives what a period says. */
+  /** Opens the page over one turn on each of the days before today. */
   async function donemler(gunOnce: readonly number[]) {
     const bugun = gunBasi(Date.now());
     kabuk.kullanim = {
@@ -1161,33 +1161,52 @@ describe("the statistics", () => {
     const kullanici = ac();
     await screen.findByText("Sohbet a");
     await kullanici.click(sekme(m.istatistik));
-    const secim = within(await screen.findByRole("group", { name: m.donem }));
-    return async (ad: string) => {
-      await kullanici.click(secim.getByRole("button", { name: ad }));
-      return screen.getByText(m.etkinGun, { selector: "dt" }).nextSibling?.textContent;
+    await screen.findByText(m.etkinGun);
+    const etkinGun = () =>
+      screen.getByText(m.etkinGun, { selector: "dt" }).nextSibling?.textContent;
+    const secim = screen.queryByRole("group", { name: m.donem });
+    return {
+      etkinGun,
+      sunulan: secim
+        ? within(secim)
+            .getAllByRole("button")
+            .map((biri) => biri.textContent)
+        : [],
+      sec: async (ad: string) => {
+        await kullanici.click(screen.getByRole("button", { name: ad }));
+        return etkinGun();
+      },
     };
   }
 
   it("count only what was done in the period that is picked", async () => {
-    const etkinGun = await donemler([0, 6, 7, 29, 30]);
-    expect(await etkinGun(m.donemler.yediGun)).toBe("2");
-    expect(await etkinGun(m.donemler.otuzGun)).toBe("4");
-    expect(await etkinGun(m.donemler.hepsi)).toBe("5");
+    const { sec } = await donemler([0, 6, 7, 29, 30]);
+    expect(await sec(m.donemler.yediGun)).toBe("2");
+    expect(await sec(m.donemler.otuzGun)).toBe("4");
+    expect(await sec(m.donemler.hepsi)).toBe("5");
     expect(screen.queryByText(ILK_KAYIT)).toBeNull();
   });
 
-  it("say when the records begin where that makes periods alike", async () => {
-    const etkinGun = await donemler([0, 5]);
-    expect(await etkinGun(m.donemler.hepsi)).toBe("2");
-    expect(await etkinGun(m.donemler.yediGun)).toBe("2");
+  it("offer no period that would count the same as the whole, and say why", async () => {
+    const { etkinGun, sunulan } = await donemler([0, 6]);
+    expect(etkinGun()).toBe("2");
+    expect(sunulan).toEqual([]);
     const gun = new Intl.DateTimeFormat("tr", { dateStyle: "long" }).format(
-      gunBasi(Date.now(), -5),
+      gunBasi(Date.now(), -6),
     );
     expect(screen.getByText(ILK_KAYIT).textContent).toContain(gun);
   });
 
+  it("offer the last seven days as soon as there is something before them", async () => {
+    const { sec, sunulan } = await donemler([0, 7]);
+    expect(sunulan).toEqual([m.donemler.hepsi, m.donemler.yediGun]);
+    expect(await sec(m.donemler.yediGun)).toBe("1");
+    expect(screen.getByText(ILK_KAYIT)).toBeTruthy();
+  });
+
   it("say nothing of a beginning while there is no record", async () => {
-    await donemler([]);
+    const { sunulan } = await donemler([]);
+    expect(sunulan).toEqual([]);
     expect(screen.queryByText(ILK_KAYIT)).toBeNull();
   });
 });

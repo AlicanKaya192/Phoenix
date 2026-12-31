@@ -74,7 +74,7 @@ export const id: MobilMetinleri = {
   donem: "Periode",
   donemler: { hepsi: "Semua", otuzGun: "30 hari", yediGun: "7 hari" },
   ilkKayit: (tarih: string) =>
-    `Catatan pertama: ${tarih}. Karena itu, periode yang lebih panjang menampilkan angka yang sama.`,
+    `Catatan pertama: ${tarih}. Periode yang lebih panjang muncul setelah catatannya cukup lama.`,
   yeniSohbet: "Obrolan baru",
   hangiKlasor: "Folder",
   projesiz: "Tanpa proyek",

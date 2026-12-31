@@ -75,7 +75,7 @@ export const ru: MobilMetinleri = {
   donem: "Период",
   donemler: { hepsi: "Всё", otuzGun: "30 дней", yediGun: "7 дней" },
   ilkKayit: (tarih: string) =>
-    `Первая запись: ${tarih}. Поэтому за более длинные периоды числа те же.`,
+    `Первая запись: ${tarih}. Более длинные периоды появятся, когда записей накопится на такой срок.`,
   yeniSohbet: "Новый чат",
   hangiKlasor: "Папка",
   projesiz: "Без проекта",

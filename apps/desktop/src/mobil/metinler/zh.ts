@@ -69,7 +69,7 @@ export const zh: MobilMetinleri = {
   okunuyor: "读取中…",
   donem: "时段",
   donemler: { hepsi: "全部", otuzGun: "30 天", yediGun: "7 天" },
-  ilkKayit: (tarih: string) => `最早记录：${tarih}。因此更长时段的数字相同。`,
+  ilkKayit: (tarih: string) => `最早记录：${tarih}。记录足够久后，才会显示更长的时段。`,
   yeniSohbet: "新对话",
   hangiKlasor: "文件夹",
   projesiz: "无项目",

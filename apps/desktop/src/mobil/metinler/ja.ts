@@ -74,7 +74,8 @@ export const ja: MobilMetinleri = {
   okunuyor: "読み込み中…",
   donem: "期間",
   donemler: { hepsi: "すべて", otuzGun: "30 日", yediGun: "7 日" },
-  ilkKayit: (tarih: string) => `最初の記録: ${tarih}。そのため、より長い期間でも数字は同じです。`,
+  ilkKayit: (tarih: string) =>
+    `最初の記録: ${tarih}。記録がそこまでさかのぼると、より長い期間が表示されます。`,
   yeniSohbet: "新しいチャット",
   hangiKlasor: "フォルダー",
   projesiz: "プロジェクトなし",
