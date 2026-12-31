@@ -100,9 +100,9 @@ const YANINDA = new Set(
 
 /** An agent by what it is called; a chat with it goes on with the model it was last given. */
 const AJANLAR: readonly [AjanTuru, readonly string[]][] = [
-  ["claude", ["claude", "klod", "klot", "cloud", "cloth", "claud", "klaut"]],
+  ["claude", ["claude", "klod", "klot", "cloud", "cloth", "claud", "klaut", "clot"]],
   ["codex", ["codex", "gpt", "chatgpt", "chedgy", "cetri", "pt", "chachapiti"]],
-  ["gemini", ["gemini", "antigravity", "cemini", "jiminy"]],
+  ["gemini", ["gemini", "antigravity", "cemini", "cemna", "jiminy"]],
 ];
 /**
  * What the ear writes for a name that is said the Turkish way, and the name. An agent that is
@@ -115,9 +115,11 @@ const DUYULAN: ReadonlyMap<string, string> = new Map([
   ["cloth", "Claude"],
   ["claud", "Claude"],
   ["klaut", "Claude"],
+  ["clot", "Claude"],
   ["ops", "Opus"],
   ["mitos", "Mythos"],
   ["cemini", "Gemini"],
+  ["cemna", "Gemini"],
   ["jiminy", "Gemini"],
   // "Çet ci pi ti" comes in two words, of which the first is no name.
   ["chedgy", ""],

@@ -58,6 +58,10 @@ describe("another model asked for aloud", () => {
     ["opus beş nokta beşe geç", ["claude", "claude-opus-5-5", null, ""]],
     ["Bu sohbeti Opus 5.6'ya geçir", ["claude", "opus", null, ""]],
     ["GPT 6'ya geç", ["codex", "gpt-6-terra", null, ""]],
+    // As the ear wrote "cemini" and "klod".
+    ["Cemna'ya geç.", ["gemini", null, null, ""]],
+    ["Gemina'ya geç.", ["gemini", null, null, ""]],
+    ["Clot'a geç.", ["claude", null, null, ""]],
     ["Luna modelini kullan", ["codex", "gpt-5.6-luna", null, ""]],
     ["Flash'a geç", ["gemini", "gemini-3-flash", null, ""]],
     ["Gemini Pro'ya geçmek istiyorum", ["gemini", "gemini-3-pro-high", null, ""]],

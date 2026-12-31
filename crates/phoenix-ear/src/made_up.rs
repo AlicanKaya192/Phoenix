@@ -64,24 +64,25 @@ pub fn is_noise(said: &str, certainty: f32) -> bool {
     is_empty || (certainty < UNSURE && MAYBE_MADE_UP.contains(&letters.as_str()))
 }
 
-/// Of words somebody said it was more certain, spoken fast and at a distance
-/// as well; of those it made up for noise nearly never. Told that commands
-/// come, it writes one: "Play music.", "Открой", or a yes.
-#[cfg_attr(not(hears), allow(dead_code))]
-const HARDLY_SAID: f32 = -0.55;
-/// Of more than two words some are right even then, and the agent makes sense
-/// of them; not so any more from here on.
+/// Of words somebody said it was more certain than this, spoken fast and at a
+/// distance as well. What is not clear above it is for the agent, which makes
+/// sense of much: "Klo target" is "Klod'a geç".
 #[cfg_attr(not(hears), allow(dead_code))]
 const NOT_SAID: f32 = -0.9;
+/// What lets an agent go on has to be heard clearly.
+#[cfg_attr(not(hears), allow(dead_code))]
+const YES: &[&str] = &[
+    "tamam", "olur", "yes", "yeah", "okay", "ok", "ja", "oui", "ya", "sim", "да", "네", "예", "응",
+    "うん", "是", "是的", "好的", "对", "可以",
+];
 
-/// The same for what is said to Phoenix, where a yes made of noise would let
-/// an agent go on.
+/// The same for what is said to Phoenix, where a noise is not to be a yes.
 #[cfg_attr(not(hears), allow(dead_code))]
 pub fn is_no_wish(said: &str, certainty: f32) -> bool {
     is_made_up(said)
         || is_noise(said, certainty)
         || certainty < NOT_SAID
-        || (certainty < HARDLY_SAID && is_short(said))
+        || (certainty < UNSURE && YES.contains(&letters(said).as_str()))
 }
 
 /// Words it was told it knows best of all: said by somebody, and fast, they
@@ -93,13 +94,6 @@ const ECHO: f32 = -0.35;
 #[cfg_attr(not(hears), allow(dead_code))]
 pub fn is_echo(said: &str, certainty: f32, told: &str) -> bool {
     certainty < ECHO && letters(told).contains(&letters(said))
-}
-
-/// No more than two words; Chinese and Japanese have no space between them.
-#[cfg_attr(not(hears), allow(dead_code))]
-fn is_short(said: &str) -> bool {
-    let is_joined = |it: char| ('\u{3040}'..='\u{9fff}').contains(&it);
-    said.split_whitespace().count() <= 2 && said.chars().filter(|it| is_joined(*it)).count() <= 6
 }
 
 /// By these alone it is known again, however it is written.
@@ -133,10 +127,9 @@ mod tests {
     fn a_wish_is_nothing_a_noise_was_taken_for() {
         // As measured for hiss, hum and knocks, in the other languages.
         for (made_up, certainty) in [
-            ("Play music.", -0.6),
-            ("打开计算器。", -0.57),
-            ("Открой", -0.77),
+            ("Terima kasih.", -0.6),
             ("네.", -0.95),
+            ("Ja.", -0.5),
             ("A gente vai fazer isso.", -0.97),
             ("...", -0.58),
         ] {
@@ -144,9 +137,9 @@ mod tests {
         }
         for (said, certainty) in [
             ("Naber?", -0.249),
-            ("Play music.", -0.4),
-            ("Phoenix, sesibras kız biraz.", -0.585),
-            ("元気?今何してるの?", -0.6),
+            ("Ja.", -0.1),
+            ("Klo target.", -0.7),
+            ("Phoenix, sesibras kız.", -0.585),
         ] {
             assert!(!is_no_wish(said, certainty), "{said}");
         }
