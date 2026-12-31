@@ -82,11 +82,8 @@ export const zh: SesliMetinleri = {
     mikrofonSimdiKapali: "麦克风已关闭。Phoenix 听不到你。",
     mikrofonTusu: "麦克风快捷键",
     mikrofonTusuAciklama: "无论在哪个程序里，都能关闭或打开麦克风。",
-    mikrofonTuslari: {
-      ctrl_shift: "Ctrl + Shift + F9",
-      alt: "Alt + F9",
-      ctrl_alt: "Ctrl + Alt + F9",
-    },
+    tusAta: "设置按键",
+    tusDegistir: "更改",
     yollar: { sesli: "语音", yazi: "屏幕文字" },
     ses: "Phoenix 的声音",
     sesAciklama: "声音由 AI 在这台电脑上生成。",

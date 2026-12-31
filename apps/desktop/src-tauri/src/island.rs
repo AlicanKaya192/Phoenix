@@ -192,7 +192,7 @@ fn lock<T>(held: &Mutex<T>) -> MutexGuard<'_, T> {
 /// Takes what the user chose and only then lets go of the one before, which
 /// stays when another program has the new one.
 #[cfg(windows)]
-fn exchange<K: PartialEq + Copy, H>(
+fn exchange<K: PartialEq + Clone, H>(
     held: &mut Option<(K, H)>,
     wanted: Option<K>,
     take: impl FnOnce(K) -> Option<H>,
@@ -204,7 +204,7 @@ fn exchange<K: PartialEq + Copy, H>(
     if held.as_ref().is_some_and(|(key, _)| *key == wanted) {
         return AskKeyState::Held;
     }
-    match take(wanted) {
+    match take(wanted.clone()) {
         Some(taken) => {
             *held = Some((wanted, taken));
             AskKeyState::Held
@@ -246,20 +246,28 @@ pub async fn set_ask_key(app: AppHandle, key: Option<AskKey>) -> AskKeyState {
     }
 }
 
+/// Keys as the page writes them (`tus.ts`).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct Keys {
+    ctrl: bool,
+    alt: bool,
+    shift: bool,
+    tus: String,
+}
+
 /// The key that switches the microphone off and on.
 #[derive(Default)]
 pub struct MicrophoneKey(
-    #[cfg(windows)] Mutex<Option<(AskKey, phoenix_platform::GlobalKey)>>,
+    #[cfg(windows)] Mutex<Option<(Keys, phoenix_platform::GlobalKey)>>,
     Mutex<Option<Channel<()>>>,
 );
 
-/// Takes the key the user chose for the microphone, pressed with F9 instead
-/// of the space bar; `tell` hears of each press. Called by the main window,
+/// Takes the keys the user chose for the microphone; `tell` hears of each press. Called by the main window,
 /// which keeps whether the microphone is on.
 #[tauri::command]
 pub async fn set_microphone_key(
     app: AppHandle,
-    key: Option<AskKey>,
+    key: Option<Keys>,
     tell: Channel<()>,
 ) -> AskKeyState {
     #[cfg(windows)]
@@ -269,11 +277,7 @@ pub async fn set_microphone_key(
         *lock(&kept.1) = Some(tell);
         let handle = app.clone();
         exchange(&mut lock(&kept.0), key, |key| {
-            let combination = match key {
-                AskKey::CtrlShift => Combination::CTRL_SHIFT_F9,
-                AskKey::Alt => Combination::ALT_F9,
-                AskKey::CtrlAlt => Combination::CTRL_ALT_F9,
-            };
+            let combination = Combination::of(key.ctrl, key.alt, key.shift, &key.tus)?;
             GlobalKey::watch(combination, move || {
                 if let Some(page) = &*lock(&handle.state::<MicrophoneKey>().1) {
                     let _ = page.send(());

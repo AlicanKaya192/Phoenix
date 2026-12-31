@@ -3,6 +3,8 @@
 #include "whisper.h"
 #include "ggml.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <string>
 
@@ -44,10 +46,10 @@ void phoenix_ear_close(void * ear) {
 // Writes what was said into `text` and gives its length, or -1. `language`
 // is two letters, or "auto". `span` is how much of the 30 seconds the model
 // looks at is worth a look, in fiftieths of a second; `most` is how many of its
-// words it may write.
+// words it may write. `certainty` is the mean logarithm of how likely each was.
 int phoenix_ear_read(void * opened, const float * sound, int count, const char * language,
                      const char * hint, int span, int most, const unsigned char * stop,
-                     char * text, int room) {
+                     char * text, int room, float * certainty) {
     Ear * ear = static_cast<Ear *>(opened);
     try {
         whisper_full_params params = whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
@@ -73,16 +75,25 @@ int phoenix_ear_read(void * opened, const float * sound, int count, const char *
             return -1;
         }
         std::string said;
+        double sure = 0.0;
+        int words = 0;
         for (int at = 0; at < whisper_full_n_segments(ear->context); at++) {
             // What is taken for noise is no speech.
             if (whisper_full_get_segment_no_speech_prob(ear->context, at) < 0.7f) {
                 said += whisper_full_get_segment_text(ear->context, at);
+                const int count = whisper_full_n_tokens(ear->context, at);
+                for (int word = 0; word < count; word++) {
+                    const float share = whisper_full_get_token_p(ear->context, at, word);
+                    sure += std::log(std::max(share, 1e-6f));
+                }
+                words += count;
             }
         }
         if (static_cast<int>(said.size()) > room) {
             return -1;
         }
         std::memcpy(text, said.data(), said.size());
+        *certainty = words > 0 ? static_cast<float>(sure / words) : 0.0f;
         return static_cast<int>(said.size());
     } catch (...) {
         return -1;

@@ -72,7 +72,7 @@ Talking and using the computer come switched off. You turn on talking in Setting
 - Password boxes are covered in the picture the agent sees. Phoenix knows these boxes by what the program says about them.
 - The picture of the window in use goes to the agent's model. Claude, Codex and Gemini can use the computer; local models cannot.
 - `Ctrl+Alt+Esc` stops agents from using the computer at once, whichever program you are in.
-- The microphone button on the island turns listening off completely. Running work goes on.
+- The microphone button on the island turns listening off completely. Running work goes on. You can set keys of your own for the same, in the introduction or in the settings; they work in any program.
 - Phoenix understands and speaks the ten languages of the interface. It begins with Turkish where the interface is Turkish and with English elsewhere; you pick another one in the settings. The Chinese voice is a download of its own. You can hear the answers in a woman's or a man's voice, or see them as text on the screen. The voice is made by AI on your computer.
 
 ### What else is on the island

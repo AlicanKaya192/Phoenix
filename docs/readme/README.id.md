@@ -72,7 +72,7 @@ Fitur bicara dan pemakaian komputer awalnya mati. Fitur bicara kamu nyalakan di 
 - Kotak kata sandi ditutupi pada gambar yang dilihat agen. Phoenix mengenali kotak ini dari keterangan yang diberikan program tentangnya.
 - Gambar jendela yang sedang dipakai dikirim ke model agen. Claude, Codex, dan Gemini bisa memakai komputer; model lokal tidak bisa.
 - `Ctrl+Alt+Esc` langsung menghentikan agen memakai komputer, di program apa pun kamu berada.
-- Tombol mikrofon di pulau mematikan pendengaran sepenuhnya. Pekerjaan yang berjalan tetap lanjut.
+- Tombol mikrofon di pulau mematikan pendengaran sepenuhnya. Pekerjaan yang berjalan tetap lanjut. Tombol sendiri untuk ini bisa diatur di pengenalan atau di pengaturan; berlaku di program apa pun.
 - Phoenix memahami dan berbicara dalam sepuluh bahasa antarmuka. Ia mulai dalam bahasa Turki bila antarmukanya Turki dan dalam bahasa Inggris bila tidak; bahasa lain kamu pilih di pengaturan. Suara Tionghoa diunduh tersendiri. Jawabannya bisa kamu dengar dengan suara perempuan atau laki-laki, atau kamu baca sebagai teks di layar. Suaranya dibuat oleh AI di komputermu.
 
 ### Yang lain di pulau

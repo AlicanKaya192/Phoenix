@@ -72,7 +72,7 @@ Sesle konuşma ve bilgisayarı kullanma kapalı gelir. Sesle konuşmayı Ayarlar
 - Parola kutuları, ajanın gördüğü görüntüde kapatılır. Phoenix bu kutuları programın verdiği bilgiden tanır.
 - Kullanılan pencerenin görüntüsü ajanın modeline gider. Bilgisayarı Claude, Codex ve Gemini kullanabilir; yerel modeller kullanamaz.
 - `Ctrl+Alt+Esc`, hangi programda olursan ol, ajanların bilgisayarı kullanmasını hemen durdurur.
-- Adadaki mikrofon düğmesi dinlemeyi tamamen kapatır. Süren iş devam eder.
+- Adadaki mikrofon düğmesi dinlemeyi tamamen kapatır. Süren iş devam eder. Aynı iş için kendi tuşunu tanıtımda ya da ayarlarda atayabilirsin; her programda çalışır.
 - Phoenix arayüzün on dilinde anlar ve konuşur. Türkçe arayüzde Türkçe, ötekilerde İngilizce başlar; dili Ayarlar'dan seçersin. Çincenin sesi ayrıca iner. Cevapları kadın ya da erkek sesiyle dinleyebilir veya ekranda yazı olarak görebilirsin. Sesi bilgisayarında yapay zekâyla üretilir.
 
 ### Adada başka neler var

@@ -86,11 +86,8 @@ export const fr: SesliMetinleri = {
     mikrofonSimdiKapali: "Le micro est coupé. Phoenix ne vous entend pas.",
     mikrofonTusu: "Raccourci du micro",
     mikrofonTusuAciklama: "Coupe et active le micro, quel que soit le programme.",
-    mikrofonTuslari: {
-      ctrl_shift: "Ctrl + Maj + F9",
-      alt: "Alt + F9",
-      ctrl_alt: "Ctrl + Alt + F9",
-    },
+    tusAta: "Choisir les touches",
+    tusDegistir: "Modifier",
     yollar: { sesli: "À voix haute", yazi: "Texte à l’écran" },
     ses: "La voix de Phoenix",
     sesAciklama: "La voix est créée par une IA sur cet ordinateur.",

@@ -655,7 +655,7 @@ mod hearing {
                     // Nobody says more than some words a second; the model
                     // may go round in circles, up to the end.
                     let most = 12 + clip.len() / RATE * 8;
-                    read_on_card(card, clip, language, most, given_up)
+                    on_card(card, |it| it.read_well(clip, language, most, given_up))
                 }
                 Job::Write(piece) => {
                     // Its words come one after the other, and the card is
@@ -676,7 +676,7 @@ mod hearing {
                 Job::Load => continue,
                 Job::Read(number, clip, given_up) => {
                     let said =
-                        read.or_else(|| reader.as_mut()?.read(&clip, language, "", &given_up));
+                        read.or_else(|| reader.as_mut()?.read_well(&clip, language, &given_up));
                     News::Text(number, said.unwrap_or_default())
                 }
                 Job::Write(Piece { language, sound }) => {

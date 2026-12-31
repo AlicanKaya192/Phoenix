@@ -9,7 +9,7 @@ use std::time::Duration;
 use windows_sys::Win32::System::Threading::GetCurrentThreadId;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, HOT_KEY_MODIFIERS, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT,
-    RegisterHotKey, UnregisterHotKey, VIRTUAL_KEY, VK_ESCAPE, VK_F9, VK_SPACE,
+    RegisterHotKey, UnregisterHotKey, VIRTUAL_KEY, VK_ESCAPE, VK_F1, VK_SPACE, VkKeyScanW,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     GetMessageW, MSG, PM_NOREMOVE, PeekMessageW, PostThreadMessageW, WM_HOTKEY, WM_QUIT,
@@ -21,8 +21,8 @@ const ID: i32 = 1;
 const TRIES: u32 = 10;
 const BETWEEN_TRIES: Duration = Duration::from_millis(20);
 
-/// The keys that are pressed together. Only the ones below are taken: none
-/// of them types a letter on any keyboard, as Ctrl+Alt with a letter does.
+/// The keys that are pressed together. None of those below types a letter on
+/// any keyboard, as Ctrl+Alt with a letter does; `of` takes what the user chose.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Combination {
     modifiers: HOT_KEY_MODIFIERS,
@@ -46,18 +46,43 @@ impl Combination {
         modifiers: MOD_ALT,
         key: VK_SPACE,
     };
-    pub const CTRL_SHIFT_F9: Self = Self {
-        modifiers: MOD_CONTROL | MOD_SHIFT,
-        key: VK_F9,
+
+    /// `key` is a letter, a digit or a sign as the keyboard writes it, `Space`
+    /// or `F1` to `F12`; `None` for any other, and for one that would keep the
+    /// user from writing.
+    pub fn of(ctrl: bool, alt: bool, shift: bool, key: &str) -> Option<Self> {
+        let function = key.strip_prefix('F').and_then(|it| it.parse::<u16>().ok());
+        let mut letters = key.chars();
+        let code = match (function, letters.next(), letters.next()) {
+            (Some(number @ 1..=12), ..) => VK_F1 + number - 1,
+            _ if !ctrl && !alt => return None,
+            _ if key == "Space" => VK_SPACE,
+            (_, Some(letter), None) => key_of(letter)?,
+            _ => return None,
+        };
+        let held = |is_held, modifier| if is_held { modifier } else { 0 };
+        Some(Self {
+            modifiers: held(ctrl, MOD_CONTROL) | held(alt, MOD_ALT) | held(shift, MOD_SHIFT),
+            key: code,
+        })
+    }
+}
+
+/// The key that writes this letter; `None` where the keyboard has none.
+fn key_of(letter: char) -> Option<VIRTUAL_KEY> {
+    if letter.is_ascii_alphanumeric() {
+        // Windows names these keys by what is written on them.
+        return Some(letter.to_ascii_uppercase() as VIRTUAL_KEY);
+    }
+    let mut unit = [0; 2];
+    let [unit] = letter.encode_utf16(&mut unit) else {
+        return None;
     };
-    pub const CTRL_ALT_F9: Self = Self {
-        modifiers: MOD_CONTROL | MOD_ALT,
-        key: VK_F9,
-    };
-    pub const ALT_F9: Self = Self {
-        modifiers: MOD_ALT,
-        key: VK_F9,
-    };
+    // SAFETY: the call only looks the letter up on the keyboard in use.
+    #[allow(unsafe_code)]
+    let found = unsafe { VkKeyScanW(*unit) };
+    // The low byte is the key, the high one what is held with it.
+    (found != -1).then_some((found & 0xff) as VIRTUAL_KEY)
 }
 
 /// How the keys were pressed, for whoever wants to know.
@@ -211,6 +236,33 @@ mod tests {
         };
         follow(is_down, |press| told.borrow_mut().push(press));
         told.into_inner()
+    }
+
+    #[test]
+    fn any_keys_can_be_chosen_that_do_not_write() {
+        let of = |ctrl, alt, shift, key| {
+            Combination::of(ctrl, alt, shift, key).map(|it| (it.modifiers, it.key))
+        };
+        assert_eq!(of(false, false, false, "F9"), Some((0, VK_F1 + 8)));
+        assert_eq!(
+            of(true, false, true, "m"),
+            Some((MOD_CONTROL | MOD_SHIFT, 0x4d))
+        );
+        assert_eq!(of(false, true, false, "7"), Some((MOD_ALT, 0x37)));
+        assert_eq!(
+            of(true, true, false, "Space"),
+            Some((MOD_CONTROL | MOD_ALT, VK_SPACE))
+        );
+        assert!(of(true, false, false, ".").is_some());
+        for (key, ctrl) in [
+            ("m", false),
+            ("Space", false),
+            ("F13", true),
+            ("Escape", true),
+            ("", true),
+        ] {
+            assert_eq!(of(ctrl, false, true, key), None, "{key}");
+        }
     }
 
     #[test]

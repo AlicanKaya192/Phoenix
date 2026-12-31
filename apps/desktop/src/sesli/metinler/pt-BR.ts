@@ -84,11 +84,8 @@ export const ptBR: SesliMetinleri = {
     mikrofonSimdiKapali: "O microfone está desligado. O Phoenix não ouve você.",
     mikrofonTusu: "Atalho do microfone",
     mikrofonTusuAciklama: "Desliga e liga o microfone em qualquer programa.",
-    mikrofonTuslari: {
-      ctrl_shift: "Ctrl + Shift + F9",
-      alt: "Alt + F9",
-      ctrl_alt: "Ctrl + Alt + F9",
-    },
+    tusAta: "Definir teclas",
+    tusDegistir: "Alterar",
     yollar: { sesli: "Por voz", yazi: "Texto na tela" },
     ses: "A voz do Phoenix",
     sesAciklama: "A voz é criada por IA neste computador.",

@@ -1,10 +1,12 @@
 //! Speech into text on the graphics card: the large model whole, where the
 //! processor has to make do with a coarser one, and many times as fast.
 
+use crate::before::said_before;
 use crate::language::word_of;
 use crate::made_up::is_noise;
 use crate::picture::{HEIGHTS, MOMENTS, Pictures};
 use crate::reader::once;
+use crate::slower::hear_well;
 use phoenix_onnx::{Card, Model, On, Runtime, Tensor, Value};
 use std::collections::HashMap;
 use std::ffi::{CStr, CString};
@@ -24,28 +26,6 @@ const WITHOUT_TIMES: i64 = 50_364;
 /// It has no place for more, with those it is asked with.
 const MOST: usize = 448;
 
-/// What the model is told was said before. Commands are full of English names
-/// between short words, and it takes the whole for English: "Paint aç, ev
-/// çiz" became "Paint H&F Cheese". These set the language and how the names
-/// are written: "Phoenix, saat kaç? Paint'i aç, ev çiz. Chrome'u aç.
-/// Spotify'da müzik aç. Not defterini kapat."
-const BEFORE_TURKISH: &[i64] = &[
-    18383, 11, 23369, 23916, 30, 34865, 6, 72, 12930, 11, 1073, 1844, 590, 13, 15327, 6, 84, 12930,
-    13, 29036, 1116, 64, 275, 10920, 12930, 13, 1726, 368, 828, 3812, 13816, 267, 13,
-];
-/// "Phoenix, what time is it? Open Paint and draw a house. Go to YouTube in
-/// Chrome. Play music on Spotify."
-const BEFORE_ENGLISH: &[i64] = &[
-    18383, 11, 437, 565, 307, 309, 30, 7238, 34865, 293, 2642, 257, 1782, 13, 1037, 281, 3088, 294,
-    15327, 13, 5506, 1318, 322, 29036, 13,
-];
-/// "Phoenix，播放音乐。打开计算器。现在几点？切换到 Opus。"
-const BEFORE_CHINESE: &[i64] = &[
-    18383, 171, 120, 234, 49993, 12744, 18034, 44365, 1543, 12467, 18937, 7422, 94, 19497, 34386,
-    1543, 25040, 6336, 254, 12579, 171, 120, 253, 23632, 26075, 95, 4511, 12011, 301, 1543,
-];
-/// "Phoenix,": the name in its own letters, and no more of a language that is not spoken.
-const BEFORE_OTHERS: &[i64] = &[18383, 11];
 /// It learned from films, and writes these where nobody speaks.
 const NOBODY_SAID: &[&str] = &[
     "altyazı m k",
@@ -113,13 +93,23 @@ impl Scribe {
         most: usize,
         stop: &AtomicBool,
     ) -> io::Result<String> {
-        let before = match language {
-            "tr" => BEFORE_TURKISH,
-            "en" => BEFORE_ENGLISH,
-            "zh" => BEFORE_CHINESE,
-            _ => BEFORE_OTHERS,
-        };
+        let before = said_before(language);
         Ok(self.hear(sound, language, before, most, stop)?.0)
+    }
+
+    /// The same with a second look at what was not clear.
+    pub fn read_well(
+        &mut self,
+        sound: &[i16],
+        language: &str,
+        most: usize,
+        stop: &AtomicBool,
+    ) -> io::Result<String> {
+        let before = said_before(language);
+        let told = self.written(before);
+        hear_well(sound, &told, stop, |it| {
+            self.hear(it, language, before, most, stop)
+        })
     }
 
     /// Every word of what was dictated.
@@ -190,18 +180,22 @@ impl Scribe {
             certainty += share(&likely, next as usize).ln();
         }
         certainty /= (said.len() + 1) as f32;
-        let text: Vec<u8> = said
-            .iter()
-            .filter_map(|it| self.words.get(*it as usize))
-            .flatten()
-            .copied()
-            .collect();
-        let text = once(&String::from_utf8_lossy(&text));
+        let text = once(&self.written(&said));
         Ok(if is_made_up(&text) {
             (String::new(), 0.0)
         } else {
             (text, certainty)
         })
+    }
+
+    fn written(&self, words: &[i64]) -> String {
+        let letters: Vec<u8> = words
+            .iter()
+            .filter_map(|it| self.words.get(*it as usize))
+            .flatten()
+            .copied()
+            .collect();
+        String::from_utf8_lossy(&letters).into_owned()
     }
 
     /// How likely each word is after that one.

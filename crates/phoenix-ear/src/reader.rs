@@ -1,5 +1,6 @@
 //! Speech into text, by whisper.cpp, on this computer.
 
+use crate::slower::hear_well;
 use std::ffi::{CString, c_char, c_int, c_void};
 use std::io;
 use std::path::Path;
@@ -43,6 +44,7 @@ unsafe extern "C" {
         stop: *const bool,
         text: *mut u8,
         room: c_int,
+        certainty: *mut f32,
     ) -> c_int;
 }
 
@@ -85,18 +87,43 @@ impl Reader {
         hint: &str,
         stop: &AtomicBool,
     ) -> Option<String> {
+        Some(self.hear_clip(sound, language, hint, stop)?.0)
+    }
+
+    /// The same with a second look at what was not clear.
+    pub fn read_well(
+        &mut self,
+        sound: &[i16],
+        language: &str,
+        stop: &AtomicBool,
+    ) -> Option<String> {
+        hear_well(sound, "", stop, |it| {
+            self.hear_clip(it, language, "", stop).ok_or(())
+        })
+        .ok()
+    }
+
+    fn hear_clip(
+        &mut self,
+        sound: &[i16],
+        language: &str,
+        hint: &str,
+        stop: &AtomicBool,
+    ) -> Option<(String, f32)> {
         let most = 12 + sound.len().max(LEAST_SAMPLES) / RATE * WORDS_A_SECOND;
-        self.hear(sound, language, hint, (LEAST_STEPS, most), stop)
+        let (said, certainty) = self.hear(sound, language, hint, (LEAST_STEPS, most), stop)?;
+        Some((not_twice(&said).to_owned(), certainty))
     }
 
     /// Every word of what was dictated, and none twice.
     pub fn write_down(&mut self, sound: &[i16], language: &str) -> Option<String> {
         let looks = (LEAST_STEPS_TO_WRITE_DOWN, MOST_WORDS);
-        self.hear(sound, language, "", looks, &AtomicBool::new(false))
+        let never = AtomicBool::new(false);
+        Some(self.hear(sound, language, "", looks, &never)?.0)
     }
 
     /// Looks at no fewer than so many steps, and writes no more than so many
-    /// words of the model.
+    /// words of the model. Also how certain it was, as in `scribe.rs`.
     fn hear(
         &mut self,
         sound: &[i16],
@@ -104,13 +131,14 @@ impl Reader {
         hint: &str,
         (least_steps, most): (usize, usize),
         stop: &AtomicBool,
-    ) -> Option<String> {
+    ) -> Option<(String, f32)> {
         let mut sound: Vec<f32> = sound.iter().map(|it| f32::from(*it) / 32_768.0).collect();
         sound.resize(sound.len().max(LEAST_SAMPLES), 0.0);
         let steps = sound.len() * STEPS_A_SECOND / RATE + STEPS_A_SECOND;
         let steps = steps.clamp(least_steps, STEPS);
         let (language, hint) = (CString::new(language).ok()?, CString::new(hint).ok()?);
         let mut text = vec![0_u8; LONGEST_TEXT];
+        let mut certainty = 0.0;
         // SAFETY: each pointer is that of a value here which outlives the
         // call, and the counts are theirs.
         let length = unsafe {
@@ -125,10 +153,11 @@ impl Reader {
                 stop.as_ptr(),
                 text.as_mut_ptr(),
                 LONGEST_TEXT as c_int,
+                &raw mut certainty,
             )
         };
         text.truncate(usize::try_from(length).ok()?);
-        Some(once(&String::from_utf8_lossy(&text)))
+        Some((once(&String::from_utf8_lossy(&text)), certainty))
     }
 }
 
@@ -137,6 +166,31 @@ impl Drop for Reader {
         // SAFETY: it was opened once and nobody uses it after this.
         unsafe { phoenix_ear_close(self.0.as_ptr()) };
     }
+}
+
+/// So many words nobody says twice in a row.
+const LEAST_TWICE: usize = 3;
+
+/// It writes a short sentence a second time now and then, the last word of
+/// it cut off where it had no more room.
+fn not_twice(said: &str) -> &str {
+    let bare = |word: &str| -> String {
+        let letters = word.chars().filter(|it| it.is_alphanumeric());
+        letters.flat_map(char::to_lowercase).collect()
+    };
+    let words: Vec<&str> = said.split_whitespace().collect();
+    let again = (LEAST_TWICE..words.len()).find(|half| {
+        let (first, second) = words.split_at(*half);
+        let (last, whole) = second.split_last().unwrap_or((&"", &[]));
+        // Most of it, or it is how a sentence goes on.
+        second.len() <= first.len()
+            && second.len() * 3 >= first.len() * 2
+            && whole.iter().zip(first).all(|(a, b)| bare(a) == bare(b))
+            && bare(first[whole.len()]).starts_with(&bare(last))
+    });
+    let Some(half) = again else { return said };
+    let end = words[half].as_ptr() as usize - said.as_ptr() as usize;
+    said[..end].trim_end()
 }
 
 /// The model goes round in circles now and then, and never comes out again:
@@ -179,7 +233,32 @@ fn once_without_spaces(said: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::once;
+    use super::{not_twice, once};
+
+    #[test]
+    fn a_sentence_written_twice_was_said_once() {
+        for (twice, once) in [
+            (
+                "What's up? How you doing? What's up, how you doing?",
+                "What's up? How you doing?",
+            ),
+            (
+                "Kannst du die Aufgaben von gestern prüfen? Kannst du die Aufgaben von gestern pr",
+                "Kannst du die Aufgaben von gestern prüfen?",
+            ),
+        ] {
+            assert_eq!(not_twice(twice), once);
+        }
+        for said in [
+            "",
+            "Hayır, hayır!",
+            "Dur bir dur bir",
+            "Yarın hava nasıl, yarın hava güzel mi?",
+            "Müziği aç, sonra müziği kapat.",
+        ] {
+            assert_eq!(not_twice(said), said);
+        }
+    }
 
     #[test]
     fn words_that_come_again_and_again_were_said_once() {

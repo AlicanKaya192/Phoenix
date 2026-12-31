@@ -1,7 +1,8 @@
 import type { Dil } from "../dil/dil";
+import type { Kisayol } from "../komutlar/tus";
 import type { SorTusuDurumu } from "../uygulama/kabuk";
 import type { HemenIstek, HemenSonuc } from "./anlikEmir";
-import type { MikrofonTusu, SesAdi, SesliDil } from "./sesliAyari";
+import type { SesAdi, SesliDil } from "./sesliAyari";
 
 /** What the ear tells, one after the other. */
 export type KulakHaberi =
@@ -78,10 +79,7 @@ export interface SesliKabuk {
   kulakAyarla(dil: SesliDil | null): Promise<KulakDurumu>;
   kulagiDinle(haber: (olan: KulakHaberi) => void): Promise<void>;
   /** Takes the keys that switch the microphone; `null` takes none. */
-  mikrofonTusu(
-    tus: Exclude<MikrofonTusu, "kapali"> | null,
-    basildi: () => void,
-  ): Promise<SorTusuDurumu>;
+  mikrofonTusu(tus: Kisayol | null, basildi: () => void): Promise<SorTusuDurumu>;
   /**
    * `open`: the next thing said is meant, without the name. `ask`: what is said may be the answer
    * to a yes or no, until `forget`. While Phoenix speaks itself, the ear hears only who calls it,

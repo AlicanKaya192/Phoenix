@@ -50,6 +50,8 @@ export const fr: RehberMetinleri = {
     baslik: "Dites d’abord « Phoenix », puis votre demande",
     metin:
       "Le microphone n’attend que ce nom : commencez donc chaque demande par « Phoenix ». Quand l’île s’ouvre, vous avez été entendu. En dessous s’affiche le modèle avec lequel vous parlez. Vous pouvez intervenir de la même façon pendant le travail. Les fichiers de voix se téléchargent une fois, dans les réglages. Le turc et l’anglais sont prêts ; les huit autres langues se choisissent dans les réglages, et la voix chinoise se télécharge à part. Votre voix est transcrite sur cet ordinateur et n’est pas conservée.",
+    tusAciklama:
+      "Coupe et rétablit le micro dans tout programme. À choisir maintenant, ou plus tard dans les réglages.",
     dugme: "Activer la voix",
     ornekler: [
       { soz: "Phoenix, open the calculator", ne: "Ouvre des programmes et s’en sert" },

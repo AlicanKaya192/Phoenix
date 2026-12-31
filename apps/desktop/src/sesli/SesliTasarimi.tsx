@@ -80,7 +80,7 @@ export const ORNEK_SESLI: SesliSecimi = {
     ses: "F1",
     sormadan: true,
     mikrofonKapali: false,
-    mikrofonTusu: "kapali",
+    mikrofonTusu: null,
   },
   onDegistir: hicbirSey,
   kulak: { durum: "started", hazir: true, neden: null },

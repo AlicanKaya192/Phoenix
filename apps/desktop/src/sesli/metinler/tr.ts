@@ -84,11 +84,8 @@ export const tr = {
     mikrofonSimdiKapali: "Mikrofon kapalı. Phoenix seni duymuyor.",
     mikrofonTusu: "Mikrofon kısayolu",
     mikrofonTusuAciklama: "Hangi programda olursan ol mikrofonu kapatıp açar.",
-    mikrofonTuslari: {
-      ctrl_shift: "Ctrl + Shift + F9",
-      alt: "Alt + F9",
-      ctrl_alt: "Ctrl + Alt + F9",
-    },
+    tusAta: "Tuş ata",
+    tusDegistir: "Değiştir",
     yollar: { sesli: "Sesli", yazi: "Ekranda yazı" },
     ses: "Phoenix'in sesi",
     sesAciklama: "Ses bu bilgisayarda yapay zekâyla üretilir.",

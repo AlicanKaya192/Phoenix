@@ -72,7 +72,7 @@ A fala e o uso do computador vêm desligados. Você ativa a fala em Configuraç�
 - Os campos de senha são cobertos na imagem que o agente vê. O Phoenix reconhece esses campos pelo que o programa informa sobre eles.
 - A imagem da janela em uso vai para o modelo do agente. Claude, Codex e Gemini podem usar o computador; os modelos locais não.
 - `Ctrl+Alt+Esc` impede na hora que os agentes continuem usando o computador, em qualquer programa que você esteja.
-- O botão de microfone na ilha desliga a escuta por completo. O trabalho em andamento continua.
+- O botão de microfone na ilha desliga a escuta por completo. O trabalho em andamento continua. Você pode definir suas próprias teclas para isso na apresentação ou nas configurações; elas funcionam em qualquer programa.
 - O Phoenix entende e fala os dez idiomas da interface. Ele começa em turco quando a interface está em turco e em inglês nos outros casos; você escolhe outro idioma nas configurações. A voz em chinês é baixada à parte. Você pode ouvir as respostas em voz de mulher ou de homem, ou vê-las como texto na tela. A voz é gerada por IA no seu computador.
 
 ### O que mais há na ilha

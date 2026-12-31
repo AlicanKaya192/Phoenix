@@ -84,11 +84,8 @@ export const ko: SesliMetinleri = {
     mikrofonSimdiKapali: "마이크가 꺼져 있습니다. Phoenix가 듣지 않습니다.",
     mikrofonTusu: "마이크 단축키",
     mikrofonTusuAciklama: "어떤 프로그램에서든 마이크를 끄고 켭니다.",
-    mikrofonTuslari: {
-      ctrl_shift: "Ctrl + Shift + F9",
-      alt: "Alt + F9",
-      ctrl_alt: "Ctrl + Alt + F9",
-    },
+    tusAta: "키 지정",
+    tusDegistir: "변경",
     yollar: { sesli: "음성", yazi: "화면 글자" },
     ses: "Phoenix의 목소리",
     sesAciklama: "목소리는 이 컴퓨터에서 AI가 만듭니다.",

@@ -85,11 +85,8 @@ export const ja: SesliMetinleri = {
     mikrofonSimdiKapali: "マイクはオフです。Phoenix には聞こえていません。",
     mikrofonTusu: "マイクのショートカット",
     mikrofonTusuAciklama: "どのプログラムを使っていても、マイクのオンとオフを切り替えます。",
-    mikrofonTuslari: {
-      ctrl_shift: "Ctrl + Shift + F9",
-      alt: "Alt + F9",
-      ctrl_alt: "Ctrl + Alt + F9",
-    },
+    tusAta: "キーを設定",
+    tusDegistir: "変更",
     yollar: { sesli: "音声", yazi: "画面の文字" },
     ses: "Phoenix の声",
     sesAciklama: "声はこのコンピューターで AI が作ります。",

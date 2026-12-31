@@ -39,7 +39,7 @@ describe("what is kept of the choices", () => {
       ses: "F1",
       sormadan: true,
       mikrofonKapali: false,
-      mikrofonTusu: "kapali",
+      mikrofonTusu: null,
     });
     expect(kayitliSesli("de", depo("{bozuk")).acik).toBe(false);
     const bozuk = '{"acik":"evet","dil":"nl","cevap":1,"ses":"../F1"}';
@@ -50,8 +50,25 @@ describe("what is kept of the choices", () => {
       ses: "F1",
       sormadan: true,
       mikrofonKapali: false,
-      mikrofonTusu: "kapali",
+      mikrofonTusu: null,
     });
+  });
+
+  it("keeps the keys for the microphone, also those of the three there were", () => {
+    const tusu = (mikrofonTusu: unknown) =>
+      kayitliSesli("tr", depo(JSON.stringify({ mikrofonTusu }))).mikrofonTusu;
+    const f9 = { ctrl: true, alt: false, shift: true, tus: "F9" };
+    expect(tusu("ctrl_shift")).toEqual(f9);
+    expect(tusu(f9)).toEqual(f9);
+    expect(tusu({ alt: true, tus: "m" })).toEqual({
+      ctrl: false,
+      alt: true,
+      shift: false,
+      tus: "m",
+    });
+    for (const bozuk of ["kapali", 3, {}, { tus: "m" }, { ctrl: true, tus: "Escape" }]) {
+      expect(tusu(bozuk)).toBeNull();
+    }
   });
 
   it("keeps a man's voice for who had chosen one of the five there were", () => {
@@ -73,7 +90,7 @@ describe("what is kept of the choices", () => {
       ses: "M4",
       sormadan: false,
       mikrofonKapali: false,
-      mikrofonTusu: "kapali",
+      mikrofonTusu: null,
     };
     const setItem = vi.fn();
     sesliyiKaydet(ayar, { setItem });
@@ -237,7 +254,7 @@ describe("speaking with Phoenix", () => {
     ses: "M4",
     sormadan: true,
     mikrofonKapali: false,
-    mikrofonTusu: "kapali",
+    mikrofonTusu: null,
   };
   const onIzin = vi.fn();
   const onSormadan = vi.fn();

@@ -85,11 +85,8 @@ export const en: SesliMetinleri = {
     mikrofonSimdiKapali: "The microphone is off. Phoenix does not hear you.",
     mikrofonTusu: "Microphone shortcut",
     mikrofonTusuAciklama: "Turns the microphone off and on, whatever program you are in.",
-    mikrofonTuslari: {
-      ctrl_shift: "Ctrl + Shift + F9",
-      alt: "Alt + F9",
-      ctrl_alt: "Ctrl + Alt + F9",
-    },
+    tusAta: "Set keys",
+    tusDegistir: "Change",
     yollar: { sesli: "Spoken", yazi: "Text on the screen" },
     ses: "Phoenix’s voice",
     sesAciklama: "The voice is made by AI on this computer.",

@@ -4,7 +4,7 @@
   display: grid;
   grid-template-columns: 216px minmax(0, 1fr);
   width: min(900px, 100% - 40px);
-  height: min(528px, 100vh - var(--serit-yukseklik) - 24px);
+  height: min(626px, 100vh - var(--serit-yukseklik) - 24px);
   border: 1px solid var(--line);
   border-radius: 18px;
   background: var(--surface);
@@ -124,6 +124,19 @@
   color: var(--muted);
   font-size: 14px;
   line-height: 21px;
+}
+
+.reh-icerik:has(> .reh-secim) > .reh-sahne {
+  height: 262px;
+}
+
+.reh-secim > .srow2 {
+  margin-bottom: 14px;
+  padding: 10px 4px;
+}
+
+.reh-secim > .ks-duzenle {
+  border-radius: 10px;
 }
 
 .reh-alt {

@@ -1,4 +1,5 @@
 import { DILLER, type Dil } from "../dil/dil";
+import { type Kisayol, kisayolEngeli } from "../komutlar/tus";
 
 /** The languages Phoenix is spoken to in: those of its windows. */
 export const SESLI_DILLER = DILLER;
@@ -7,9 +8,12 @@ export type SesliDil = Dil;
 export type AnaDil = "tr" | "en";
 export const anaDil = (dil: SesliDil): AnaDil => (dil === "tr" ? "tr" : "en");
 
-/** What is pressed with F9 to switch the microphone off and on, in whatever program one is. */
-export const MIKROFON_TUSLARI = ["kapali", "ctrl_shift", "alt", "ctrl_alt"] as const;
-export type MikrofonTusu = (typeof MIKROFON_TUSLARI)[number];
+/** There were three to choose from once. */
+const ESKI_TUSLAR: Readonly<Record<string, Kisayol>> = {
+  ctrl_shift: { ctrl: true, alt: false, shift: true, tus: "F9" },
+  alt: { ctrl: false, alt: true, shift: false, tus: "F9" },
+  ctrl_alt: { ctrl: true, alt: true, shift: false, tus: "F9" },
+};
 
 /** How Phoenix answers what was said to it: aloud, or in writing over the screen. */
 export const CEVAP_YOLLARI = ["sesli", "yazi"] as const;
@@ -29,7 +33,8 @@ export interface SesliAyari {
   sormadan: boolean;
   /** Phoenix hears nothing for now: the microphone itself is off, and everything else stays. */
   mikrofonKapali: boolean;
-  mikrofonTusu: MikrofonTusu;
+  /** What switches the microphone off and on, in whatever program one is. */
+  mikrofonTusu: Kisayol | null;
 }
 
 export const SESLI_KAYDI = "phoenix.sesli";
@@ -54,8 +59,20 @@ export function kayitliSesli(
     ses: kayitliSes(ham?.ses),
     sormadan: ham?.sormadan !== false,
     mikrofonKapali: ham?.mikrofonKapali === true,
-    mikrofonTusu: MIKROFON_TUSLARI.find((ad) => ad === ham?.mikrofonTusu) ?? "kapali",
+    mikrofonTusu: kayitliTus(ham?.mikrofonTusu),
   };
+}
+
+function kayitliTus(ham: unknown): Kisayol | null {
+  if (typeof ham === "string") {
+    return ESKI_TUSLAR[ham] ?? null;
+  }
+  const { ctrl, alt, shift, tus } = (ham ?? {}) as Partial<Record<keyof Kisayol, unknown>>;
+  if (typeof tus !== "string") {
+    return null;
+  }
+  const kisayol = { ctrl: ctrl === true, alt: alt === true, shift: shift === true, tus };
+  return kisayolEngeli(kisayol) === null ? kisayol : null;
 }
 
 /** There were five of each once: who chose one of the men still hears a man. */

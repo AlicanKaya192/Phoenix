@@ -85,11 +85,8 @@ export const id: SesliMetinleri = {
     mikrofonSimdiKapali: "Mikrofon mati. Phoenix tidak mendengarmu.",
     mikrofonTusu: "Pintasan mikrofon",
     mikrofonTusuAciklama: "Mematikan dan menyalakan mikrofon, di program apa pun kamu berada.",
-    mikrofonTuslari: {
-      ctrl_shift: "Ctrl + Shift + F9",
-      alt: "Alt + F9",
-      ctrl_alt: "Ctrl + Alt + F9",
-    },
+    tusAta: "Atur tombol",
+    tusDegistir: "Ubah",
     yollar: { sesli: "Suara", yazi: "Teks di layar" },
     ses: "Suara Phoenix",
     sesAciklama: "Suara dibuat oleh AI di komputer ini.",

@@ -6,6 +6,7 @@ import { DILLER, DilBaglami } from "../dil/dil";
 import { rehberGoruldu, rehberGorulduSay } from "./goruldu";
 import { ceviriler } from "./metinler";
 import { Rehber } from "./Rehber";
+import { RehberTasarimi } from "./RehberTasarimi";
 
 const m = ceviriler.tr;
 
@@ -94,6 +95,37 @@ describe("the introduction", () => {
       expect(screen.getByRole("dialog", { name: ceviriler[dil].baslik })).toBeTruthy();
       unmount();
     }
+  });
+
+  it("has the keys for the microphone set on the spot, and goes on from there", () => {
+    render(<RehberTasarimi />);
+    bas(m.sesli.ad);
+    bas("Mikrofon kısayolu: kısayolu değiştir");
+    fireEvent.keyDown(screen.getByRole("button", { name: /Yeni tuşlara bas/ }), {
+      key: "F8",
+      code: "F8",
+    });
+    expect(screen.getByText("F8")).toBeTruthy();
+    bas(m.ileri);
+    expect(screen.getByRole("heading", { name: m.vault.baslik })).toBeTruthy();
+    bas(m.geri);
+    expect(screen.getByText("F8")).toBeTruthy();
+  });
+
+  it("offers no keys where Phoenix cannot be spoken to", () => {
+    render(<Deneme />);
+    bas(m.sesli.ad);
+    expect(screen.queryByRole("button", { name: /Mikrofon kısayolu/ })).toBeNull();
+  });
+
+  it("takes Escape for a key while it waits for one, and stays open", () => {
+    render(<RehberTasarimi />);
+    bas(m.sesli.ad);
+    bas("Mikrofon kısayolu: kısayolu değiştir");
+    fireEvent.keyDown(screen.getByRole("button", { name: /Yeni tuşlara bas/ }), { key: "Escape" });
+    expect(screen.getByText(/Enter, Esc ve Tab kısayol olamaz/)).toBeTruthy();
+    bas("İptal");
+    expect(screen.getByRole("heading", { name: m.sesli.baslik })).toBeTruthy();
   });
 
   it("comes by itself only until it was closed once", () => {

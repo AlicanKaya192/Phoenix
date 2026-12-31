@@ -72,7 +72,7 @@ La voix et l’utilisation de l’ordinateur sont désactivées au départ. Vous
 - Les champs de mot de passe sont masqués dans l’image que voit l’agent. Phoenix les reconnaît à ce que le programme dit d’eux.
 - L’image de la fenêtre utilisée est envoyée au modèle de l’agent. Claude, Codex et Gemini peuvent se servir de l’ordinateur ; les modèles locaux non.
 - `Ctrl+Alt+Esc` empêche immédiatement les agents de se servir de l’ordinateur, quel que soit le programme où vous êtes.
-- Le bouton du micro sur l’île coupe complètement l’écoute. Le travail en cours continue.
+- Le bouton du micro sur l’île coupe complètement l’écoute. Le travail en cours continue. Vous pouvez choisir vos propres touches pour cela, dans la présentation ou dans les réglages ; elles marchent dans tout programme.
 - Phoenix comprend et parle les dix langues de l’interface. Il commence en turc si l’interface est en turc, sinon en anglais ; vous choisissez une autre langue dans les réglages. La voix chinoise se télécharge à part. Vous pouvez écouter les réponses avec une voix de femme ou d’homme, ou les lire à l’écran. La voix est créée par une IA sur votre ordinateur.
 
 ### Ce que l’île fait aussi

@@ -127,7 +127,7 @@ export function SesliSaglayici({ kabuk, ilkAyar, kaydet, children }: SesliSaglay
     return () => window.removeEventListener("storage", oku);
   }, []);
   const [tusDurumu, setTusDurumu] = useState<SorTusuDurumu>("off");
-  const tus = ayar.acik && adaAcik && ayar.mikrofonTusu !== "kapali" ? ayar.mikrofonTusu : null;
+  const tus = ayar.acik && adaAcik ? ayar.mikrofonTusu : null;
   useEffect(() => {
     let gecerli = true;
     kabuk

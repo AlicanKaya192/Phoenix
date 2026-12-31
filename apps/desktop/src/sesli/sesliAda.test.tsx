@@ -7,6 +7,7 @@ import { AdaUygulama } from "../ada/AdaUygulama";
 import { type AdaAyari, adayiKaydet, VARSAYILAN_ADA } from "../ada/adaAyari";
 import { CevapUygulama } from "../cevap/CevapUygulama";
 import { okumaSuresi } from "../cevap/okumaSuresi";
+import type { Kisayol } from "../komutlar/tus";
 import { IstekHatasi } from "../protokol/istemci";
 import type { Event } from "../protokol/uretilen/Event";
 import type { Request } from "../protokol/uretilen/Request";
@@ -33,7 +34,7 @@ const ACIK: SesliAyari = {
   ses: "F1",
   sormadan: true,
   mikrofonKapali: false,
-  mikrofonTusu: "kapali",
+  mikrofonTusu: null,
 };
 
 let duy: (haber: KulakHaberi) => void;
@@ -48,7 +49,7 @@ const sesli = {
   kulagiDinle: vi.fn(async (haber: typeof duy) => {
     duy = haber;
   }),
-  mikrofonTusu: vi.fn(async (tus: string | null, _basildi: () => void) =>
+  mikrofonTusu: vi.fn(async (tus: Kisayol | null, _basildi: () => void) =>
     tus ? ("held" as const) : ("off" as const),
   ),
   kulagaSoyle: vi.fn(async () => {}),
@@ -1486,9 +1487,17 @@ describe("the settings of speaking", () => {
     await ayarlar(ACIK);
     expect(sesli.mikrofonTusu).toHaveBeenLastCalledWith(null, expect.any(Function));
     await userEvent.click(screen.getByRole("button", { name: /Mikrofon kısayolu/ }));
-    await userEvent.click(screen.getByRole("option", { name: "Ctrl + Shift + F9" }));
+    const alan = () => screen.getByRole("button", { name: /Yeni tuşlara bas/ });
+    // A key that writes, and one that belongs to a command of the window.
+    fireEvent.keyDown(alan(), { key: "m", code: "KeyM" });
+    expect(screen.getByText(/tek başına bu tuş yazı yazar/)).toBeTruthy();
+    fireEvent.keyDown(alan(), { key: "k", code: "KeyK", ctrlKey: true });
+    expect(screen.getByText(/komutunda kullanılıyor/)).toBeTruthy();
+    expect(sesli.mikrofonTusu).toHaveBeenLastCalledWith(null, expect.any(Function));
+    fireEvent.keyDown(alan(), { key: "ş", code: "Semicolon", ctrlKey: true, shiftKey: true });
     const [tus, bas] = sesli.mikrofonTusu.mock.lastCall ?? [];
-    expect(tus).toBe("ctrl_shift");
+    expect(tus).toEqual({ ctrl: true, alt: false, shift: true, tus: "ş" });
+    expect(kayitliSesli("tr").mikrofonTusu).toEqual(tus);
 
     act(() => bas?.());
     expect(sesli.kulakAyarla.mock.lastCall).toEqual([null]);

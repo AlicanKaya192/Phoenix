@@ -72,7 +72,7 @@ Sprechen und die Bedienung des Computers sind anfangs ausgeschaltet. Das Spreche
 - Passwortfelder werden in dem Bild, das der Agent sieht, abgedeckt. Phoenix erkennt diese Felder an dem, was das Programm über sie meldet.
 - Das Bild des gerade benutzten Fensters geht an das Modell des Agenten. Claude, Codex und Gemini können den Computer bedienen, lokale Modelle nicht.
 - `Ctrl+Alt+Esc` hindert Agenten sofort daran, den Computer weiter zu bedienen, egal in welchem Programm du bist.
-- Die Mikrofontaste auf der Insel schaltet das Zuhören ganz aus. Die laufende Arbeit geht weiter.
+- Die Mikrofontaste auf der Insel schaltet das Zuhören ganz aus. Die laufende Arbeit geht weiter. Dafür kannst du in der Einführung oder in den Einstellungen eigene Tasten festlegen; sie gelten in jedem Programm.
 - Phoenix versteht und spricht die zehn Sprachen der Oberfläche. Mit türkischer Oberfläche beginnt es auf Türkisch, sonst auf Englisch; eine andere Sprache wählst du in den Einstellungen. Die chinesische Stimme wird eigens geladen. Die Antworten kannst du mit einer Frauen- oder Männerstimme hören oder als Text auf dem Bildschirm lesen. Die Stimme wird von einer KI auf deinem Computer erzeugt.
 
 ### Was die Insel noch kann

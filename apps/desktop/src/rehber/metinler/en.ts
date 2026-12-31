@@ -45,6 +45,8 @@ export const en: RehberMetinleri = {
     baslik: "Say “Phoenix” first, then what you want",
     metin:
       "The microphone waits only for its name, so begin every request with “Phoenix”. When the island opens, it has heard you. Below that you see which model you are speaking with. You can break in the same way while it works. The voice files are downloaded once, in the settings. Turkish and English are ready, and you pick the other eight languages in the settings; the Chinese voice is a download of its own. Your voice is turned into text on this computer and not kept.",
+    tusAciklama:
+      "Switches the microphone on and off in any program. Pick it now, or later in the settings.",
     dugme: "Turn on talking",
     ornekler: [
       { soz: "Phoenix, open the calculator", ne: "Opens programs and uses them" },

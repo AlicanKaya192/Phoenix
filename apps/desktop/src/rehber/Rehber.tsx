@@ -5,6 +5,7 @@ import { IkincilDugme, SimgeDugmesi } from "../ortak/Dugme";
 import { odagiIcerideTut, useIlkOdak } from "../ortak/pencereOdagi";
 import { Simge, type SimgeAdi } from "../ortak/Simge";
 import type { AgentReport } from "../protokol/uretilen/AgentReport";
+import { MikrofonTusu } from "../sesli/MikrofonTusu";
 import { useVaultMetinleri } from "../vault/metinler";
 import { useRehberMetinleri } from "./metinler";
 import "../uygulama/iceAktarma.css";
@@ -27,6 +28,8 @@ interface Bolum {
   baslik: string;
   metin: string;
   sahne: ReactNode;
+  /** What can be chosen here and now; whoever goes on leaves it to the settings. */
+  secim?: ReactNode;
   /** Leads to what it tells about, or to where that is set up. */
   is?: { simge: SimgeAdi; ad: string; yap: () => void };
 }
@@ -85,6 +88,7 @@ export function Rehber({ sira, onSira, ajanlar, onAyar, onVaultAc, onKapat }: Re
       ...m.sesli,
       simge: "mic",
       sahne: <SesliSahne />,
+      secim: <MikrofonTusu aciklama={m.sesli.tusAciklama} />,
       is: ayarda("ada", m.sesli.dugme),
     },
     {
@@ -157,6 +161,7 @@ export function Rehber({ sira, onSira, ajanlar, onAyar, onVaultAc, onKapat }: Re
             <h3>{bolum.baslik}</h3>
             <p>{bolum.metin}</p>
           </div>
+          {bolum.secim && <div className="reh-secim">{bolum.secim}</div>}
           <div className="reh-alt">
             {is && (
               <IkincilDugme simge={is.simge} onClick={is.yap}>

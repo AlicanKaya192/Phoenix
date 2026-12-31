@@ -86,11 +86,8 @@ export const ru: SesliMetinleri = {
     mikrofonSimdiKapali: "Микрофон выключен. Phoenix вас не слышит.",
     mikrofonTusu: "Клавиши микрофона",
     mikrofonTusuAciklama: "Выключает и включает микрофон в любой программе.",
-    mikrofonTuslari: {
-      ctrl_shift: "Ctrl + Shift + F9",
-      alt: "Alt + F9",
-      ctrl_alt: "Ctrl + Alt + F9",
-    },
+    tusAta: "Задать клавиши",
+    tusDegistir: "Изменить",
     yollar: { sesli: "Голосом", yazi: "Текст на экране" },
     ses: "Голос Phoenix",
     sesAciklama: "Голос создаёт ИИ на этом компьютере.",
