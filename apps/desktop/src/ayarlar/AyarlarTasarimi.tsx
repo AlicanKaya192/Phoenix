@@ -376,7 +376,7 @@ function Govde({ ekran }: { ekran: AyarEkrani }) {
             <SesliBaglami
               value={ekran === "ada" ? null : ekran === "ada-yazi" ? ORNEK_YAZILI : ORNEK_SESLI}
             >
-              <AdaAyarlari />
+              <AdaAyarlari cekirdek={ORNEK_CEKIRDEK} />
             </SesliBaglami>
           </AdaBaglami>
         </GorunumBaglami>

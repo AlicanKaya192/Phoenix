@@ -40,6 +40,10 @@ export const en: AdaMetinleri = {
   komutGizli: "The command is hidden on the island. Allow it in the chat.",
 
   ayar: {
+    baslangic: "Starting model",
+    baslangicAciklama: "When you call the island and begin a new chat, you speak with this model.",
+    baslangicBirak: "Start with my last choice",
+    baslangicYok: "For now it starts with the model you picked last.",
     grup: "Island window",
     goster: "Show the island",
     gosterAciklama: "At the top edge of the screen, while Phoenix is in the background.",

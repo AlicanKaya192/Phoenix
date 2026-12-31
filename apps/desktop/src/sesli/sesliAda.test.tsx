@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AdaAyarlari } from "../ada/AdaAyarlari";
 import { AdaSaglayici } from "../ada/AdaSaglayici";
 import { AdaUygulama } from "../ada/AdaUygulama";
-import { VARSAYILAN_ADA } from "../ada/adaAyari";
+import { type AdaAyari, adayiKaydet, VARSAYILAN_ADA } from "../ada/adaAyari";
 import { CevapUygulama } from "../cevap/CevapUygulama";
 import { okumaSuresi } from "../cevap/okumaSuresi";
 import { IstekHatasi } from "../protokol/istemci";
@@ -379,6 +379,56 @@ describe("the model the user speaks with", () => {
     await ac();
     act(() => duy({ told: "called" }));
     expect(screen.getByText("Claude · Sonnet 5.6 · Düşük")).toBeTruthy();
+  });
+
+  describe("with one of the island's own in the settings", () => {
+    const basla = (baslangic: AdaAyari["baslangic"]) =>
+      adayiKaydet({ ...VARSAYILAN_ADA, baslangic });
+    const OPUSLA = { runs_on: { agent: "claude", model: "opus" }, effort: "low" } as const;
+
+    it("begins with that one, whatever was picked last", async () => {
+      secili("gemini", {});
+      basla(OPUSLA);
+      await ac();
+      act(() => duy({ told: "called" }));
+      expect(screen.getByText("Claude · Opus 5.6 · Düşük")).toBeTruthy();
+      await de("Bir şiir yaz.");
+      expect(gidenler()).toMatchObject([
+        { params: { agent: "claude", model: "opus", effort: "low" } },
+      ]);
+    });
+
+    it("goes on in the chat that is there, whoever it is with", async () => {
+      basla(OPUSLA);
+      localStorage.setItem(
+        "phoenix.sesli.sohbet",
+        JSON.stringify({ kimlik: "g-1", ajan: "gemini" }),
+      );
+      await ac();
+      await de("Bir şiir yaz.");
+      expect(gidenler()).toMatchObject([{ method: "send_message", params: { session_id: "g-1" } }]);
+      await de("Yeni sohbet aç ve bir şiir yaz.");
+      expect(gidenler().slice(1)).toMatchObject([
+        { params: { agent: "claude", model: "opus", effort: "low" } },
+      ]);
+    });
+
+    it("leaves it for another one said aloud, and the main window's choice alone", async () => {
+      secili("claude", { claude: SONNET });
+      const onceki = localStorage.getItem("phoenix.sonSecim");
+      basla(OPUSLA);
+      localStorage.setItem(
+        "phoenix.sesli.sohbet",
+        JSON.stringify({ kimlik: "c-1", ajan: "claude" }),
+      );
+      await ac();
+      await de("Gemini'ye geç.");
+      await de("Bir şiir yaz.");
+      expect(gidenler()).toMatchObject([{ params: { agent: "gemini" } }]);
+      expect(localStorage.getItem("phoenix.sonSecim")).toBe(onceki);
+      await de("Yeni sohbet aç ve bir şiir yaz.");
+      expect(gidenler().slice(1)).toMatchObject([{ params: { agent: "claude", model: "opus" } }]);
+    });
   });
 
   it("is told when it is asked for", async () => {

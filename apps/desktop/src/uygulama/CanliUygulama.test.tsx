@@ -198,7 +198,10 @@ class SahteCekirdek implements Cekirdek {
         );
         this.oturumlar = [
           ...this.oturumlar,
-          ...alinan.map((girdi) => oturum(`alinan-${girdi.agent_session_id}`, girdi.title, SIMDI)),
+          ...alinan.map((girdi) => ({
+            ...oturum(`alinan-${girdi.agent_session_id}`, girdi.title, SIMDI),
+            brought_from: "claude_code" as const,
+          })),
         ];
         return {
           type: "chats_taken_over",
@@ -705,6 +708,10 @@ describe("CanliUygulama: chats of other programs", () => {
     ]);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(await kenar().findByText("Giriş ekranı denetimi")).toBeTruthy();
+    // On the list and above the chat.
+    const nereden = "Bu sohbet Claude Code uygulamasından aktarıldı";
+    expect(kenar().getByRole("img", { name: nereden })).toBeTruthy();
+    expect(screen.getByText(nereden)).toBeTruthy();
     expect((yazmaKutusu() as HTMLTextAreaElement).disabled).toBe(false);
   });
 

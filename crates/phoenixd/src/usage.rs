@@ -138,6 +138,7 @@ mod tests {
             running: false,
             removed: false,
             by_phone: false,
+            brought_from: None,
             pinned: false,
             symbol: None,
             unread: false,

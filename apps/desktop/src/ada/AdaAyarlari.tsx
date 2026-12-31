@@ -1,10 +1,12 @@
 import { useContext } from "react";
 import { EkAyarlari } from "../adaEk/EkAyarlari";
+import { BaslangicModeli } from "../adaSor/BaslangicModeli";
 import { useAdaSorMetinleri } from "../adaSor/metinler";
 import { AcilirSecim } from "../ayarlar/AcilirSecim";
 import { useAyarMetinleri } from "../ayarlar/metinler";
 import { Anahtar, Grup, Satir, Secim } from "../ayarlar/parcalar";
 import { GorunumBaglami } from "../gorunum/GorunumSaglayici";
+import type { Istemci } from "../protokol/istemci";
 import { SesliAyarlari } from "../sesli/SesliAyarlari";
 import { Ada } from "./Ada";
 import { AdaBaglami } from "./AdaSaglayici";
@@ -54,7 +56,7 @@ export function AdaMasasi({ karakter }: Pick<AdaAyari, "karakter">) {
 }
 
 /** The island's settings page (v3b.py `island_page`); nothing where there is no island. */
-export function AdaAyarlari() {
+export function AdaAyarlari({ cekirdek }: { cekirdek?: Pick<Istemci, "istek"> }) {
   const { ayar: m } = useAdaMetinleri();
   const { ayar: sorMetni } = useAdaSorMetinleri();
   const ayarMetni = useAyarMetinleri();
@@ -111,6 +113,13 @@ export function AdaAyarlari() {
         {anahtar("komut", m.komut, m.komutAciklama)}
         {anahtar("tamEkrandaGizle", m.tamEkran, m.tamEkranAciklama)}
       </Grup>
+      {cekirdek && ayar.goster && (
+        <BaslangicModeli
+          cekirdek={cekirdek}
+          secili={ayar.baslangic}
+          onSec={(baslangic) => onDegistir({ baslangic })}
+        />
+      )}
       <SesliAyarlari adaAcik={ayar.goster} />
       {ekler && ayar.goster && <EkAyarlari kabuk={ekler} />}
       <Grup baslik={m.karakterGrubu}>

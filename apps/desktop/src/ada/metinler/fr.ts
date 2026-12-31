@@ -44,6 +44,11 @@ export const fr: AdaMetinleri = {
   komutGizli: "La commande est masquée sur l’îlot. Autorisez-la dans le chat.",
 
   ayar: {
+    baslangic: "Modèle de départ",
+    baslangicAciklama:
+      "Quand vous appelez l’îlot et commencez une discussion, vous parlez avec ce modèle.",
+    baslangicBirak: "Commencer par mon dernier choix",
+    baslangicYok: "Pour l’instant, il commence par le dernier modèle choisi.",
     grup: "Fenêtre îlot",
     goster: "Afficher l’îlot",
     gosterAciklama: "Au bord supérieur de l’écran, quand Phoenix est en arrière-plan.",

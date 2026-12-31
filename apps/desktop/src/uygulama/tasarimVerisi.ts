@@ -142,6 +142,7 @@ export const OTURUM_GRUPLARI: SatirGrubu[] = [
         baslik: "CHANGELOG 2.1.1 taslağı",
         ajanlar: ["claude"],
         rozet: "calisiyor",
+        aktarilan: "claude_code",
       },
     ],
   },

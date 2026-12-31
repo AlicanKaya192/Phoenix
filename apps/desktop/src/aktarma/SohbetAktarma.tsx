@@ -9,6 +9,7 @@ import type { AgentHistoryEntry } from "../protokol/uretilen/AgentHistoryEntry";
 import type { ExportedChatEntry } from "../protokol/uretilen/ExportedChatEntry";
 import type { ExportProblem } from "../protokol/uretilen/ExportProblem";
 import { useTarihMetni } from "../uygulama/tarihMetni";
+import { KAYNAK_ADLARI } from "./kaynaklar";
 import { useAktarmaMetinleri } from "./metinler";
 import "../uygulama/iceAktarma.css";
 import "./aktarma.css";
@@ -20,15 +21,9 @@ type Program = (typeof PROGRAMLAR)[number];
 type Kaynak = Program | "dosya";
 
 const PROGRAM_ADI: Record<Program, string> = {
-  claude: "Claude Code",
-  codex: "Codex",
-  gemini: "Antigravity",
-};
-
-/** Of the agents the export's chats go on with. */
-const UYGULAMA_ADI: Partial<Record<ExportedChatEntry["source"], string>> = {
-  chat_gpt: "ChatGPT",
-  claude_app: "claude.ai",
+  claude: KAYNAK_ADLARI.claude_code,
+  codex: KAYNAK_ADLARI.codex,
+  gemini: KAYNAK_ADLARI.antigravity,
 };
 
 export interface DisaAktarim {
@@ -121,7 +116,7 @@ export function SohbetAktarma({
       const satirlar = (dosya?.chats ?? []).map((sohbet) => ({
         kimlik: sohbet.id,
         baslik: sohbet.title || m.adsiz,
-        alt: `${UYGULAMA_ADI[sohbet.source] ?? ""} · ${m.mesaj(sohbet.messages)}`,
+        alt: `${KAYNAK_ADLARI[sohbet.source]} · ${m.mesaj(sohbet.messages)}`,
         sonMs: sohbet.last_active_ms,
         burada: sohbet.taken_over,
       }));

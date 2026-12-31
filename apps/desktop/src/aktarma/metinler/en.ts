@@ -43,5 +43,7 @@ export const en: AktarmaMetinleri = {
       ? "1 chat could not be read; the others are here."
       : `${n} chats could not be read; the others are here.`,
   olmadi: "It did not work. Try again.",
+  aktarildi: (ad) => `This chat was brought from ${ad}`,
+  asliDuruyor: "The original is still there, unchanged.",
   kapat: "Close",
 };

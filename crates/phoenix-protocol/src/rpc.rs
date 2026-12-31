@@ -24,7 +24,7 @@ use crate::mcp::{McpLaunch, McpReply, McpRequest, SecretText};
 use crate::memory::{MemoryReply, MemoryRequest, MemoryTool};
 use crate::merge::{MergeReply, MergeRequest};
 use crate::notice::{FinishNoticeReply, FinishNoticeRequest};
-use crate::past::{ExportProblem, ExportedChatEntry};
+use crate::past::{ChatSource, ExportProblem, ExportedChatEntry};
 use crate::phone::{PhoneReply, PhoneRequest};
 use crate::picture::{PictureWindow, TakenPicture};
 use crate::plan::PlanTool;
@@ -1661,6 +1661,10 @@ pub struct SessionSummary {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub by_phone: bool,
+    /// The program it was held in before the user brought it along.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub brought_from: Option<ChatSource>,
 }
 
 /// What the store keeps of the user's wishes for a session on the list.

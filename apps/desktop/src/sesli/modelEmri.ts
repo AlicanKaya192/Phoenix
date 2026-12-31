@@ -53,6 +53,16 @@ const CABA_SOZLERI: readonly [soz: string, caba: string][] = [
   ["yuksek", "high"],
   ["yukseg", "high"],
   ["high", "high"],
+  // "High" said the Turkish way, also run together with the verb behind it.
+  ["hay", "high"],
+  ["hai", "high"],
+  ["hayyap", "high"],
+  ["hygian", "high"],
+  ["ayya", "high"],
+  ["love", "low"],
+  ["lov", "low"],
+  ["log", "low"],
+  ["medyum", "medium"],
   ["ekstra", "xhigh"],
   ["extra", "xhigh"],
   ["xhigh", "xhigh"],
@@ -64,7 +74,11 @@ const CABA_SOZLERI: readonly [soz: string, caba: string][] = [
 ];
 const CABA = /^(?:caba|efor|effort)/;
 const FIIL =
-  /^(?:gec(?:elim|er|ir|irelim|sene|mek|ebilir)?|degistir(?:elim|ir)?|kullan(?:alim|ir)?|sec(?:elim|er)?|ayarla|yap(?:alim|ar)?|olsun|switch|change|use|set|pick|select|choose|make)$/;
+  /^(?:gec(?:elim|er|ir|irelim|sene|mek|ebilir)?|degistir(?:elim|ir)?|cevir(?:elim|ir)?|kullan(?:alim|ir)?|sec(?:elim|er)?|ayarla|yap(?:alim|ar)?|olsun|switch|change|use|set|pick|select|choose|make)$/;
+/** What is left of "yap" and "geç" where the ear took them for the end of the word before. */
+const YUTULAN = /^(?:hayyap|hygian|ayya|up)$/;
+/** "Opus high" ends in nothing but this. */
+const HARF = /^[ah](?:'y?[ae])?$/;
 const MODEL = /^model(?:i|e|ine|ini|le|de|s)?$/;
 /** They stand beside it and change nothing about it. */
 const YANINDA = new Set(
@@ -280,6 +294,8 @@ function oku(metin: string, hepsi: readonly Aday[], simdiki: AjanTuru): ModelEmr
   let caba: string | null = null;
   let fiil = false;
   let modelDendi = false;
+  /** "Modeli Opus 5.6 …": they say which it is to be, whatever became of the verb. */
+  let modeliDendi = false;
   let cabaDendi = false;
   let bilinmeyen = 0;
   for (let yer = 0; yer < sozler.length; yer += 1) {
@@ -287,7 +303,12 @@ function oku(metin: string, hepsi: readonly Aday[], simdiki: AjanTuru): ModelEmr
     const soz = sade(ham);
     const cabadan = cabasi(sozler, yer);
     const rakam = sayisi(ham);
-    if (cabadan) {
+    if (YUTULAN.test(soz) && adlar.length > 0) {
+      fiil = true;
+      caba ??= cabadan?.caba ?? null;
+    } else if (HARF.test(soz) && adlar.length > 0) {
+      // Without an effort it is the high one anyway.
+    } else if (cabadan) {
       caba = cabadan.caba;
       yer += cabadan.kac - 1;
     } else if (CABA.test(soz)) {
@@ -296,6 +317,7 @@ function oku(metin: string, hepsi: readonly Aday[], simdiki: AjanTuru): ModelEmr
       fiil = true;
     } else if (MODEL.test(soz)) {
       modelDendi = true;
+      modeliDendi ||= soz === "modeli" && adlar.length === 0;
     } else if (YANINDA.has(soz)) {
       // Nothing to learn from it.
     } else if (rakam !== null) {
@@ -309,7 +331,7 @@ function oku(metin: string, hepsi: readonly Aday[], simdiki: AjanTuru): ModelEmr
       }
     }
   }
-  if (!fiil) {
+  if (!fiil && !(modeliDendi && adlar.length > 0 && (caba !== null || sayilar.length > 0))) {
     return null;
   }
   if (bilinmeyen > 0) {

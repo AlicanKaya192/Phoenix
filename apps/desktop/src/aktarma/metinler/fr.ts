@@ -42,5 +42,7 @@ export const fr: AktarmaMetinleri = {
       ? "1 discussion n’a pas pu être lue ; les autres sont là."
       : `${n} discussions n’ont pas pu être lues ; les autres sont là.`,
   olmadi: "L’importation a échoué. Réessayez.",
+  aktarildi: (ad) => `Cette discussion vient de ${ad}`,
+  asliDuruyor: "L’original y est toujours, inchangé.",
   kapat: "Fermer",
 };

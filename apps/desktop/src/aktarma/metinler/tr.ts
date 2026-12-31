@@ -38,6 +38,8 @@ export const tr = {
   aktariliyor: "Aktarılıyor…",
   eksik: (n: number) => `${n} sohbet okunamadı; ötekiler aktarıldı.`,
   olmadi: "Aktarılamadı. Yeniden dene.",
+  aktarildi: (ad: string) => `Bu sohbet ${ad} uygulamasından aktarıldı`,
+  asliDuruyor: "Asıl sohbet yerinde ve değişmeden duruyor.",
   kapat: "Kapat",
 };
 

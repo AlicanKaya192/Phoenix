@@ -11,6 +11,7 @@ import type { AjanTuru } from "../ortak/ajanlar";
 import { SimgeDugmesi } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
 import { useProjesizMetinleri } from "../projesiz/metinler";
+import type { ChatSource } from "../protokol/uretilen/ChatSource";
 import { SimgeSecici } from "../sohbetSimgesi/SimgeSecici";
 import { SohbetSimgesi } from "../sohbetSimgesi/SohbetSimgesi";
 import { simgeOku } from "../sohbetSimgesi/simgeler";
@@ -41,6 +42,8 @@ export interface OturumSatiri {
   sesli?: boolean;
   /** It was begun at the user's phone. */
   telefondan?: boolean;
+  /** The program it was brought from. */
+  aktarilan?: ChatSource | null;
   /** What the user has stand before its name. */
   simge?: string | null;
 }
@@ -330,6 +333,7 @@ function Satir({
         {simge && <SohbetSimgesi simge={simge} />}
         {satir.sesli && <AcilisIsareti nasil="sesle" />}
         {satir.telefondan && <AcilisIsareti nasil="telefondan" />}
+        {satir.aktarilan && <AcilisIsareti nasil={satir.aktarilan} />}
         {satir.catal && <Simge ad="catal" boyut={13} />}
         {bolme !== undefined && (
           <BolmeNo no={bolme} odakta={secili} mini etiket={bolmeMetni.bolmeNo(bolme)} />

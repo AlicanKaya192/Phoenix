@@ -21,6 +21,15 @@ export function sesliSohbetiKaydet({ kimlik, ajan }: SorulanOturum): void {
   yaz(SESLI_SOHBET, JSON.stringify({ kimlik, ajan }));
 }
 
+/** The next thing said begins a chat. */
+export function sesliSohbetiUnut(): void {
+  try {
+    localStorage.removeItem(SESLI_SOHBET);
+  } catch {
+    // Without storage there was none to go on with.
+  }
+}
+
 export function acikSohbet(): string | null {
   try {
     return localStorage.getItem(ACIK_SOHBET);

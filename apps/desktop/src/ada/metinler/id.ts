@@ -39,6 +39,11 @@ export const id: AdaMetinleri = {
   komutGizli: "Perintah disembunyikan di pulau. Izinkan di obrolan.",
 
   ayar: {
+    baslangic: "Model awal",
+    baslangicAciklama:
+      "Saat kamu memanggil pulau dan memulai obrolan baru, kamu berbicara dengan model ini.",
+    baslangicBirak: "Mulai dengan pilihan terakhirku",
+    baslangicYok: "Saat ini dimulai dengan model yang terakhir kamu pilih.",
     grup: "Jendela pulau",
     goster: "Tampilkan pulau",
     gosterAciklama: "Di tepi atas layar, saat Phoenix di latar belakang.",

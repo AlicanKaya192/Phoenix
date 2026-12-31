@@ -54,7 +54,7 @@ A ilha é uma janelinha na borda superior da tela. Em qualquer programa que voc�
 
 Você pode pedir outra coisa enquanto um trabalho está em andamento. Se o pedido for sobre esse trabalho, entra nele. Se não for, o Phoenix responde à parte e o primeiro trabalho não para. Se você disser o nome dele enquanto ele fala, ele se cala e ouve você. Comandos curtos de volume, brilho, música, hora, bateria, bloqueio de tela, pastas e rolagem de página são executados sem passar por uma IA.
 
-Quando você chama o Phoenix, a ilha mostra abaixo de “Ouvindo” com qual modelo você está falando. Uma conversa nova começa com o último que você escolheu, aqui ou na janela principal. Se o modelo que você disser for de outro agente, começa uma conversa nova: o Phoenix não passa a sua conversa para outra empresa sem mostrá-la a você antes. O mesmo vale para um trabalho dado a outro modelo; ele recebe só esse pedido e, se o pedido se referir ao que você disse antes, também a sua frase anterior.
+Quando você chama o Phoenix, a ilha mostra abaixo de “Ouvindo” com qual modelo você está falando. Uma conversa nova começa com o último que você escolheu, aqui ou na janela principal. Nas configurações, em Janela ilha, você também pode fixar o modelo inicial e o esforço dele. Se o modelo que você disser for de outro agente, começa uma conversa nova: o Phoenix não passa a sua conversa para outra empresa sem mostrá-la a você antes. O mesmo vale para um trabalho dado a outro modelo; ele recebe só esse pedido e, se o pedido se referir ao que você disse antes, também a sua frase anterior.
 
 ### O que ele pergunta
 

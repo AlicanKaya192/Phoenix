@@ -3,7 +3,7 @@ import { type AdaIcerigi, adaIcerigi } from "../ada/adaIcerigi";
 import { acikSohbet, kayitliSesliSohbet, sesliSohbetiKaydet } from "../ada/sesliSohbetKaydi";
 import { secildi } from "../ajanSecimi/enYeni";
 import { useModelListeleri } from "../ajanSecimi/modelListeleri";
-import { cabaAnahtari, kayitliSecim, type SonSecim, secimiKaydet } from "../ajanSecimi/sonSecim";
+import { cabaAnahtari, type SonSecim, secimiKaydet } from "../ajanSecimi/sonSecim";
 import { elleSecildi } from "../ajanSecimi/yeniModel";
 import { useMetinler } from "../dil/dil";
 import { sohbetMi } from "../durum/oturumlar";
@@ -25,6 +25,7 @@ import { type Secilen, uygunCaba } from "../sesli/modelEmri";
 import { adiyla } from "../sesli/sohbetEmri";
 import { acikModeller, secimModeli } from "../yerel/modeller";
 import { useYerelModeller } from "../yerel/useYerelModeller";
+import { adaninBaslangici, adaninSecimi } from "./baslangic";
 import { isinDurumu } from "./isDurumu";
 import { useBilgisayarIzni } from "./useBilgisayarIzni";
 import { type Kullanilan, useKullanilan } from "./useKullanilan";
@@ -210,9 +211,14 @@ export function useAdaSor({
 }: AdaSorGirdisi) {
   const kayitMetni = useMetinler(kayitCevirileri);
   const [metin, setMetin] = useState("");
-  const [secim, setGorunenSecim] = useState<SonSecim>(kayitliSecim);
+  const [secim, setGorunenSecim] = useState<SonSecim>(adaninSecimi);
   /** The same before the page is drawn: what is said right after the choice goes by it. */
   const secili = useRef(secim);
+  /** The agent the user went over to aloud; it holds until a chat of its own is begun. */
+  const sesleSecilen = useRef<AjanTuru | null>(null);
+  /** No chat was begun with that one yet: the next new one is its. */
+  const sesleBekleyen = useRef(false);
+  const baslangic = useRef(JSON.stringify(adaninBaslangici()));
   const setSecim = useCallback((yeni: SonSecim) => {
     secili.current = yeni;
     setGorunenSecim(yeni);
@@ -273,18 +279,28 @@ export function useAdaSor({
     setIstenenYer(undefined);
     setKayit(kayitliTercih() === "sor" ? false : null);
     // The last chat may have been started in the main window.
-    setSecim(kayitliSecim());
+    setSecim(adaninSecimi());
+    sesleSecilen.current = null;
   }, [setOturum, setSecim]);
   useEffect(() => {
     // What is picked in the main window is also for what is said here.
     const oku = () => {
-      if (!acik) {
-        setSecim(kayitliSecim());
+      const yeni = JSON.stringify(adaninBaslangici());
+      const degisti = yeni !== baslangic.current;
+      baslangic.current = yeni;
+      if (degisti && !yolda.current) {
+        // The user wants another one from now on, whom they speak with so far aside.
+        sesleSecilen.current = null;
+        setOturum(null);
+        setGonderilen(null);
+      }
+      if (!acik && sesleSecilen.current === null) {
+        setSecim(adaninSecimi());
       }
     };
     window.addEventListener("storage", oku);
     return () => window.removeEventListener("storage", oku);
-  }, [acik, setSecim]);
+  }, [acik, setSecim, setOturum]);
 
   useEffect(() => {
     if (!acik) {
@@ -308,7 +324,10 @@ export function useAdaSor({
   const sec = (yeni: SonSecim) => {
     setSecim(yeni);
     setSorun(null);
-    secimiKaydet(yeni);
+    // With one of its own the island leaves the main window's alone.
+    if (!adaninBaslangici().runs_on) {
+      secimiKaydet(yeni);
+    }
   };
 
   const projeler = useMemo(() => sonProjeler(oturumlar), [oturumlar]);
@@ -365,13 +384,18 @@ export function useAdaSor({
     return { choices: { note, ...(!yazildi && { spoken }) } };
   };
 
+  /** `null`: the chat goes on whoever it is with, for what the settings name is for new ones. */
+  const beklenenAjan = (): AjanTuru | null =>
+    adaninBaslangici().runs_on ? sesleSecilen.current : kiminle(secili.current).ajan;
   /** The chat that was last spoken in, also before Phoenix was closed; not with another agent. */
-  const sonSesli = (ajan = kiminle(secili.current).ajan): SorulanOturum | null => {
+  const sonSesli = (ajan = beklenenAjan()): SorulanOturum | null => {
     const kayitli = kayitliSesliSohbet();
     const duruyor = oturumlar.some(
       ({ session_id, removed }) => session_id === kayitli?.kimlik && !removed,
     );
-    return kayitli && duruyor && kayitli.ajan === ajan ? { ...kayitli, surdurulen: true } : null;
+    return kayitli && duruyor && (ajan === null || kayitli.ajan === ajan)
+      ? { ...kayitli, surdurulen: true }
+      : null;
   };
 
   /** What the user named, with the effort it is to work with. */
@@ -425,6 +449,13 @@ export function useAdaSor({
     }
     let surmekte = yeni ? null : (simdiki.current ?? (yazildi ? null : sonSesli()));
     const { klasor, kim: istenen } = typeof yeni === "object" ? yeni : {};
+    if (yeni && !istenen) {
+      if (adaninBaslangici().runs_on && !sesleBekleyen.current) {
+        sesleSecilen.current = null;
+        setSecim(adaninSecimi());
+      }
+      sesleBekleyen.current = false;
+    }
     const kim = istenen ? secilen(istenen) : kiminle(secili.current);
     if (surmekte && !yazildi) {
       yolda.current = true;
@@ -631,6 +662,8 @@ export function useAdaSor({
         setGonderilen(null);
       }
       setSorun(null);
+      sesleSecilen.current = ajan;
+      sesleBekleyen.current = !hedef;
       hatirla(yeni);
       return { tur: "oldu", kullanilan: modeli(yeni), yeni: suren !== null && !hedef };
     },

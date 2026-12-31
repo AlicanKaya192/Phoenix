@@ -42,6 +42,10 @@ export const tr = {
   komutGizli: "Komut metni adada gizli. İzni sohbette ver.",
 
   ayar: {
+    baslangic: "Başlangıç modeli",
+    baslangicAciklama: "Adayı çağırıp yeni bir sohbete başladığında bu modelle konuşursun.",
+    baslangicBirak: "Son seçtiğimle başla",
+    baslangicYok: "Şimdi en son seçtiğin modelle başlıyor.",
     grup: "Ada penceresi",
     goster: "Ada penceresini göster",
     gosterAciklama: "Ekranın üst kenarında, Phoenix arka plandayken.",

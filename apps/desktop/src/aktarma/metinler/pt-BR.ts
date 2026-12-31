@@ -43,5 +43,7 @@ export const ptBR: AktarmaMetinleri = {
       ? "1 conversa não pôde ser lida; as outras estão aqui."
       : `${n} conversas não puderam ser lidas; as outras estão aqui.`,
   olmadi: "Não funcionou. Tente de novo.",
+  aktarildi: (ad) => `Esta conversa veio do ${ad}`,
+  asliDuruyor: "A original continua lá, sem mudanças.",
   kapat: "Fechar",
 };

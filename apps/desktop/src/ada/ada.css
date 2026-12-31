@@ -531,3 +531,10 @@ html[data-ada] body {
 .ada-pano figcaption {
   padding-top: 8px;
 }
+
+/* The model the island begins with, under what it is for. */
+.ada-baslangic {
+  display: grid;
+  gap: 10px;
+  padding: 12px 16px;
+}

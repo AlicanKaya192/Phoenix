@@ -39,6 +39,10 @@ export const ko: AdaMetinleri = {
   komutGizli: "명령이 아일랜드에서 숨겨져 있습니다. 채팅에서 허락하세요.",
 
   ayar: {
+    baslangic: "시작 모델",
+    baslangicAciklama: "아일랜드를 불러 새 채팅을 시작하면 이 모델과 대화합니다.",
+    baslangicBirak: "마지막에 고른 모델로 시작",
+    baslangicYok: "지금은 마지막에 고른 모델로 시작합니다.",
     grup: "아일랜드 창",
     goster: "아일랜드 표시",
     gosterAciklama: "Phoenix가 뒤에 있을 때 화면 위쪽 가장자리에 나타납니다.",

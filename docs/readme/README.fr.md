@@ -54,7 +54,7 @@ L’île est une petite fenêtre en haut de l’écran. Quel que soit le program
 
 Vous pouvez demander autre chose pendant qu’un travail est en cours. Si la demande concerne ce travail, elle s’y ajoute. Sinon, Phoenix y répond à part et le premier travail ne s’arrête pas. Si vous dites son nom pendant qu’il parle, il se tait et vous écoute. Les commandes courtes pour le volume, la luminosité, la musique, l’heure, la batterie, le verrouillage de l’écran, les dossiers et le défilement d’une page s’exécutent sans passer par une IA.
 
-Quand vous appelez Phoenix, l’île affiche sous « J’écoute » le modèle avec lequel vous parlez. Une nouvelle discussion commence avec le dernier que vous avez choisi, ici ou dans la fenêtre principale. Si le modèle nommé appartient à un autre agent, une nouvelle discussion commence : Phoenix ne transmet pas votre conversation à une autre entreprise sans vous la montrer d’abord. Il en va de même pour un travail confié à un autre modèle ; il ne reçoit que cette demande et, si elle renvoie à ce que vous venez de dire, votre phrase précédente.
+Quand vous appelez Phoenix, l’île affiche sous « J’écoute » le modèle avec lequel vous parlez. Une nouvelle discussion commence avec le dernier que vous avez choisi, ici ou dans la fenêtre principale. Dans les réglages, sous Fenêtre îlot, vous pouvez aussi fixer le modèle de départ et son effort. Si le modèle nommé appartient à un autre agent, une nouvelle discussion commence : Phoenix ne transmet pas votre conversation à une autre entreprise sans vous la montrer d’abord. Il en va de même pour un travail confié à un autre modèle ; il ne reçoit que cette demande et, si elle renvoie à ce que vous venez de dire, votre phrase précédente.
 
 ### Ce qu’il vous demande
 

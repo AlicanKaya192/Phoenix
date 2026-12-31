@@ -30,6 +30,7 @@ import {
 import { YeniModelBandi } from "../ajanSecimi/YeniModelBandi";
 import { useYeniModeller } from "../ajanSecimi/yeniModel";
 import { TarayiciIzleme } from "../ajanTarayicisi/TarayiciIzleme";
+import { AktarmaBandi } from "../aktarma/AktarmaBandi";
 import { type DisaAktarim, SohbetAktarma } from "../aktarma/SohbetAktarma";
 import { AlintiEkleri } from "../alinti/AlintiEkleri";
 import { alintiEkle, alintiliMesaj, alintisizBaslik, EN_COK_ALINTI } from "../alinti/alinti";
@@ -1852,6 +1853,7 @@ function CanliEkranlar({
       okunmamis: aday.unread === true,
       sesli: aday.spoken === true,
       telefondan: aday.by_phone === true,
+      aktarilan: aday.brought_from,
       simge: aday.symbol ?? null,
     })),
   }));
@@ -2127,6 +2129,10 @@ function CanliEkranlar({
       simdi={simdi()}
     />
   );
+  const aktarmaBandi = (kimlik: string | null) => {
+    const kaynak = kimlik === null ? undefined : oturumOzeti(kimlik)?.brought_from;
+    return kaynak && <AktarmaBandi kaynak={kaynak} />;
+  };
   const aktarmayiAc = () => {
     void gecmisiYenile();
     setAktarmaAcik(true);
@@ -2486,6 +2492,7 @@ function CanliEkranlar({
         onDegistir={() => bolmeleriDegistir(bosalt(duzen, kimlik))}
       >
         {baslangic && catalBandi(baslangic)}
+        {aktarmaBandi(gosterilen.kimlik)}
         <GorevSohbeti
           calistirma={calistirmasi(gosterilen.kimlik)}
           ajan={gosterilen.ajan}
@@ -2973,6 +2980,7 @@ function CanliEkranlar({
                               />
                             )}
                             {catal && catalBandi(catal)}
+                            {aktarmaBandi(secili)}
                           </>
                         )}
                       </>

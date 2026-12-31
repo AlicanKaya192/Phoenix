@@ -140,6 +140,7 @@ export function useAyarDizini(sayfalar: readonly CanliSayfa[]): AyarYeri[] {
     mcp: [[mcp.sunucular], [mcp.neredeDurur, mcp.tanimlar, mcp.sirlar]],
     eklentiler: [[eklenti.baslik]],
     ada: [
+      [ada.baslangic],
       [
         ada.grup,
         [ada.goster, ada.gosterAciklama],

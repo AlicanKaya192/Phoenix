@@ -54,7 +54,7 @@ Die Insel ist ein kleines Fenster am oberen Bildschirmrand. Egal in welchem Prog
 
 Während eine Arbeit läuft, kannst du auch um etwas anderes bitten. Gehört es zu dieser Arbeit, wird es ihr hinzugefügt. Gehört es nicht dazu, beantwortet Phoenix es getrennt, und die erste Arbeit läuft weiter. Sagst du seinen Namen, während es spricht, verstummt es und hört dir zu. Kurze Befehle für Lautstärke, Helligkeit, Musik, Uhrzeit, Akku, Bildschirmsperre, Ordner und das Scrollen einer Seite werden ausgeführt, ohne an eine KI zu gehen.
 
-Wenn du Phoenix rufst, zeigt die Insel unter „Ich höre zu“, mit welchem Modell du sprichst. Ein neuer Chat beginnt mit dem, das du zuletzt gewählt hast, hier oder im Hauptfenster. Gehört das genannte Modell zu einem anderen Agenten, beginnt ein neuer Chat: Phoenix gibt dein Gespräch nicht an ein anderes Unternehmen weiter, ohne es dir vorher zu zeigen. Dasselbe gilt für eine Aufgabe, die du einem anderen Modell gibst; es bekommt nur diesen Auftrag und, wenn er sich auf vorher Gesagtes bezieht, auch deinen vorigen Satz.
+Wenn du Phoenix rufst, zeigt die Insel unter „Ich höre zu“, mit welchem Modell du sprichst. Ein neuer Chat beginnt mit dem, das du zuletzt gewählt hast, hier oder im Hauptfenster. In den Einstellungen unter „Inselfenster“ kannst du Startmodell und Denkaufwand auch fest einstellen. Gehört das genannte Modell zu einem anderen Agenten, beginnt ein neuer Chat: Phoenix gibt dein Gespräch nicht an ein anderes Unternehmen weiter, ohne es dir vorher zu zeigen. Dasselbe gilt für eine Aufgabe, die du einem anderen Modell gibst; es bekommt nur diesen Auftrag und, wenn er sich auf vorher Gesagtes bezieht, auch deinen vorigen Satz.
 
 ### Wonach Phoenix fragt
 

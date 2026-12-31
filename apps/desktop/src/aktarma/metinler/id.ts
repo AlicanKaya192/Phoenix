@@ -40,5 +40,7 @@ export const id: AktarmaMetinleri = {
   aktariliyor: "Sedang dibawa…",
   eksik: (n) => `${n} obrolan tidak bisa dibaca; yang lain sudah masuk.`,
   olmadi: "Gagal. Coba lagi.",
+  aktarildi: (ad) => `Obrolan ini dibawa dari ${ad}`,
+  asliDuruyor: "Aslinya masih di sana, tidak berubah.",
   kapat: "Tutup",
 };

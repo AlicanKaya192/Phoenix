@@ -44,6 +44,11 @@ export const de: AdaMetinleri = {
   komutGizli: "Der Befehl ist auf der Insel verborgen. Erlaube ihn im Chat.",
 
   ayar: {
+    baslangic: "Startmodell",
+    baslangicAciklama:
+      "Wenn du die Insel rufst und einen neuen Chat beginnst, sprichst du mit diesem Modell.",
+    baslangicBirak: "Mit meiner letzten Wahl starten",
+    baslangicYok: "Derzeit startet sie mit dem Modell, das du zuletzt gewählt hast.",
     grup: "Inselfenster",
     goster: "Insel anzeigen",
     gosterAciklama: "Am oberen Bildschirmrand, während Phoenix im Hintergrund ist.",

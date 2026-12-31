@@ -311,6 +311,7 @@ mod tests {
             routine: None,
             spoken: false,
             by_phone: false,
+            brought_from: None,
             scratch: false,
         };
         Forest {

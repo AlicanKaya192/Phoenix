@@ -128,6 +128,9 @@ describe("another model asked for aloud", () => {
     "Bunu yüksek çabayla yap",
     "Hangi model daha iyi?",
     "Kırmızı araba sohbetine geç",
+    "Modeli Opus olan ajan hangisi?",
+    "Opus 5.6 nasıl bir model?",
+    "Bana love şarkısını aç",
     "use the high contrast theme",
   ])("leaves “%s” alone", (metin) => {
     expect(oku(metin)).toBeNull();
@@ -153,6 +156,27 @@ describe("names as the ear writes them", () => {
     ["Çetri PT'ye geç.", ["codex", null, null, ""]],
     ["Chedgy PT'ye geç.", ["codex", null, null, ""]],
     ["Chedgy Pt'ye geç.", ["codex", null, null, ""]],
+    ["Modeli Opus 5.6 Hygian.", ["claude", "opus", "high", ""]],
+    ["modeli Opus 5.6 Hayyap", ["claude", "opus", "high", ""]],
+    ["modeli Opus 5.6 High-Up.", ["claude", "opus", "high", ""]],
+    ["modeli Opus 5.6 ayya.", ["claude", "opus", "high", ""]],
+    ["modeli Opus 5.6 High olarak değiştir.", ["claude", "opus", "high", ""]],
+    ["modeli Opus 5.6 Hay olarak değiştir.", ["claude", "opus", "high", ""]],
+    ["modeli Opus 5.6 Hay'a geç.", ["claude", "opus", "high", ""]],
+    ["modeli Opus 5.6 Haya geç.", ["claude", "opus", "high", ""]],
+    ["modeli Opus 5.6H'a geç.", ["claude", "opus", null, ""]],
+    ["Opus A'ya geç.", ["claude", "opus", null, ""]],
+    ["Opus'a hay çabayla geç.", ["claude", "opus", "high", ""]],
+    ["sonete lov çabayla geç.", ["claude", "sonnet", "low", ""]],
+    ["sonete love çabayla geç.", ["claude", "sonnet", "low", ""]],
+    ["Sonnet Lov'a geç.", ["claude", "sonnet", "low", ""]],
+    ["sonet loğa geç.", ["claude", "sonnet", "low", ""]],
+    ["modeli sonnet medium yap.", ["claude", "sonnet", "medium", ""]],
+    ["Opus Extra High'a geç.", ["claude", "opus", "xhigh", ""]],
+    ["Opus Max'a geç.", ["claude", "opus", "max", ""]],
+    ["modeli Opus 5.6'ya.", ["claude", "opus", null, ""]],
+    ["modeli cloda çevir.", ["claude", null, null, ""]],
+    ["modeli Cloud'a çevir.", ["claude", null, null, ""]],
   ])("are the ones that were said in “%s”", (metin, beklenen) => {
     expect(oku(metin)).toEqual(beklenen);
   });

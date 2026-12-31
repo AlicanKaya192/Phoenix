@@ -43,5 +43,7 @@ export const de: AktarmaMetinleri = {
       ? "1 Chat konnte nicht gelesen werden; die anderen sind da."
       : `${n} Chats konnten nicht gelesen werden; die anderen sind da.`,
   olmadi: "Das hat nicht geklappt. Versuche es noch einmal.",
+  aktarildi: (ad) => `Dieser Chat wurde aus ${ad} übernommen`,
+  asliDuruyor: "Das Original ist dort unverändert.",
   kapat: "Schließen",
 };

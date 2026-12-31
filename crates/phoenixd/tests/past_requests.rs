@@ -138,6 +138,11 @@ async fn sessions_of_claude_code_and_codex_go_on_as_chats_and_come_only_once() {
     assert_eq!(taken(claude).0.len(), 1);
 
     let listed = bench.sessions().await;
+    let from: Vec<_> = listed.iter().map(|chat| chat.brought_from).collect();
+    assert_eq!(
+        from,
+        [Some(ChatSource::ClaudeCode), Some(ChatSource::Codex)]
+    );
     let titles: Vec<&str> = listed.iter().map(|one| one.title.as_str()).collect();
     assert_eq!(titles, ["README'yi oku", "Oyunu bitir"]);
     assert_eq!(listed[1].cwd, "C:/kod/oyun");

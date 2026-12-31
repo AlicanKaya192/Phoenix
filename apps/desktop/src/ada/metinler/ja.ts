@@ -39,6 +39,10 @@ export const ja: AdaMetinleri = {
   komutGizli: "コマンドはアイランドで非表示です。チャットで許可してください。",
 
   ayar: {
+    baslangic: "開始時のモデル",
+    baslangicAciklama: "アイランドを呼び出して新しいチャットを始めると、このモデルと話します。",
+    baslangicBirak: "最後に選んだモデルで始める",
+    baslangicYok: "いまは最後に選んだモデルで始まります。",
     grup: "アイランドウィンドウ",
     goster: "アイランドを表示",
     gosterAciklama: "Phoenix が背面にあるとき、画面の上端に表示します。",

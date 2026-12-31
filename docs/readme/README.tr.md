@@ -54,7 +54,7 @@ Ada, ekranın üst kenarında duran küçük bir penceredir. Hangi programda olu
 
 Bir iş sürerken başka bir şey de isteyebilirsin. Söylediğin o işle ilgiliyse işe eklenir. İlgisizse Phoenix ona ayrıca cevap verir ve ilk iş durmaz. Phoenix konuşurken adını söylersen susar ve seni dinler. Ses, parlaklık, müzik, saat, pil, ekran kilidi, klasör ve sayfa kaydırma gibi kısa komutlar yapay zekâya gitmeden yerine getirilir.
 
-Phoenix'i çağırınca ada, “Dinliyorum” yazısının altında hangi modelle konuştuğunu gösterir. Yeni sohbet, adada ya da ana pencerede en son seçtiğin modelle başlar. Söylediğin model başka bir ajanınsa yeni bir sohbet başlar: Phoenix, konuşmanı sana göstermeden başka bir şirkete vermez. Başka bir modele verdiğin işte de böyledir; ona yalnızca o isteğin gider, isteğin önceki sözüne dayanıyorsa bir önceki cümlen de eklenir.
+Phoenix'i çağırınca ada, “Dinliyorum” yazısının altında hangi modelle konuştuğunu gösterir. Yeni sohbet, adada ya da ana pencerede en son seçtiğin modelle başlar. Ayarlar'ın Ada penceresi bölümünde başlangıç modelini ve çabasını sabitleyebilirsin. Söylediğin model başka bir ajanınsa yeni bir sohbet başlar: Phoenix, konuşmanı sana göstermeden başka bir şirkete vermez. Başka bir modele verdiğin işte de böyledir; ona yalnızca o isteğin gider, isteğin önceki sözüne dayanıyorsa bir önceki cümlen de eklenir.
 
 ### Neyi sorar
 

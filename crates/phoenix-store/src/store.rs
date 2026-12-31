@@ -331,11 +331,13 @@ impl Store {
                     {cwd}, {agent}, {forked_from}, {under}, {beside_session},
                     {thread_of}, {routine},
                     coalesce({spoken_to} < {written}, 0),
-                    coalesce({from_phone} < {written}, 0)
+                    coalesce({from_phone} < {written}, 0),
+                    {brought_from}
              FROM events
              WHERE session_id NOT IN (SELECT session_id FROM deleted_sessions)
              GROUP BY session_id ORDER BY max(seq) DESC",
             name_before = first_field("chat_taken_over", "title"),
+            brought_from = first_field("chat_taken_over", "source"),
             forked_title = first_field("session_forked", "title"),
             cwd = started_or_forked("cwd"),
             agent = started_or_forked("agent"),
@@ -371,6 +373,7 @@ impl Store {
                 row.get::<_, Option<String>>(10)?,
                 row.get::<_, bool>(11)?,
                 row.get::<_, bool>(12)?,
+                row.get::<_, Option<String>>(13)?,
             ))
         })?;
         let mut sessions = Vec::new();
@@ -389,6 +392,7 @@ impl Store {
                 routine,
                 spoken,
                 by_phone,
+                brought_from,
             ) = row?;
             sessions.push(SessionSummary {
                 session_id,
@@ -405,6 +409,8 @@ impl Store {
                 routine,
                 spoken,
                 by_phone,
+                brought_from: brought_from
+                    .and_then(|name| serde_json::from_value(name.into()).ok()),
                 // The record knows none of these; the core fills them in.
                 running: false,
                 removed: false,
@@ -1089,6 +1095,7 @@ mod tests {
                     routine: None,
                     spoken: false,
                     by_phone: false,
+                    brought_from: None,
                     scratch: false,
                 },
                 SessionSummary {
@@ -1111,6 +1118,7 @@ mod tests {
                     routine: None,
                     spoken: false,
                     by_phone: false,
+                    brought_from: None,
                     scratch: false,
                 },
             ]

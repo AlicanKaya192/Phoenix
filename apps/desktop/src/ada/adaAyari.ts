@@ -1,3 +1,6 @@
+import { AJAN_ADLARI } from "../ortak/ajanlar";
+import type { AjaninModeli } from "../sorulanModel/AjanModelSecimi";
+
 export const ADA_ZAMANLARI = ["olay", "calisirken", "her"] as const;
 export type AdaZamani = (typeof ADA_ZAMANLARI)[number];
 
@@ -29,6 +32,8 @@ export interface AdaAyari {
   tamEkrandaGizle: boolean;
   karakter: KarakterHali;
   sor: SorTusu;
+  /** Whom a new chat of it begins with; without one, whom the user picked last. */
+  baslangic: AjaninModeli;
 }
 
 export const VARSAYILAN_ADA: AdaAyari = {
@@ -42,9 +47,26 @@ export const VARSAYILAN_ADA: AdaAyari = {
   tamEkrandaGizle: true,
   karakter: "sakin",
   sor: "ctrl_shift",
+  baslangic: {},
 };
 
 export const ADA_KAYDI = "phoenix.ada";
+
+function baslangici(ham: unknown): AjaninModeli {
+  const { runs_on, effort } = (ham ?? {}) as Partial<Record<keyof AjaninModeli, unknown>>;
+  const { agent, model } = (runs_on ?? {}) as Partial<Record<"agent" | "model", unknown>>;
+  if (
+    typeof agent !== "string" ||
+    !Object.hasOwn(AJAN_ADLARI, agent) ||
+    typeof model !== "string"
+  ) {
+    return {};
+  }
+  return {
+    runs_on: { agent, model } as AjaninModeli["runs_on"],
+    ...(typeof effort === "string" && { effort }),
+  };
+}
 
 type Ham = Partial<Record<keyof AdaAyari, unknown>> | null;
 
@@ -68,6 +90,7 @@ export function kayitliAda(depo: Pick<Storage, "getItem"> = localStorage): AdaAy
       tamEkrandaGizle: mantiksal("tamEkrandaGizle", v.tamEkrandaGizle),
       karakter: KARAKTER_HALLERI.find((ad) => ad === ham?.karakter) ?? v.karakter,
       sor: SOR_TUSLARI.find((ad) => ad === ham?.sor) ?? v.sor,
+      baslangic: baslangici(ham?.baslangic),
     };
   } catch {
     // Storage can be turned off or hold something else.

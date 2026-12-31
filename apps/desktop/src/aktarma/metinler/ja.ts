@@ -40,5 +40,7 @@ export const ja: AktarmaMetinleri = {
   aktariliyor: "取り込み中…",
   eksik: (n) => `${n} 件のチャットは読み込めませんでした。ほかは取り込みました。`,
   olmadi: "取り込めませんでした。もう一度お試しください。",
+  aktarildi: (ad) => `このチャットは ${ad} から取り込まれました`,
+  asliDuruyor: "元のチャットはそのまま残っています。",
   kapat: "閉じる",
 };

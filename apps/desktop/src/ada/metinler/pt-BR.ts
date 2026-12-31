@@ -41,6 +41,10 @@ export const ptBR: AdaMetinleri = {
   komutGizli: "O comando está oculto na ilha. Permita no chat.",
 
   ayar: {
+    baslangic: "Modelo inicial",
+    baslangicAciklama: "Quando você chama a ilha e começa uma conversa nova, fala com este modelo.",
+    baslangicBirak: "Começar com a minha última escolha",
+    baslangicYok: "Por enquanto, ela começa com o último modelo escolhido.",
     grup: "Janela ilha",
     goster: "Mostrar a ilha",
     gosterAciklama: "Na borda superior da tela, com o Phoenix em segundo plano.",

@@ -12,6 +12,7 @@ const SECILEN: AdaAyari = {
   tamEkrandaGizle: false,
   karakter: "canli",
   sor: "alt",
+  baslangic: { runs_on: { agent: "claude", model: "opus" }, effort: "high" },
 };
 
 beforeEach(() => localStorage.clear());
@@ -27,6 +28,15 @@ describe("the saved island", () => {
 
     expect(kayitliAda()).toEqual(SECILEN);
   });
+
+  it.each([{ runs_on: { agent: "hal", model: "9000" } }, { runs_on: { agent: "codex" } }, "opus"])(
+    "begins with whom was picked last where it does not know %j",
+    (baslangic) => {
+      const kayit = JSON.stringify({ ...SECILEN, baslangic });
+
+      expect(kayitliAda({ getItem: () => kayit }).baslangic).toEqual({});
+    },
+  );
 
   it("puts the default in place of what makes no sense", () => {
     const kayit = JSON.stringify({ ...SECILEN, neZaman: "asla", ekran: 3, onay: "evet" });

@@ -37,5 +37,7 @@ export const ko: AktarmaMetinleri = {
   aktariliyor: "가져오는 중…",
   eksik: (n) => `대화 ${n}개는 읽지 못했습니다. 나머지는 가져왔습니다.`,
   olmadi: "가져오지 못했습니다. 다시 시도하세요.",
+  aktarildi: (ad) => `${ad}에서 가져온 채팅입니다`,
+  asliDuruyor: "원본은 그대로 남아 있습니다.",
   kapat: "닫기",
 };

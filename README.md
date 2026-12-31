@@ -54,7 +54,7 @@ The island is a small window at the top edge of the screen. Whatever program you
 
 You can ask for something else while work is running. If it is about that work, it is added to it. If it is not, Phoenix answers it separately and the first work does not stop. If you say its name while it is talking, it goes quiet and listens to you. Short commands for volume, brightness, music, time, battery, screen lock, folders and page scrolling are carried out without going to an AI.
 
-When you call Phoenix, the island shows below “Listening” which model you are speaking with. A new chat begins with the one you chose last, here or in the main window. If the model you name belongs to another agent, a new chat begins: Phoenix does not pass your conversation to another company without showing it to you first. The same holds for a job you give to another model; only that request goes to it, and where it refers to what you said before, your previous sentence as well.
+When you call Phoenix, the island shows below “Listening” which model you are speaking with. A new chat begins with the one you chose last, here or in the main window. In the settings, under Island window, you can also fix the model and the effort it begins with. If the model you name belongs to another agent, a new chat begins: Phoenix does not pass your conversation to another company without showing it to you first. The same holds for a job you give to another model; only that request goes to it, and where it refers to what you said before, your previous sentence as well.
 
 ### What it asks about
 

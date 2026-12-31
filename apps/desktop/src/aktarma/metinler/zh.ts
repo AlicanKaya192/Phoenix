@@ -36,5 +36,7 @@ export const zh: AktarmaMetinleri = {
   aktariliyor: "正在导入…",
   eksik: (n) => `有 ${n} 个对话无法读取，其余已导入。`,
   olmadi: "导入失败，请重试。",
+  aktarildi: (ad) => `此对话由 ${ad} 导入`,
+  asliDuruyor: "原对话仍在原处，没有改变。",
   kapat: "关闭",
 };

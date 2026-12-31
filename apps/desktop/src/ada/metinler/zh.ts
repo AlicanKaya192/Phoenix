@@ -39,6 +39,10 @@ export const zh: AdaMetinleri = {
   komutGizli: "命令在岛形窗口上已隐藏。请在聊天中允许。",
 
   ayar: {
+    baslangic: "起始模型",
+    baslangicAciklama: "呼叫岛并开始新对话时，你会与这个模型交谈。",
+    baslangicBirak: "使用我上次选择的模型",
+    baslangicYok: "目前从你上次选择的模型开始。",
     grup: "岛形窗口",
     goster: "显示岛形窗口",
     gosterAciklama: "Phoenix 在后台时，位于屏幕上边缘。",

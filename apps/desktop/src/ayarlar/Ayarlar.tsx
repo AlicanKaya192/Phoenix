@@ -474,7 +474,7 @@ export function Ayarlar({
       case "ada":
         return (
           <>
-            <AdaAyarlari />
+            <AdaAyarlari cekirdek={cekirdek} />
             <SesAyarlari />
           </>
         );

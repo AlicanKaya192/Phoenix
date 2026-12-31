@@ -1,20 +1,27 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { Simge } from "../ortak/Simge";
+import { KAYNAK_ADLARI } from "../aktarma/kaynaklar";
+import { useAktarmaMetinleri } from "../aktarma/metinler";
+import { Simge, type SimgeAdi } from "../ortak/Simge";
+import type { ChatSource } from "../protokol/uretilen/ChatSource";
 import { useUygulamaMetinleri } from "./metinler";
 
 /** Between the mark and the balloon under it. */
 const ARALIK = 8;
 
-interface AcilisIsaretiProps {
-  /** With the user's voice, or at their phone. */
-  nasil: "sesle" | "telefondan";
-}
+/** With the user's voice, at their phone, or in the program it was brought from. */
+type Nasil = "sesle" | "telefondan" | ChatSource;
 
 /** Before the name of a chat that was not begun at this window; a balloon says how it was. */
-export function AcilisIsareti({ nasil }: AcilisIsaretiProps) {
+export function AcilisIsareti({ nasil }: { nasil: Nasil }) {
   const { sesleAcildi, telefondanAcildi } = useUygulamaMetinleri();
-  const metin = nasil === "sesle" ? sesleAcildi : telefondanAcildi;
+  const { aktarildi } = useAktarmaMetinleri();
+  const [simge, metin]: [SimgeAdi, string] =
+    nasil === "sesle"
+      ? ["mic", sesleAcildi]
+      : nasil === "telefondan"
+        ? ["phone", telefondanAcildi]
+        : ["indir", aktarildi(KAYNAK_ADLARI[nasil])];
   const [yer, setYer] = useState<{ left: number; top: number } | null>(null);
   return (
     <>
@@ -28,7 +35,7 @@ export function AcilisIsareti({ nasil }: AcilisIsaretiProps) {
         }}
         onPointerLeave={() => setYer(null)}
       >
-        <Simge ad={nasil === "sesle" ? "mic" : "phone"} boyut={13} />
+        <Simge ad={simge} boyut={13} />
       </span>
       {/* The list cuts off what reaches out of it. */}
       {yer &&
