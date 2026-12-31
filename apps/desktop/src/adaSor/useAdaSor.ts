@@ -21,7 +21,7 @@ import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import type { ComputerUse } from "../protokol/uretilen/ComputerUse";
 import type { Event } from "../protokol/uretilen/Event";
 import type { SessionSummary } from "../protokol/uretilen/SessionSummary";
-import { uygunCaba, type YapacakOlan } from "../sesli/modelEmri";
+import { type Secilen, uygunCaba } from "../sesli/modelEmri";
 import { adiyla } from "../sesli/sohbetEmri";
 import { acikModeller, secimModeli } from "../yerel/modeller";
 import { useYerelModeller } from "../yerel/useYerelModeller";
@@ -156,7 +156,7 @@ export interface YeniYer {
   /** The folder of a project of the user's. */
   klasor?: string;
   /** Whom the user named for this one; it is not whom they go on speaking with. */
-  kim?: YapacakOlan;
+  kim?: Secilen;
 }
 
 /** What came of the wish for another model. */
@@ -375,7 +375,7 @@ export function useAdaSor({
   };
 
   /** What the user named, with the effort it is to work with. */
-  const secilen = ({ ajan, model: istenen, caba }: YapacakOlan): Kiminle => {
+  const secilen = ({ ajan, model: istenen, caba }: Secilen): Kiminle => {
     const model = istenen ?? secili.current.modeller.get(ajan) ?? null;
     const liste = modeller.get(ajan) ?? [];
     const bakilan = liste.find(({ id, is_default }) => (model ? id === model.id : is_default));
@@ -597,12 +597,12 @@ export function useAdaSor({
     /** What each agent has to offer, by the last list of it. */
     modeller,
     /** What that one would work with, where the user names no effort. */
-    olacagi: (istenen: YapacakOlan): Kullanilan => modeli(secilen(istenen)),
+    olacagi: (istenen: Secilen): Kullanilan => modeli(secilen(istenen)),
     /**
      * From now on the user speaks with that model. The chat goes on with it, unless another agent
      * has it: what was said here is not handed to that one unseen.
      */
-    modelDegistir: async (istenen: Partial<YapacakOlan>): Promise<ModelSonucu> => {
+    modelDegistir: async (istenen: Partial<Secilen>): Promise<ModelSonucu> => {
       const suren = simdiki.current ?? sonSesli();
       const ajan = istenen.ajan ?? suren?.ajan ?? kiminle(secili.current).ajan;
       const hedef = simdiki.current?.ajan === ajan ? simdiki.current : sonSesli(ajan);

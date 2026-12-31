@@ -106,12 +106,15 @@ describe("another model asked for aloud", () => {
     },
   );
 
-  it.each(["Hangi modeldesin?", "şu an hangi model açık", "Which model are you using?"])(
-    "is asked for in “%s”",
-    (metin) => {
-      expect(oku(metin)).toBe("hangi");
-    },
-  );
+  it.each([
+    "Hangi modeldesin?",
+    "şu an hangi model açık",
+    "şu an hangi model açı?",
+    "Which model are you using?",
+    "which model are using?",
+  ])("is asked for in “%s”", (metin) => {
+    expect(oku(metin)).toBe("hangi");
+  });
 
   it.each([
     "naber",
@@ -129,6 +132,51 @@ describe("another model asked for aloud", () => {
   ])("leaves “%s” alone", (metin) => {
     expect(oku(metin)).toBeNull();
   });
+});
+
+describe("names as the ear writes them", () => {
+  // Read by the ear itself, from sentences said by several voices.
+  it.each([
+    ["Cloud'a geç.", ["claude", null, null, ""]],
+    ["Klot'a geç.", ["claude", null, null, ""]],
+    ["Ops'a geç.", ["claude", "opus", null, ""]],
+    ["OPS'a düşük çabayla geç.", ["claude", "opus", "low", ""]],
+    ["soneti geç.", ["claude", "sonnet", null, ""]],
+    ["sonnet modeline geç çabası orta olsun.", ["claude", "sonnet", "medium", ""]],
+    ["haikuya geç.", ["claude", "haiku", null, ""]],
+    ["mitosa geç.", ["claude", "mythos", null, ""]],
+    ["Mitos'a geç.", ["claude", "mythos", null, ""]],
+    ["Cemini'ye geç.", ["gemini", null, null, ""]],
+    ["switch to Jiminy.", ["gemini", null, null, ""]],
+    ["chat, GPT'ye geç.", ["codex", null, null, ""]],
+    ["Chachapiti'ye geç.", ["codex", null, null, ""]],
+    ["Çetri PT'ye geç.", ["codex", null, null, ""]],
+    ["Chedgy PT'ye geç.", ["codex", null, null, ""]],
+    ["Chedgy Pt'ye geç.", ["codex", null, null, ""]],
+  ])("are the ones that were said in “%s”", (metin, beklenen) => {
+    expect(oku(metin)).toEqual(beklenen);
+  });
+
+  it.each([
+    ["Cloud ile bir hesap makinesi yaz.", "claude", "Claude ile bir hesap makinesi yaz."],
+    ["bana Cloth ile bir yılan oyunu yaz.", "claude", "bana Claude ile bir yılan oyunu yaz."],
+    ["bu kodu sonet yazsın.", "claude", "bu kodu sonet yazsın."],
+    ["Bunu OPS'a yazdır.", "claude", "Bunu Opus'a yazdır."],
+    ["Klot ile bir hesap makinesi yaz.", "claude", "Claude ile bir hesap makinesi yaz."],
+    ["Bunu Cloud'a yazdır.", "claude", "Bunu Claude'a yazdır."],
+    ["bunu kodexe yazdır.", "codex", "bunu kodexe yazdır."],
+    ["Bunu Chedgy PT'ye yazdır.", "codex", "Bunu ChatGPT'ye yazdır."],
+  ])("are put right for whom “%s” is handed to", (metin, ajan, duzgun) => {
+    const biri = yapacakOlan(metin, MODELLER, "gemini");
+    expect([biri?.ajan, biri?.metin]).toEqual([ajan, duzgun]);
+  });
+
+  it.each(["Google Cloud ile bir site kur", "PT ile bir program yap", "Cloud nedir?"])(
+    "are none in “%s”",
+    (metin) => {
+      expect(yapacakOlan(metin, MODELLER, "gemini")).toBeNull();
+    },
+  );
 });
 
 describe("another agent or model named for one piece of work", () => {

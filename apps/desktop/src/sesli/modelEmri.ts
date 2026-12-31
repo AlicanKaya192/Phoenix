@@ -79,10 +79,35 @@ const YANINDA = new Set(
 
 /** An agent by what it is called; a chat with it goes on with the model it was last given. */
 const AJANLAR: readonly [AjanTuru, readonly string[]][] = [
-  ["claude", ["claude", "klod"]],
-  ["codex", ["codex", "gpt", "chatgpt"]],
-  ["gemini", ["gemini", "antigravity"]],
+  ["claude", ["claude", "klod", "klot", "cloud", "cloth", "claud", "klaut"]],
+  ["codex", ["codex", "gpt", "chatgpt", "chedgy", "cetri", "pt", "chachapiti"]],
+  ["gemini", ["gemini", "antigravity", "cemini", "jiminy"]],
 ];
+/**
+ * What the ear writes for a name that is said the Turkish way, and the name. An agent that is
+ * handed "do it with Cloud" would look for a service.
+ */
+const DUYULAN: ReadonlyMap<string, string> = new Map([
+  ["klod", "Claude"],
+  ["klot", "Claude"],
+  ["cloud", "Claude"],
+  ["cloth", "Claude"],
+  ["claud", "Claude"],
+  ["klaut", "Claude"],
+  ["ops", "Opus"],
+  ["mitos", "Mythos"],
+  ["cemini", "Gemini"],
+  ["jiminy", "Gemini"],
+  // "Çet ci pi ti" comes in two words, of which the first is no name.
+  ["chedgy", ""],
+  ["cetri", ""],
+  ["pt", "ChatGPT"],
+  ["chachapiti", "ChatGPT"],
+]);
+/** It is a name only next to another word of it. */
+const YALNIZ_AD_DEGIL = "pt";
+/** "Google Cloud" is no agent. */
+const BULUT_SAHIBI = /^(?:google|oracle|alibaba|ibm|adobe|creative|sound|point|word)$/;
 /** Words of a model's name that nobody says. */
 const SOYLENMEZ = new Set(["default", "recommended", "preview", "latest", "context", "with"]);
 
@@ -157,7 +182,10 @@ function adaylar(modeller: AjanModelleri): Aday[] {
         .split(/[^a-z0-9]+/)
         .filter((soz) => /[a-z]/.test(soz) && !/^\d+m$/.test(soz) && !SOYLENMEZ.has(soz));
       const surum = /\d+(?:\.\d+)*/.exec(`${ad} ${modelAdi(model.id)}`)?.[0] ?? null;
-      return { ajan, model, sozler: new Set([...harfli, ...adlari]), surum };
+      const duyulan = [...DUYULAN].flatMap(([soz, adi]) =>
+        harfli.includes(sade(adi)) ? [soz] : [],
+      );
+      return { ajan, model, sozler: new Set([...harfli, ...adlari, ...duyulan]), surum };
     }),
   );
 }
@@ -235,6 +263,9 @@ function kimi(
   hepsi: readonly Aday[],
   simdiki: AjanTuru,
 ): { ajan: AjanTuru; model: AgentModel | null } | null {
+  if (adlar.every((ad) => ad === YALNIZ_AD_DEGIL)) {
+    return null;
+  }
   const surum = sayilar.length > 0 ? sayilar.join(".") : null;
   const ajan = AJANLAR.find(([, adlari]) => adlar.every((ad) => adlari.includes(ad)))?.[0];
   return ajan && surum === null ? { ajan, model: null } : secilen(adlar, surum, hepsi, simdiki);
@@ -298,8 +329,8 @@ function oku(metin: string, hepsi: readonly Aday[], simdiki: AjanTuru): ModelEmr
 }
 
 const HANGI: readonly RegExp[] = [
-  /^(?:(?:phoenix|peki|su an|simdi|sen)[, ]+)*hangi model(?:i|le|de|sin|desin|deyiz|deyim)?(?: (?:ile|kullaniyorsun|kullaniyoruz|calisiyorsun|calisiyoruz|konusuyorum|acik|secili|var|su an|simdi|misin))*[ .?!]*$/,
-  /^(?:(?:phoenix|so|and)[, ]+)*(?:which|what) model (?:are you(?: using| on| running)?|is (?:this|it|on|selected)|am i (?:using|talking to|speaking (?:to|with)))(?: now| right now)?[ .?!]*$/,
+  /^(?:(?:phoenix|peki|su an|simdi|sen)[, ]+)*hangi model(?:i|le|de|sin|desin|deyiz|deyim)?(?: (?:ile|kullaniyorsun|kullaniyoruz|calisiyorsun|calisiyoruz|konusuyorum|aci(?:k(?:ti)?)?|secili|var|su an|simdi|misin))*[ .?!]*$/,
+  /^(?:(?:phoenix|so|and)[, ]+)*(?:which|what) model (?:are you(?: using| on| running)?|are using|is (?:this|it|on|selected)|am i (?:using|talking to|speaking (?:to|with)))(?: now| right now)?[ .?!]*$/,
 ];
 
 /** Where something else may begin: after a sentence, an "and", or the verb that ends it. */
@@ -332,11 +363,23 @@ export function modelEmri(
   return null;
 }
 
-/** The agent the user named for a piece of work; `null`s as in `ModelEmri`. */
-export interface YapacakOlan {
+/** Whom the user named; `null`s as in `ModelEmri`. */
+export interface Secilen {
   ajan: AjanTuru;
   model: AgentModel | null;
   caba: string | null;
+}
+
+/** Whom they named for a piece of work. */
+export interface YapacakOlan extends Secilen {
+  /** What was said, with the name written as it is. */
+  metin: string;
+}
+
+/** `soz` with the name in it that the ear took for `ad`. */
+function adiyla(soz: string, ad: string): string {
+  const dogrusu = DUYULAN.get(ad);
+  return dogrusu === undefined ? soz : dogrusu && dogrusu + soz.slice(ad.length);
 }
 
 const IS =
@@ -409,14 +452,21 @@ export function yapacakOlan(
   if (ilk < 0) {
     return null;
   }
+  if (BULUT_SAHIBI.test(sozler[ilk - 1] ?? "")) {
+    return null;
+  }
   const adlar: string[] = [];
   const sayilar: string[] = [];
+  let duzgun = metin;
   let son = ilk;
   for (; son < sozler.length; son += 1) {
     const ad = adi(son);
     const rakam = sayisi(eksiz(hamlar[son] ?? ""));
     if (ad !== null) {
       adlar.push(ad);
+      const ham = hamlar[son] ?? "";
+      const yenisi = adiyla(ham, ad);
+      duzgun = duzgun.replace(yenisi === "" ? `${ham} ` : ham, () => yenisi);
     } else if (rakam !== null) {
       sayilar.push(rakam);
     } else if (!(NOKTA.has(sozler[son] ?? "") && sayilar.length > 0)) {
@@ -433,10 +483,10 @@ export function yapacakOlan(
     return null;
   }
   const sonuncu = hamlar[son - 1] ?? "";
-  const govde = adlar.at(-1) ?? "";
+  const govde = sesiyle(adlar.at(-1) ?? "");
   const yalin = sade(sonuncu);
-  const ek =
-    /['’](\p{L}+)$/u.exec(yalin)?.[1] ?? (yalin.startsWith(govde) ? yalin.slice(govde.length) : "");
+  const biter = [...yalin].findIndex((_, yer) => sesiyle(yalin.slice(0, yer + 1)) === govde);
+  const ek = /['’](\p{L}+)$/u.exec(yalin)?.[1] ?? (biter < 0 ? "" : yalin.slice(biter + 1));
   const biri = kimi(adlar, sayilar, hepsi, simdiki);
   const baglam = {
     once: sozler[ilk - 1] ?? "",
@@ -455,5 +505,6 @@ export function yapacakOlan(
     ajan: biri.ajan,
     model: biri.model,
     caba: cabaYeri < 0 ? null : (cabasi(sozler, cabaYeri)?.caba ?? null),
+    metin: duzgun,
   };
 }

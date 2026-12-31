@@ -461,7 +461,7 @@ describe("the model the user speaks with", () => {
   it("does not have to be the one that writes the code", async () => {
     localStorage.setItem("phoenix.sesli.sohbet", JSON.stringify({ kimlik: "g-1", ajan: "gemini" }));
     await ac();
-    await de("Bana Claude ile bir hesap makinesi yaz.");
+    await de("Bana Cloud ile bir hesap makinesi yaz.");
     expect(sonSoz()).toBe("Tamam, bunu Claude yapacak.");
     expect(gidenler()).toMatchObject([
       {

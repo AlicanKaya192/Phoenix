@@ -1104,7 +1104,7 @@ export function useSesliSohbet({
       }
       const istenen = yapacakOlan(haber.text, sor.modeller, sor.kullanilan.ajan);
       if (istenen && !ayniMi(istenen, sor.kullanilan)) {
-        verIsi.current(haber.text, istenen);
+        verIsi.current(istenen.metin, istenen);
         return;
       }
       const sohbet = sohbetEmri(haber.text);
@@ -1127,7 +1127,7 @@ export function useSesliSohbet({
       if (yer) {
         projeyeSoyle.current(haber.text, yer);
       } else {
-        ajanaSor.current(haber.text);
+        ajanaSor.current(istenen?.metin ?? haber.text);
       }
       // The agent stands still until then, and the user may not see why.
       if (izin?.elle && sesle) {
