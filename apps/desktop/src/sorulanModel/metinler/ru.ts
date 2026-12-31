@@ -2,6 +2,7 @@ import type { SorulanModelMetinleri } from "./tr";
 
 export const ru: SorulanModelMetinleri = {
   yerel: "Локальная",
+  model: "Модель",
   modelSec: "Выбрать модель",
   yukleniyor: "Загрузка моделей…",
   alinamadi: "Не удалось получить список моделей.",

@@ -289,6 +289,11 @@ pub struct AgentDefinition {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub runs_on: Option<AskedModel>,
+    /// How hard that model works, as its CLI names it; without one the agent
+    /// picks. It says nothing of any other model.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub effort: Option<String>,
     /// The ready-made figure the windows draw it as, by its id. One they do
     /// not know is drawn like none: with the first letter of the name.
     #[serde(default, skip_serializing_if = "Option::is_none")]

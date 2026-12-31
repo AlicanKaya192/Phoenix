@@ -50,6 +50,12 @@ pub fn suggest_agent_schema() -> Value {
                 "description": "The id of the model as that program takes it, such as opus, \
                     sonnet or haiku for claude. Leave both out where any will do.",
             },
+            "effort": {
+                "type": "string",
+                "description": "How hard that model works, in the word its program has for it, \
+                    such as low, medium or high. Only with a model; leave it out where the \
+                    program is to pick.",
+            },
         },
         "required": ["name", "role"],
     })
@@ -64,6 +70,10 @@ pub struct AgentChoice {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub runs_on: Option<AskedModel>,
+    /// How hard that model works; `None` leaves it to the agent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub effort: Option<String>,
 }
 
 pub const SUGGEST_SKILLS_FROM_TOOL: &str = "suggest_skills_from";

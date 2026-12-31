@@ -2,6 +2,7 @@ import type { SorulanModelMetinleri } from "./tr";
 
 export const en: SorulanModelMetinleri = {
   yerel: "Local",
+  model: "Model",
   modelSec: "Choose a model",
   yukleniyor: "Loading the models…",
   alinamadi: "The model list could not be loaded.",

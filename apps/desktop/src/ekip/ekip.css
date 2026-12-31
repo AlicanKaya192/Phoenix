@@ -270,14 +270,3 @@
   flex: none;
   color: var(--faint);
 }
-
-.ekp-model {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: start;
-}
-
-.ekp-model .sm-secim {
-  justify-items: start;
-}

@@ -2,6 +2,7 @@ import type { SorulanModelMetinleri } from "./tr";
 
 export const zh: SorulanModelMetinleri = {
   yerel: "本地",
+  model: "模型",
   modelSec: "选择模型",
   yukleniyor: "正在加载模型…",
   alinamadi: "无法获取模型列表。",

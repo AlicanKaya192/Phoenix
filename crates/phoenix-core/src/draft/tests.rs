@@ -200,6 +200,7 @@ fn other_settings() -> BTreeSet<String> {
     let mut names: BTreeSet<String> = setting_names().map(str::to_owned).collect();
     let agent = AgentDefinition {
         runs_on: None,
+        effort: None,
         character: None,
         id: "a".to_owned(),
         name: "a".to_owned(),

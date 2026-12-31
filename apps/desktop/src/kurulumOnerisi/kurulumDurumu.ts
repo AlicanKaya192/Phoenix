@@ -43,7 +43,7 @@ export function gelenAjan(olay: Olay<"agent_suggested">): AjanOnerisi {
     parmakIzi: olay.fingerprint,
     ad: olay.name,
     rol: olay.role,
-    secim: { permissions: olay.permissions, runs_on: olay.runs_on },
+    secim: { permissions: olay.permissions, runs_on: olay.runs_on, effort: olay.effort },
     sonuc: null,
   };
 }

@@ -1920,14 +1920,18 @@ function CanliEkranlar({
     setIstenenTanim(tanim?.id ?? null);
     if (tanim?.runs_on) {
       const { agent, model } = tanim.runs_on;
-      modelSec(agent, {
+      const verilen: SecilenModel = {
         id: model,
         name: secilenAdi(tanim.runs_on),
         description: "",
         is_default: false,
         // The agent was made with this very one.
         sabit: true,
-      });
+      };
+      modelSec(agent, verilen);
+      if (tanim.effort) {
+        cabayiYaz(cabaAnahtari(agent, verilen), tanim.effort);
+      }
     }
   };
 

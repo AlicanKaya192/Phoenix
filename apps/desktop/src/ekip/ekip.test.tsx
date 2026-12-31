@@ -57,7 +57,7 @@ class SahteCekirdek {
     if (gelen.method === "get_guidelines") {
       return { type: "guidelines", guidelines: [...this.kurallar] };
     }
-    if (gelen.method === "list_models") {
+    if (["list_models", "agent_status", "find_local_models"].includes(gelen.method)) {
       return ORNEK_CEKIRDEK.istek(gelen);
     }
     this.yazilanlar.push(gelen);
@@ -188,14 +188,16 @@ describe("agents", () => {
     await ac(cekirdek);
 
     await userEvent.click(dugme("Gemini"));
-    await userEvent.click(await screen.findByRole("button", { name: /Yapay zekâ ve model: / }));
-    await userEvent.click(screen.getByRole("option", { name: "Gemini 4 Flash" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Gemini 4 Flash" }));
     await waitFor(() =>
       expect(cekirdek.tanimlar[0]?.runs_on).toEqual({ agent: "gemini", model: "gemini-4-flash" }),
     );
+    await userEvent.click(await screen.findByRole("button", { name: "Yüksek" }));
+    await waitFor(() => expect(cekirdek.tanimlar[0]?.effort).toBe("high"));
 
     await userEvent.click(await screen.findByRole("button", { name: "Seçimi kaldır" }));
     await waitFor(() => expect(cekirdek.tanimlar[0]?.runs_on).toBeUndefined());
+    expect(cekirdek.tanimlar[0]?.effort).toBeUndefined();
   });
 
   it("loses neither of two changes when the second comes before the first is kept", async () => {

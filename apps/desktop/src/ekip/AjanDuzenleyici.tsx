@@ -11,7 +11,7 @@ import type { AgentDefinition } from "../protokol/uretilen/AgentDefinition";
 import type { AgentRole } from "../protokol/uretilen/AgentRole";
 import type { AgentStanding } from "../protokol/uretilen/AgentStanding";
 import type { Guideline } from "../protokol/uretilen/Guideline";
-import { SorulanModelSecimi } from "../sorulanModel/SorulanModelSecimi";
+import { AjanModelSecimi } from "../sorulanModel/AjanModelSecimi";
 import { AcmaPenceresi, AjanSilmePenceresi } from "./EkipPencereleri";
 import { ajaninKurallari, type Ekip, type EkipEylemleri, EN_UZUN_AD, yeniKimlik } from "./ekip";
 import { KarakterSecici } from "./KarakterSecici";
@@ -98,19 +98,13 @@ export function AjanDuzenleyici({
       />
       <div className="field">
         <span className="flbl">{m.model}</span>
-        <div className="ekp-model">
-          <SorulanModelSecimi
-            cekirdek={cekirdek}
-            etiket={m.model}
-            secili={tanim.runs_on ?? null}
-            onSec={(runs_on) => degistir({ runs_on })}
-          />
-          {tanim.runs_on && (
-            <IkincilDugme onClick={() => degistir({ runs_on: undefined })}>
-              {m.modelsiz}
-            </IkincilDugme>
-          )}
-        </div>
+        <AjanModelSecimi
+          cekirdek={cekirdek}
+          etiket={m.model}
+          secili={tanim}
+          birak={m.modelsiz}
+          onSec={({ runs_on, effort }) => degistir({ runs_on, effort })}
+        />
         <span className="help">{tanim.runs_on ? m.modelAciklama : m.modelYok}</span>
       </div>
       <div className="field">

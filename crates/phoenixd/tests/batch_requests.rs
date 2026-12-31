@@ -152,6 +152,7 @@ async fn bench(name: &str) -> Bench {
         permissions: AgentPermissions::ALL,
         role_id: None,
         runs_on: None,
+        effort: None,
         character: None,
     };
     core.save_agent_definitions(vec![writer])

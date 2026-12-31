@@ -342,6 +342,7 @@ mod tests {
     fn agent_is_given_the_general_the_project_and_its_own_rules_in_that_order() {
         let writer = AgentDefinition {
             runs_on: None,
+            effort: None,
             character: None,
             id: "yazar".to_owned(),
             name: "Belgeci".to_owned(),

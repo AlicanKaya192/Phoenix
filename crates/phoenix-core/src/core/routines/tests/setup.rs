@@ -195,6 +195,7 @@ async fn suggested_agent_has_the_model_and_the_permissions_left_on_its_card() {
         json!({
             "name": name, "role": "Testleri koşar.",
             "permissions": ["run_commands"], "program": "claude", "model": "sonnet",
+            "effort": "medium",
         })
     };
     let runs = AgentPermissions {
@@ -210,6 +211,7 @@ async fn suggested_agent_has_the_model_and_the_permissions_left_on_its_card() {
     let changed = AgentChoice {
         permissions: AgentPermissions::OF_A_NEW_AGENT,
         runs_on: on("opus"),
+        effort: Some("high".to_owned()),
     };
     for (name, choice) in [("Bir", None), ("İki", Some(changed))] {
         assert!(setup.calls(&session, "suggest_agent", wanted(name)).await);
@@ -220,10 +222,19 @@ async fn suggested_agent_has_the_model_and_the_permissions_left_on_its_card() {
     let agents = core.agent_definitions();
     let given: Vec<_> = agents
         .iter()
-        .map(|agent| (agent.permissions, agent.runs_on.clone()))
+        .map(|agent| {
+            let effort = agent.effort.as_deref();
+            (agent.permissions, agent.runs_on.clone(), effort)
+        })
         .collect();
     let only_reads = AgentPermissions::OF_A_NEW_AGENT;
-    assert_eq!(given, [(runs, on("sonnet")), (only_reads, on("opus"))]);
+    assert_eq!(
+        given,
+        [
+            (runs, on("sonnet"), Some("medium")),
+            (only_reads, on("opus"), Some("high"))
+        ]
+    );
 }
 
 #[tokio::test]

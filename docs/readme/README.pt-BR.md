@@ -112,7 +112,7 @@ Uma CLI é um programa que roda na linha de comando. O Phoenix inicia esses prog
 
 ![Quatro conversas abertas lado a lado em uma janela](../images/side-by-side.png)
 
-Você também pode definir seus próprios agentes. Cada um recebe um nome, um papel, permissões, regras e uma personalidade. A definição vale seja qual for o modelo que roda por baixo.
+Você também pode definir seus próprios agentes. Cada um recebe um nome, um papel, permissões, regras e uma personalidade. Se quiser, você também escolhe o modelo e o esforço dele. A definição vale seja qual for o modelo que roda por baixo.
 
 ## Permissões e segurança
 

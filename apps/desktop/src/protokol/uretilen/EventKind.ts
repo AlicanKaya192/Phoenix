@@ -179,7 +179,11 @@ permissions: AgentPermissions,
 /**
  * The model it would run on, if one was named.
  */
-runs_on?: AskedModel, } | { "type": "agent_suggestion_settled", suggestion_id: string, outcome: AgentSuggestionOutcome, } | { "type": "skill_source_suggested", suggestion_id: string, 
+runs_on?: AskedModel, 
+/**
+ * How hard that model would work.
+ */
+effort?: string, } | { "type": "agent_suggestion_settled", suggestion_id: string, outcome: AgentSuggestionOutcome, } | { "type": "skill_source_suggested", suggestion_id: string, 
 /**
  * Echoed when the user has Phoenix look, so it goes nowhere else.
  */

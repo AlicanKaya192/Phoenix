@@ -411,6 +411,7 @@ async fn window_edits_the_agents_and_the_helper_can_neither_read_nor_change_them
     let (service, launcher, dir) = service("definitions");
     let definitions = vec![AgentDefinition {
         runs_on: None,
+        effort: None,
         character: None,
         id: "belgeci".to_owned(),
         name: "Belgeci".to_owned(),

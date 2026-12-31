@@ -1636,6 +1636,7 @@ impl<L: AgentLauncher> Core<L> {
                 && is_agent_name(&agent.name)
                 && guidelines::is_one_line(&agent.role)
                 && agent.runs_on.as_ref().is_none_or(is_model)
+                && agent.effort.as_deref().is_none_or(is_effort)
                 && agent.character.as_deref().is_none_or(is_character_id)
         });
         if !named || ids.len() != definitions.len() {
@@ -1813,6 +1814,7 @@ impl<L: AgentLauncher> Core<L> {
         branch: &str,
     ) -> Result<String, CoreError> {
         let work = start.work();
+        let effort = (self.shared).effort_given(definition_id.as_deref(), agent, model.as_deref());
         let new = NewSession {
             agent,
             cwd: folder,
@@ -1821,10 +1823,14 @@ impl<L: AgentLauncher> Core<L> {
             definition_id,
         };
         let session_id = self
-            .start_with(new.into(), work.message(), |session_id| {
-                self.recorder.record(session_id, &work.received())?;
-                Ok(())
-            })
+            .start_with(
+                Start::from(new).with_effort(effort),
+                work.message(),
+                |session_id| {
+                    self.recorder.record(session_id, &work.received())?;
+                    Ok(())
+                },
+            )
             .await?;
         if let Err(failure) = self.board.started(start, &session_id, branch) {
             // Nobody would know whose session it is.
@@ -3371,6 +3377,21 @@ impl Shared {
             .iter()
             .find(|definition| definition.id == id)
             .cloned()
+    }
+
+    /// How hard the user's agent works on that model; `None` for one it was
+    /// not given.
+    fn effort_given(
+        &self,
+        definition_id: Option<&str>,
+        agent: AgentKind,
+        model: Option<&str>,
+    ) -> Option<String> {
+        let definition = self.definition(definition_id?)?;
+        let given = definition.runs_on?;
+        (given.agent == agent && Some(given.model.as_str()) == model)
+            .then_some(definition.effort)
+            .flatten()
     }
 
     fn guidelines(&self) -> Result<Vec<Guideline>, StoreError> {

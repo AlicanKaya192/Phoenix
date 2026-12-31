@@ -1153,6 +1153,7 @@ mod tests {
     fn agent_gets_no_permission_back_that_the_same_one_has_lost() {
         let agent = |id: &str, permissions: AgentPermissions| AgentDefinition {
             runs_on: None,
+            effort: None,
             character: None,
             id: id.to_owned(),
             name: id.to_owned(),
@@ -1196,6 +1197,7 @@ mod tests {
     fn role_that_holds_an_agent_back_here_goes_on_doing_so() {
         let agent = |id: &str, role_id: Option<&str>| AgentDefinition {
             runs_on: None,
+            effort: None,
             character: None,
             id: id.to_owned(),
             name: id.to_owned(),

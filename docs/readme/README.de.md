@@ -112,7 +112,7 @@ Eine CLI ist ein Programm, das über die Befehlszeile läuft. Phoenix startet di
 
 ![Vier Chats nebeneinander in einem Fenster](../images/side-by-side.png)
 
-Du kannst auch eigene Agenten definieren. Jedem gibst du einen Namen, eine Rolle, Berechtigungen, Regeln und einen Charakter. Diese Definition gilt, egal welches Modell darunter läuft.
+Du kannst auch eigene Agenten definieren. Jedem gibst du einen Namen, eine Rolle, Berechtigungen, Regeln und einen Charakter. Wenn du willst, wählst du auch sein Modell und dessen Denkaufwand. Diese Definition gilt, egal welches Modell darunter läuft.
 
 ## Berechtigungen und Sicherheit
 

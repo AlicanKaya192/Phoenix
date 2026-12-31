@@ -712,6 +712,7 @@ async fn agent_without_the_shell_permission_runs_no_command() {
     rig.core
         .save_agent_definitions(vec![AgentDefinition {
             runs_on: None,
+            effort: None,
             character: None,
             id: "belgeci".to_owned(),
             name: "Belgeci".to_owned(),

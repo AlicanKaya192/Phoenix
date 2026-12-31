@@ -117,6 +117,7 @@ fn agent_keeps_a_character_nobody_here_knows() {
         permissions: AgentPermissions::NONE,
         role_id: None,
         runs_on: None,
+        effort: None,
         character: Some("ejderha".to_owned()),
     };
 

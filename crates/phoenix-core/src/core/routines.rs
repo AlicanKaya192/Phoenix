@@ -230,6 +230,11 @@ impl<L: AgentLauncher> Core<L> {
         {
             return Err(CoreError::InvalidDefinition);
         }
+        let effort = self.shared.effort_given(
+            step.definition_id.as_deref(),
+            step.agent,
+            step.model.as_deref(),
+        );
         let limit = of.limit_micro_usd;
         let request = LaunchRequest {
             compact_at: None,
@@ -241,7 +246,7 @@ impl<L: AgentLauncher> Core<L> {
             resume: None,
             fork: None,
             model: step.model,
-            effort: None,
+            effort,
             instructions: None,
             codex: CodexAccess::default(),
             contained: None,

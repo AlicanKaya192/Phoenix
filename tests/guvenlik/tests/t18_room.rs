@@ -182,6 +182,7 @@ impl Rig {
     async fn team(&mut self, first: AgentPermissions) -> [String; 2] {
         let agent = |name: &str, permissions| AgentDefinition {
             runs_on: None,
+            effort: None,
             character: None,
             id: name.to_owned(),
             name: name.to_owned(),

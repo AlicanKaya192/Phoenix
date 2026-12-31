@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { cabaAdi } from "../ajanSecimi/cabalar";
+import { useSecimMetinleri } from "../ajanSecimi/metinler";
 import { oklarlaGez, useAcilirMenu } from "../ortak/acilirMenu";
 import { AJAN_ADLARI, type AjanTuru } from "../ortak/ajanlar";
 import { Simge } from "../ortak/Simge";
@@ -60,6 +62,7 @@ interface TanimSecimiProps {
 /** Which of the user's agents a new session runs as; one that cannot run with the program says so. */
 export function TanimSecimi({ tanimlar, ajan, secili, onSec }: TanimSecimiProps) {
   const m = useEkipMetinleri();
+  const secim = useSecimMetinleri();
   const { acik, dugme, menu, degistir, kapat } = useAcilirMenu();
   useEffect(() => {
     if (acik) {
@@ -116,7 +119,14 @@ export function TanimSecimi({ tanimlar, ajan, secili, onSec }: TanimSecimiProps)
                 {tanim && <TanimAvatari tanim={tanim} boyut={AVATAR_BOYUTU} halka="transparent" />}
                 <b>{tanim?.name ?? m.ajansiz}</b>
                 {!olur && <em>{m.programlaOlmaz(AJAN_ADLARI[calistiran].ad)}</em>}
-                {olur && !buMu && tanim?.runs_on && <em>{sorulanAdi(tanim.runs_on)}</em>}
+                {olur && !buMu && tanim?.runs_on && (
+                  <em>
+                    {sorulanAdi(
+                      tanim.runs_on,
+                      tanim.effort && cabaAdi(secim, tanim.runs_on.agent, tanim.effort),
+                    )}
+                  </em>
+                )}
                 {buMu && olur && <Simge ad="check" boyut={15} kalinlik={2.4} />}
               </button>
             );

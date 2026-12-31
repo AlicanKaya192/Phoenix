@@ -127,6 +127,7 @@ impl Shared {
             permissions: agent.permissions,
             role_id: None,
             runs_on: agent.runs_on,
+            effort: agent.effort,
             character: None,
         });
         store_definitions(&self.recorder, &with_it)?;

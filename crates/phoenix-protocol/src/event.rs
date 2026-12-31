@@ -383,6 +383,10 @@ pub enum EventKind {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         runs_on: Option<AskedModel>,
+        /// How hard that model would work.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        effort: Option<String>,
     },
     AgentSuggestionSettled {
         suggestion_id: String,

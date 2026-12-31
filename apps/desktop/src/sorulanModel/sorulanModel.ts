@@ -19,8 +19,8 @@ export function secilenAdi({ agent, model }: AskedModel): string {
   return liste?.find(({ id }) => id === model)?.name ?? model;
 }
 
-/** The same with whose it is before it. */
-export function sorulanAdi(secilen: AskedModel): string {
-  const ad = secilenAdi(secilen);
+/** The same with whose it is before it, and the name of its effort behind it. */
+export function sorulanAdi(secilen: AskedModel, caba?: string): string {
+  const ad = [secilenAdi(secilen), caba].filter(Boolean).join(" · ");
   return secilen.agent === "local" ? ad : `${AJAN_ADLARI[secilen.agent].ad} · ${ad}`;
 }

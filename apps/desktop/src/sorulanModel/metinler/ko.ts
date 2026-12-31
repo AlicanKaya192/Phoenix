@@ -2,6 +2,7 @@ import type { SorulanModelMetinleri } from "./tr";
 
 export const ko: SorulanModelMetinleri = {
   yerel: "로컬",
+  model: "모델",
   modelSec: "모델 선택",
   yukleniyor: "모델을 불러오는 중…",
   alinamadi: "모델 목록을 불러오지 못했습니다.",

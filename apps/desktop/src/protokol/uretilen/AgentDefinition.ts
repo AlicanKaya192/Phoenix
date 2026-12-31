@@ -26,6 +26,11 @@ role_id: string | null,
  */
 runs_on?: AskedModel, 
 /**
+ * How hard that model works, as its CLI names it; without one the agent
+ * picks. It says nothing of any other model.
+ */
+effort?: string, 
+/**
  * The ready-made figure the windows draw it as, by its id. One they do
  * not know is drawn like none: with the first letter of the name.
  */

@@ -12,3 +12,34 @@
   color: var(--faint);
   text-align: right;
 }
+
+/* What an agent of the user's runs on: every model and every effort stands there at once. */
+
+.sm-ajan {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 4px;
+  min-width: 0;
+}
+
+.sm-ajan-bas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.sm-cipler {
+  display: grid;
+  gap: 6px;
+}
+
+.sm-baslik {
+  color: var(--faint);
+  font-size: 12.5px;
+  line-height: 18px;
+}
+
+.sm-sol {
+  text-align: left;
+}

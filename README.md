@@ -112,7 +112,7 @@ A CLI is a program that runs from the command line. Phoenix starts these program
 
 ![Four chats open side by side in one window](docs/images/side-by-side.png)
 
-You can also define agents of your own. You give each one a name, a role, permissions, rules and a character. The definition holds whichever model runs underneath.
+You can also define agents of your own. You give each one a name, a role, permissions, rules and a character. If you like, you also choose its model and how hard that works. The definition holds whichever model runs underneath.
 
 ## Permissions and security
 

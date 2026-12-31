@@ -2,10 +2,9 @@ import { useContext, useState } from "react";
 import { Anahtar } from "../ayarlar/parcalar";
 import { useEkipMetinleri } from "../ekip/metinler";
 import { YETKILER } from "../ekip/yetkiler";
-import { IkincilDugme } from "../ortak/Dugme";
 import { Simge } from "../ortak/Simge";
 import type { AgentChoice } from "../protokol/uretilen/AgentChoice";
-import { SorulanModelSecimi } from "../sorulanModel/SorulanModelSecimi";
+import { AjanModelSecimi } from "../sorulanModel/AjanModelSecimi";
 import { type AjanOnerisi, KurulumBaglami } from "./kurulumDurumu";
 import { useKurulumMetinleri } from "./metinler";
 import { useYanit } from "./useYanit";
@@ -53,19 +52,13 @@ export function AjanOnerisiKarti({ oneri }: { oneri: AjanOnerisi }) {
         <>
           <div className="kon-secim">
             <span className="kon-baslik">{m.ajan.model}</span>
-            <div className="kon-model">
-              <SorulanModelSecimi
-                cekirdek={islevler.cekirdek}
-                etiket={m.ajan.model}
-                secili={secim.runs_on ?? null}
-                onSec={(runs_on) => setSecim({ ...secim, runs_on })}
-              />
-              {secim.runs_on && (
-                <IkincilDugme onClick={() => setSecim({ permissions: secim.permissions })}>
-                  {ekip.modelsiz}
-                </IkincilDugme>
-              )}
-            </div>
+            <AjanModelSecimi
+              cekirdek={islevler.cekirdek}
+              etiket={m.ajan.model}
+              secili={secim}
+              birak={ekip.modelsiz}
+              onSec={(yeni) => setSecim(({ permissions }) => ({ permissions, ...yeni }))}
+            />
             {!secim.runs_on && <span className="bon-not">{ekip.modelYok}</span>}
           </div>
           <div className="kon-secim">

@@ -1,6 +1,7 @@
 import { DILLER, KAYNAK_DIL } from "../dil/dil";
 import { ceviriler as eklentiCevirileri } from "../eklenti/metinler";
 import type { AgentKind } from "../protokol/uretilen/AgentKind";
+import type { AgentReport } from "../protokol/uretilen/AgentReport";
 import { ceviriler as yerelCeviriler } from "../yerel/metinler";
 
 /**
@@ -12,6 +13,10 @@ export type AjanTuru = AgentKind;
 /** Whether it is given Phoenix's own tools (`AgentKind::takes_tools` of the core). */
 export const aracAlirMi = (ajan: AjanTuru | null | undefined): boolean =>
   ajan !== "local" && ajan !== "plugin";
+
+/** Whether its program is there and the user is signed in to it. */
+export const hazirMi = ({ state }: AgentReport): boolean =>
+  state.status === "ready" || state.status === "version_untested";
 
 /** The colour token each avatar is drawn with. */
 export const AVATAR_RENGI: Record<AjanTuru, string> = {

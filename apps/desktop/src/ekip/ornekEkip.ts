@@ -42,6 +42,8 @@ export const ORNEK_EKIP: Ekip = {
       permissions: BUTUN_YETKILER,
       role_id: null,
       character: "kup",
+      runs_on: { agent: "claude", model: "sonnet-5.6" },
+      effort: "high",
     },
     {
       id: "claude-opus",

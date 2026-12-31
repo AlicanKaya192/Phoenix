@@ -2,6 +2,7 @@ import type { SorulanModelMetinleri } from "./tr";
 
 export const de: SorulanModelMetinleri = {
   yerel: "Lokal",
+  model: "Modell",
   modelSec: "Modell wählen",
   yukleniyor: "Modelle werden geladen…",
   alinamadi: "Die Modellliste konnte nicht geladen werden.",

@@ -112,7 +112,7 @@ CLI, komut satırından çalışan program demektir. Phoenix bu programları sen
 
 ![Tek pencerede yan yana açık dört sohbet](../images/side-by-side.png)
 
-Kendi ajanlarını da tanımlayabilirsin. Her birine ad, rol, yetki, kural ve bir karakter verirsin. Bu tanım, altında hangi model çalışırsa çalışsın geçerli kalır.
+Kendi ajanlarını da tanımlayabilirsin. Her birine ad, rol, yetki, kural ve bir karakter verirsin. İstersen hangi modelle ve ne kadar çabayla çalışacağını da seçersin. Bu tanım, altında hangi model çalışırsa çalışsın geçerli kalır.
 
 ## Güvenlik ve izinler
 

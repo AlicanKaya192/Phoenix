@@ -112,7 +112,7 @@ CLI adalah program yang dijalankan dari baris perintah. Phoenix menjalankan prog
 
 ![Empat obrolan terbuka berdampingan dalam satu jendela](../images/side-by-side.png)
 
-Kamu juga bisa membuat agen sendiri. Masing-masing kamu beri nama, peran, izin, aturan, dan karakter. Definisi ini tetap berlaku, model apa pun yang berjalan di bawahnya.
+Kamu juga bisa membuat agen sendiri. Masing-masing kamu beri nama, peran, izin, aturan, dan karakter. Kalau mau, kamu juga memilih modelnya dan tingkat upayanya. Definisi ini tetap berlaku, model apa pun yang berjalan di bawahnya.
 
 ## Izin dan keamanan
 

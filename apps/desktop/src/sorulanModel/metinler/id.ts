@@ -2,6 +2,7 @@ import type { SorulanModelMetinleri } from "./tr";
 
 export const id: SorulanModelMetinleri = {
   yerel: "Lokal",
+  model: "Model",
   modelSec: "Pilih model",
   yukleniyor: "Memuat model…",
   alinamadi: "Daftar model tidak dapat dimuat.",

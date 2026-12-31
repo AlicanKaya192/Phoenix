@@ -112,7 +112,7 @@ Une CLI est un programme qui s’utilise en ligne de commande. Phoenix lance ces
 
 ![Quatre discussions ouvertes côte à côte dans une fenêtre](../images/side-by-side.png)
 
-Vous pouvez aussi définir vos propres agents. Vous donnez à chacun un nom, un rôle, des autorisations, des règles et un caractère. Cette définition reste valable quel que soit le modèle qui tourne en dessous.
+Vous pouvez aussi définir vos propres agents. Vous donnez à chacun un nom, un rôle, des autorisations, des règles et un caractère. Si vous le souhaitez, vous choisissez aussi son modèle et l’effort de celui-ci. Cette définition reste valable quel que soit le modèle qui tourne en dessous.
 
 ## Autorisations et sécurité
 

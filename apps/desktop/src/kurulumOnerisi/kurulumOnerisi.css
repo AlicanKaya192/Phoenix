@@ -12,17 +12,6 @@
   font-weight: 600;
 }
 
-.kon-model {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: start;
-}
-
-.kon-model .sm-secim {
-  justify-items: start;
-}
-
 .kon-yetkiler {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));

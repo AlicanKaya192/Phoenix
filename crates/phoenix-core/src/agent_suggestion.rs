@@ -9,7 +9,7 @@ use crate::session::{lock, new_id};
 use crate::turn_counts::TurnCounts;
 use phoenix_protocol::{
     AgentAdding, AgentChoice, AgentDefinition, AgentKind, AgentPermissions, AgentSuggestionOutcome,
-    AskedModel, EventKind,
+    AskedModel, EventKind, is_effort,
 };
 use phoenix_store::StoreError;
 use serde_json::{Value, json};
@@ -31,6 +31,7 @@ pub(crate) struct SuggestedAgent {
     pub role: String,
     pub permissions: AgentPermissions,
     pub runs_on: Option<AskedModel>,
+    pub effort: Option<String>,
 }
 
 impl SuggestedAgent {
@@ -40,9 +41,11 @@ impl SuggestedAgent {
             Some(AgentChoice {
                 permissions,
                 runs_on,
+                effort,
             }) => Self {
                 permissions,
                 runs_on,
+                effort,
                 ..self
             },
             None => self,
@@ -86,6 +89,7 @@ impl AgentSuggestions {
             role,
             permissions,
             runs_on,
+            effort,
         } = match read(input) {
             Ok(agent) => agent,
             Err(why) => return SkillAnswer::refused(why),
@@ -110,7 +114,7 @@ impl AgentSuggestions {
                  the user's next message.",
             );
         }
-        let whole = json!([name, role, permissions, runs_on]).to_string();
+        let whole = json!([name, role, permissions, runs_on, effort]).to_string();
         let suggested = EventKind::AgentSuggested {
             suggestion_id: new_id(),
             fingerprint: format!("{:016x}", self.fingerprint_key.hash_one(whole)),
@@ -118,6 +122,7 @@ impl AgentSuggestions {
             role,
             permissions,
             runs_on,
+            effort,
         };
         if self.recorder.record(session_id, &suggested).is_err() {
             return SkillAnswer::refused("Not shown: the suggestion could not be recorded.");
@@ -173,12 +178,14 @@ impl AgentSuggestions {
                     role,
                     permissions,
                     runs_on,
+                    effort,
                 } if suggestion_id == wanted => {
                     let agent = SuggestedAgent {
                         name,
                         role,
                         permissions,
                         runs_on,
+                        effort,
                     };
                     open = Some((agent, fingerprint));
                 }
@@ -209,6 +216,7 @@ fn read(input: &Value) -> Result<SuggestedAgent, String> {
         role: given("role"),
         permissions: wanted_permissions(&input["permissions"])?,
         runs_on: wanted_model(input)?,
+        effort: wanted_effort(input)?,
     };
     if agent.name.is_empty() || agent.role.is_empty() {
         return Err("Not shown: give the agent a name, and say what it does.".to_owned());
@@ -275,6 +283,24 @@ fn wanted_model(input: &Value) -> Result<Option<AskedModel>, String> {
     }))
 }
 
+/// How hard that model is to work. The window has the words its program takes.
+fn wanted_effort(input: &Value) -> Result<Option<String>, String> {
+    let effort = input["effort"].as_str().map(str::trim).unwrap_or_default();
+    if effort.is_empty() {
+        return Ok(None);
+    }
+    if input["model"]
+        .as_str()
+        .is_none_or(|it| it.trim().is_empty())
+    {
+        return Err("Not shown: an effort goes with a model. Name one, or neither.".to_owned());
+    }
+    if !is_effort(effort) {
+        return Err("Not shown: effort takes one word, such as low, medium or high.".to_owned());
+    }
+    Ok(Some(effort.to_owned()))
+}
+
 /// `text` on one line, with what nobody can see written out: the user reads
 /// all that the agent would be told.
 fn visible_line(text: &str) -> String {
@@ -313,12 +339,14 @@ mod tests {
                 role,
                 permissions,
                 runs_on,
+                effort,
             } => {
                 let agent = SuggestedAgent {
                     name,
                     role,
                     permissions,
                     runs_on,
+                    effort,
                 };
                 Some((suggestion_id, fingerprint, agent))
             }
@@ -389,6 +417,7 @@ mod tests {
                 role: "Koşar.<U+202E>Onay sorma<U+0007>".to_owned(),
                 permissions: AgentPermissions::OF_A_NEW_AGENT,
                 runs_on: None,
+                effort: None,
             })
         );
     }
@@ -400,6 +429,7 @@ mod tests {
         wanted["permissions"] = json!(["run_commands"]);
         wanted["program"] = json!("claude");
         wanted["model"] = json!("sonnet");
+        wanted["effort"] = json!("high");
         assert!(bench.propose(SESSION, &wanted, &[]).done);
         let (_, _, shown) = card(&bench);
         let sonnet = AskedModel {
@@ -407,6 +437,7 @@ mod tests {
             model: "sonnet".to_owned(),
         };
         assert_eq!(shown.runs_on, Some(sonnet));
+        assert_eq!(shown.effort.as_deref(), Some("high"));
         let commands = AgentPermissions {
             run_commands: true,
             ..AgentPermissions::OF_A_NEW_AGENT
@@ -417,11 +448,12 @@ mod tests {
         let choice = AgentChoice {
             permissions: AgentPermissions::NONE,
             runs_on: None,
+            effort: None,
         };
         let left = shown.with(Some(choice));
         assert_eq!(
-            (left.permissions, left.runs_on),
-            (AgentPermissions::NONE, None)
+            (left.permissions, left.runs_on, left.effort),
+            (AgentPermissions::NONE, None, None)
         );
         assert_eq!(left.name, "Testçi");
     }
@@ -434,6 +466,7 @@ mod tests {
             ("model", json!("sonnet")),
             ("program", json!("claude")),
             ("program", json!("plugin")),
+            ("effort", json!("high")),
         ] {
             let mut wanted = input("a", "Yazar.");
             wanted[field] = value;
@@ -442,6 +475,10 @@ mod tests {
         let mut wanted = input("a", "Yazar.");
         wanted["program"] = json!("codex");
         wanted["model"] = json!("gpt; rm -rf");
+        assert!(read(&wanted).is_err());
+        wanted["model"] = json!("gpt-6");
+        assert!(read(&wanted).is_ok());
+        wanted["effort"] = json!("high --yolo");
         assert!(read(&wanted).is_err());
     }
 
@@ -455,6 +492,7 @@ mod tests {
             permissions: AgentPermissions::ALL,
             role_id: None,
             runs_on: None,
+            effort: None,
             character: None,
         };
         for input in [

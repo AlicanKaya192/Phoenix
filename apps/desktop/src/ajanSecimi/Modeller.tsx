@@ -29,7 +29,10 @@ export function modelleriBol(
  * Claude's CLI calls its own choice "Default (recommended)" and says in the description which
  * model that is; the user is to see the model.
  */
-function adlari(model: AgentModel, m: SecimMetinleri): { ad: string; rozet: string | null } {
+export function modelAdlari(
+  model: AgentModel,
+  m: SecimMetinleri,
+): { ad: string; rozet: string | null } {
   if (!model.is_default) {
     return { ad: model.name, rozet: null };
   }
@@ -58,7 +61,7 @@ export function ModelSatirlari({
 }: ModelSatirlariProps) {
   const m = useSecimMetinleri();
   return modeller.map((model, sira) => {
-    const { ad, rozet } = adlari(model, m);
+    const { ad, rozet } = modelAdlari(model, m);
     return (
       <Secenek
         key={model.id}

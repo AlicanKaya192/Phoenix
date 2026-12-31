@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from "react";
 import { useModelListeleri } from "../../ajanSecimi/modelListeleri";
 import { AcilirSecim } from "../../ayarlar/AcilirSecim";
 import { TanimAvatari } from "../../ekip/TanimAvatari";
-import { AJAN_ADLARI, type AjanTuru, aracAlirMi } from "../../ortak/ajanlar";
+import { AJAN_ADLARI, type AjanTuru, aracAlirMi, hazirMi } from "../../ortak/ajanlar";
 import { SimgeDugmesi } from "../../ortak/Dugme";
 import { useIlkOdak } from "../../ortak/pencereOdagi";
 import { Simge } from "../../ortak/Simge";
@@ -38,10 +38,6 @@ interface BaslatPaneliProps {
 
 /** The option that leaves the model to the agent. */
 const VARSAYILAN = "";
-
-function hazirMi(rapor: AgentReport): boolean {
-  return rapor.state.status === "ready" || rapor.state.status === "version_untested";
-}
 
 /** Starts an agent from a card: who it is, where it works and what it may do there. */
 export function BaslatPaneli({

@@ -18,6 +18,7 @@ fn an_agent(name: &str) -> AgentDefinition {
         permissions: AgentPermissions::ALL,
         role_id: None,
         runs_on: None,
+        effort: None,
         character: None,
     }
 }
@@ -216,6 +217,29 @@ async fn recipe_that_is_not_as_approved_or_has_no_agent_starts_nothing() {
             "not even the first step starts"
         );
     }
+}
+
+#[tokio::test]
+async fn step_works_as_hard_as_its_agent_was_told_to() {
+    let rig = rig("tarif-caba");
+    rig.recipe(TWO_STEPS).await;
+    let mut agents = vec![an_agent("Yazar"), an_agent("Okur")];
+    agents[0].runs_on = Some(AskedModel {
+        agent: AgentKind::Claude,
+        model: "opus".to_owned(),
+    });
+    agents[0].effort = Some("high".to_owned());
+    rig.core
+        .save_agent_definitions(agents.clone())
+        .await
+        .expect("they are kept");
+    rig.recipe_run(&[]).await.expect("it starts");
+    let launch = rig.launched();
+    assert_eq!(launch.model.as_deref(), Some("opus"));
+    assert_eq!(launch.effort.as_deref(), Some("high"));
+
+    agents[0].effort = Some("high --yolo".to_owned());
+    assert!(rig.core.save_agent_definitions(agents).await.is_err());
 }
 
 #[tokio::test]

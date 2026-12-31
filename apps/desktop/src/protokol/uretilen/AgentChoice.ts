@@ -9,4 +9,8 @@ export type AgentChoice = { permissions: AgentPermissions,
 /**
  * `None`: whichever model the user picks when they start it.
  */
-runs_on?: AskedModel, };
+runs_on?: AskedModel, 
+/**
+ * How hard that model works; `None` leaves it to the agent.
+ */
+effort?: string, };
