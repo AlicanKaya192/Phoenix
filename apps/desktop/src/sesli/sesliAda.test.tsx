@@ -39,7 +39,7 @@ const ACIK: SesliAyari = {
 let duy: (haber: KulakHaberi) => void;
 let ses: (haber: SesHaberi) => void;
 let goster: (cevap: EkranCevabi) => void;
-let dosyaVar: { hearing: boolean; speaking: boolean; on_card?: boolean };
+let dosyaVar: { hearing: boolean; speaking: boolean; on_card?: boolean; chinese?: boolean };
 const sesli = {
   kulakAyarla: vi.fn(
     async (dil: string | null): Promise<KulakDurumu> =>
@@ -67,6 +67,7 @@ const sesli = {
     speaking: { is_there: dosyaVar.speaking, bytes: 400_000_000 },
     on_card:
       dosyaVar.on_card === undefined ? null : { is_there: dosyaVar.on_card, bytes: 1_900_000_000 },
+    chinese: { is_there: dosyaVar.chinese ?? false, bytes: 177_000_000 },
   })),
   sesDosyalariniIndir: vi.fn<SesliKabuk["sesDosyalariniIndir"]>(),
   indirmeyiDurdur: vi.fn(async () => {}),
@@ -1537,6 +1538,31 @@ describe("the settings of speaking", () => {
     sesli.kulakAyarla.mockClear();
     await act(async () => bitir("done"));
     expect(sesli.kulakAyarla.mock.calls).toEqual([["tr"]]);
+    expect(screen.queryByRole("button", { name: "İndir" })).toBeNull();
+  });
+
+  it("speaks each language of the interface, and fetches a voice of its own only for Chinese", async () => {
+    dosyaVar.chinese = false;
+    sesli.sesDosyalariniIndir.mockImplementation(async () => {
+      dosyaVar.chinese = true;
+      return "done";
+    });
+    await ayarlar(ACIK);
+    const sec = async (ad: string) => {
+      await userEvent.click(screen.getByRole("button", { name: /^Konuştuğun dil:/ }));
+      expect(screen.getAllByRole("option")).toHaveLength(10);
+      await userEvent.click(screen.getByRole("option", { name: new RegExp(ad) }));
+    };
+
+    await sec("Almanca");
+    expect(sesli.kulakAyarla.mock.lastCall).toEqual(["de"]);
+    expect(kayitliSesli("tr").dil).toBe("de");
+    expect(screen.queryByText("Çince sesi")).toBeNull();
+
+    await sec("Çince");
+    expect(screen.getByText("Çince sesi")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "İndir" }));
+    expect(sesli.sesDosyalariniIndir.mock.lastCall?.[0]).toBe("chinese");
     expect(screen.queryByRole("button", { name: "İndir" })).toBeNull();
   });
 

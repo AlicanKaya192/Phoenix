@@ -73,7 +73,7 @@ Phoenix를 부르면 아일랜드의 “듣고 있어요” 아래에 지금 이
 - 사용 중인 창의 화면은 에이전트의 모델로 전송됩니다. Claude, Codex, Gemini는 컴퓨터를 사용할 수 있고, 로컬 모델은 사용할 수 없습니다.
 - `Ctrl+Alt+Esc`를 누르면 어떤 프로그램을 쓰고 있든 에이전트의 컴퓨터 사용이 바로 멈춥니다.
 - 아일랜드의 마이크 버튼은 듣기를 완전히 끕니다. 진행 중인 일은 계속됩니다.
-- Phoenix는 튀르키예어와 영어를 알아듣습니다. 답은 여성이나 남성의 목소리로 듣거나 화면의 글로 볼 수 있습니다. 목소리는 내 컴퓨터에서 AI가 만듭니다.
+- Phoenix는 인터페이스의 10개 언어를 알아듣고 말합니다. 인터페이스가 튀르키예어이면 튀르키예어로, 아니면 영어로 시작하며 다른 언어는 설정에서 고릅니다. 중국어 목소리는 따로 받습니다. 답은 여성이나 남성의 목소리로 듣거나 화면의 글로 볼 수 있습니다. 목소리는 내 컴퓨터에서 AI가 만듭니다.
 
 ### 아일랜드의 다른 기능
 
@@ -280,7 +280,7 @@ node tools/installer.mjs
 - **Phoenix는 유료인가요?** 아니요. Claude, Codex, Gemini를 쓰려면 본인 계정이 필요하며, 해당 서비스의 요금과 한도가 적용됩니다. 로컬 모델은 계정이 필요 없습니다.
 - **내 계정의 비밀번호를 볼 수 있나요?** 아니요. 로그인은 에이전트 자체 화면에서 합니다. Phoenix는 로그인 정보를 보지도 저장하지도 않습니다.
 - **마이크가 항상 켜져 있나요?** 음성 대화는 처음에 꺼져 있습니다. 켜면 마이크가 계속 켜진 채 “Phoenix”라는 말을 기다립니다. 음성은 컴퓨터에서 처리되며 녹음은 남지 않습니다. 아일랜드의 버튼으로 언제든 끌 수 있습니다.
-- **어떤 언어로 말할 수 있나요?** Phoenix에게는 튀르키예어와 영어로 말할 수 있습니다. 메시지 입력란의 마이크는 인터페이스의 10개 언어에서 작동합니다.
+- **어떤 언어로 말할 수 있나요?** Phoenix에게도 메시지 입력란의 마이크에도 인터페이스의 10개 언어로 말할 수 있습니다. 알림, 날씨, 화면 스크롤처럼 바로 처리되는 일은 대부분 튀르키예어와 영어로 되고, 다른 언어에서는 에이전트가 합니다.
 - **인터넷 없이도 작동하나요?** 로컬 모델과의 대화는 인터넷 없이 됩니다. 음성 모델도 한 번 내려받으면 인터넷이 필요 없습니다. Claude, Codex, Gemini는 인터넷이 필요합니다.
 - **집 밖에서 휴대폰으로 연결할 수 있나요?** 아니요. 휴대폰과 컴퓨터가 같은 네트워크에 있어야 합니다.
 - **에이전트가 무언가를 망가뜨리면 어떻게 하나요?** git 저장소가 있는 폴더에서는 체크포인트로 되돌릴 수 있습니다. `.env` 같은 비밀 파일은 체크포인트에 포함되지 않습니다. git 저장소가 없는 폴더에서는 체크포인트가 만들어지지 않습니다.
@@ -292,7 +292,7 @@ Phoenix는 무료이며 소스는 [Apache License 2.0](../../LICENSE)에 따라 
 Phoenix는 독립 프로젝트입니다. Claude Code, Codex, Gemini와 함께 작동하며 Anthropic, OpenAI, Google과는 관련이 없습니다. 이름과 로고는 각 소유자의 것입니다.
 
 - 음성은 [Whisper](https://github.com/openai/whisper)가 글로 바꾸며, [whisper.cpp](https://github.com/ggml-org/whisper.cpp)로 실행됩니다.
-- Phoenix의 목소리는 [Supertonic](https://github.com/supertone-inc/supertonic)이 만들고, 튀르키예어 여성 목소리는 [EMA Lightning](https://huggingface.co/canberkkkkkk/ema-lightning)이 만듭니다. 이 목소리들은 AI가 만든 것이며, 실제 사람의 목소리로 내세워서는 안 됩니다.
+- Phoenix의 목소리는 [Supertonic](https://github.com/supertone-inc/supertonic)이 만들고, 튀르키예어 여성 목소리는 [EMA Lightning](https://huggingface.co/canberkkkkkk/ema-lightning)이 만듭니다. 이 목소리들은 AI가 만든 것이며, 실제 사람의 목소리로 내세워서는 안 됩니다. 중국어 목소리는 [MeloTTS](https://github.com/myshell-ai/MeloTTS)가 만듭니다.
 - 날씨 데이터는 [Open-Meteo.com](https://open-meteo.com/)에서 제공합니다.
 
 다른 프로젝트에서 가져온 코드와 그 라이선스는 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)에 정리되어 있습니다. 음성 모델의 라이선스는 [licenses](../../licenses) 폴더에 있습니다.

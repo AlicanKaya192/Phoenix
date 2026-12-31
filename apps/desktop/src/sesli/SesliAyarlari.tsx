@@ -2,14 +2,20 @@ import { useContext } from "react";
 import { useAdaSorMetinleri } from "../adaSor/metinler";
 import { AcilirSecim } from "../ayarlar/AcilirSecim";
 import { Anahtar, Grup, Satir, Secim } from "../ayarlar/parcalar";
-import { DilBaglami } from "../dil/dil";
+import { type Dil, DilBaglami } from "../dil/dil";
 import { IkincilDugme } from "../ortak/Dugme";
 import type { SesParcasi } from "./kabuk";
-import { type SesliMetinleri, useSesliMetinleri } from "./metinler";
+import { ceviriler, type SesliMetinleri, useSesliMetinleri } from "./metinler";
 import { SesliBaglami, type SesliSecimi } from "./SesliSaglayici";
 import { CEVAP_YOLLARI, MIKROFON_TUSLARI, SESLER, SESLI_DILLER } from "./sesliAyari";
 
 const MEGABAYT = 1_000_000;
+
+/** A language by its name in the one the page is in. */
+function dilAdi(hangi: Dil, sayfa: Dil): string {
+  const ad = new Intl.DisplayNames(sayfa, { type: "language" }).of(hangi) ?? hangi;
+  return ad.charAt(0).toLocaleUpperCase(sayfa) + ad.slice(1);
+}
 
 /** Speaking with Phoenix, on the island's settings page; nothing where it cannot be done. */
 export function SesliAyarlari({ adaAcik }: { adaAcik: boolean }) {
@@ -97,10 +103,10 @@ export function SesliAyarlari({ adaAcik }: { adaAcik: boolean }) {
               onSec={(mikrofonTusu) => onDegistir({ mikrofonTusu })}
             />
           </Satir>
-          <Satir ad={m.dil}>
-            <Secim
+          <Satir ad={m.dil} aciklama={m.dilAciklama}>
+            <AcilirSecim
               etiket={m.dil}
-              secenekler={SESLI_DILLER.map((deger) => ({ deger, ad: m.diller[deger] }))}
+              secenekler={SESLI_DILLER.map((deger) => ({ deger, ad: dilAdi(deger, dil) }))}
               secili={ayar.dil}
               onSec={(yeni) => onDegistir({ dil: yeni })}
             />
@@ -120,10 +126,20 @@ export function SesliAyarlari({ adaAcik }: { adaAcik: boolean }) {
               onDegistir={(sormadan) => onDegistir({ sormadan })}
             />
           </Satir>
+          {ayar.cevap === "sesli" &&
+            ayar.dil === "zh" &&
+            !eksik("speaking") &&
+            eksik("chinese") && (
+              <Satir ad={m.cinceSes} aciklama={dosyaYazisi("chinese", m.cinceDosyasi)}>
+                {indirme("chinese")}
+              </Satir>
+            )}
           {ayar.cevap === "sesli" ? (
             <Satir ad={m.ses} aciklama={dosyaYazisi("speaking", m.sesDosyasi) ?? m.sesAciklama}>
               {indirme("speaking") || (
-                <IkincilDugme onClick={() => sesli.onDene(m.ornek)}>{m.dene}</IkincilDugme>
+                <IkincilDugme onClick={() => sesli.onDene(ceviriler[ayar.dil].ayar.ornek)}>
+                  {m.dene}
+                </IkincilDugme>
               )}
               <Secim
                 etiket={m.ses}

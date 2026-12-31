@@ -1,8 +1,9 @@
+import { EK_DILLER, ekDil, sadeEk } from "./diller";
 import { type HatirlatmaEmri, hatirlatmaEmri } from "./hatirlatici";
 import { type Hava, type HavaSorusu, havaSorusu } from "./hava";
 import { yalin } from "./karsiliklar";
 import { rakamla, sayi } from "./sayi";
-import type { SesliDil } from "./sesliAyari";
+import type { AnaDil, SesliDil } from "./sesliAyari";
 import { aramaAdresi, oradaAcilsinMi, siteAdresi } from "./siteler";
 import { type Tarayici, tarayicida, tarayiciTercihi } from "./tarayici";
 
@@ -16,7 +17,7 @@ export type HemenIstek =
   /** Without a browser, in the one the system opens a link in. */
   | { do: "browse"; address: string; browser?: Tarayici }
   /** `date` is `null` for today, else year, month and day. */
-  | { do: "weather"; place: string; language: SesliDil; date: string | null };
+  | { do: "weather"; place: string; language: AnaDil; date: string | null };
 
 /** What is wished with nothing to be said beside it. */
 type Yalin =
@@ -284,6 +285,9 @@ const GIR: readonly RegExp[] = [/^(.+?)(?: sitesine)? (?:gir|git)$/, /^go to (.+
  * than an agent could be asked. `null` leaves it to the agent.
  */
 export function anlikEmir(metin: string): AnlikEmir | null {
+  if (ekDil()) {
+    return ekEmri(metin);
+  }
   const soz = yalin(metin);
   if (SAAT.some((biri) => biri.test(soz))) {
     return { tur: "saat" };
@@ -307,6 +311,31 @@ export function anlikEmir(metin: string): AnlikEmir | null {
   return istek && { tur: "kabuk", istek };
 }
 
+/** A longer one is no name, but the beginning of more that is wished. */
+const EN_UZUN_AD = 24;
+
+/** The same in a language beside Turkish and English. */
+function ekEmri(metin: string): AnlikEmir | null {
+  const ek = ekDil();
+  const soz = sadeEk(metin);
+  const emir = ek?.emirler.find(([, kalip]) => kalip.test(soz))?.[0];
+  if (emir === "saat" || emir === "tarih") {
+    return { tur: emir };
+  }
+  if (emir) {
+    return emir === "yeniSohbet" ? null : { tur: "kabuk", istek: { do: emir } };
+  }
+  const name = yakalanan(ek?.ac ?? [], soz);
+  if (name === null || name.length > EN_UZUN_AD) {
+    return null;
+  }
+  const address = siteAdresi(name);
+  return {
+    tur: "kabuk",
+    istek: { do: "open", name, ...(address !== null && { address }) },
+  };
+}
+
 /** The sentence before names what is not wanted, and alone it is a riddle. */
 const YERINE = /kullanma[.!]?\s+(?=\S)|(?:don't|do not) use [^.!]+[.!]\s+(?=\S)/i;
 
@@ -319,7 +348,7 @@ export function anlikEmirler(metin: string): { emir: AnlikEmir; soz: string }[] 
   if (tarayici) {
     return [{ emir: { tur: "tarayici", tarayici }, soz: metin }];
   }
-  const sozler = metin.split(/(?<=[.!?…])\s+/).filter(Boolean);
+  const sozler = metin.split(/(?<=[.!?…])\s+|(?<=[。！？])/).filter(Boolean);
   const emirler = sozler.flatMap((soz) => {
     const emir = anlikEmir(soz);
     return emir ? [{ emir, soz }] : [];
@@ -404,6 +433,9 @@ export function saatYazisi(tur: "saat" | "tarih", an: Date, dil: string): string
 }
 
 export function saatSozu(an: Date, dil: SesliDil): string {
+  if (dil !== "tr" && dil !== "en") {
+    return EK_DILLER[dil].saat(saatYazisi("saat", an, dil));
+  }
   const [saat, dakika] = [an.getHours(), an.getMinutes()];
   const az = dakika > 0 && dakika < 10;
   if (dil === "tr") {
@@ -418,6 +450,9 @@ export function tarihSozu(an: Date, dil: SesliDil): string {
   const adi = (secenek: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat(dil, secenek).format(an);
   const [gun, ay] = [adi({ weekday: "long" }), adi({ month: "long" })];
+  if (dil !== "tr" && dil !== "en") {
+    return EK_DILLER[dil].tarih(saatYazisi("tarih", an, dil));
+  }
   const kaci = sayi(an.getDate(), dil);
   return dil === "tr" ? `Bugün ${kaci} ${ay}, ${gun}.` : `Today is ${gun}, ${ay} ${kaci}.`;
 }

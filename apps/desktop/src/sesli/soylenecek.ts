@@ -10,9 +10,14 @@ const KISALTMA =
  * long as nothing follows a number, nobody can tell.
  */
 const BITIRMEZ = `(?<!(?:^|[\\s("'])${KISALTMA}\\.)(?!(?<=\\d\\.)\\s+(?:\\p{Ll}|$))`;
+/** In Japanese and Chinese no space follows. */
+const BITISIK_SONU = "[。！？][」』”’）]*";
 /** The end of a sentence or of a line, with the space after it. */
-const CUMLE_SONU = new RegExp(`${SONU}${BITIRMEZ}\\s+|\\n+`, "gu");
-const CUMLE_ARASI = new RegExp(`(?<=${SONU})${BITIRMEZ}\\s+|\\n+`, "u");
+const CUMLE_SONU = new RegExp(`${SONU}${BITIRMEZ}\\s+|${BITISIK_SONU}\\s*|\\n+`, "gu");
+const CUMLE_ARASI = new RegExp(
+  `(?<=${SONU})${BITIRMEZ}\\s+|(?<=${BITISIK_SONU})(?![」』”’）])|\\n+`,
+  "u",
+);
 
 /**
  * What can be said by now of an answer that still grows, after its first `soylenen` letters: whole

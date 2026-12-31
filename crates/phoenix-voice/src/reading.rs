@@ -2,6 +2,7 @@
 //! voice takes a sign for whatever it likes, and swallows some. Whatever none
 //! of this knows stays as it is: a word is never left out.
 
+use crate::counted::in_words;
 use crate::numbers::{
     Tongue, behind_the_point, in_order, named, one_by_one, whole, with_ending, year_in_english,
 };
@@ -108,10 +109,10 @@ const LETTERS_ALL_THE_SAME: [&str; 3] = ["AB", "ABD", "USB"];
 
 /// `text` as it is said in `language`, line by line.
 pub fn read_out(text: &str, language: &str) -> String {
-    let tongue = if language == "tr" {
-        Tongue::Turkish
-    } else {
-        Tongue::English
+    let tongue = match language {
+        "tr" => Tongue::Turkish,
+        "en" => Tongue::English,
+        _ => return in_words(text, language),
     };
     let lines: Vec<String> = text.lines().map(|line| read_line(line, tongue)).collect();
     lines.join("\n")

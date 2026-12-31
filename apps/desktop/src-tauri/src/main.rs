@@ -16,6 +16,7 @@ mod files;
 mod folders;
 mod island;
 mod kept_file;
+mod language;
 mod links;
 mod marks;
 mod notices;
@@ -379,6 +380,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(language::tell_windows())
         .manage(discord::Presence::default())
         .manage(tray::TrayMenu::default())
         .manage(island::Island::default())

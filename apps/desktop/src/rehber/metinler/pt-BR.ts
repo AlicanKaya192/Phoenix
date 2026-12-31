@@ -44,7 +44,7 @@ export const ptBR: RehberMetinleri = {
     ad: "Falar",
     baslik: "Diga primeiro “Phoenix”, depois o que você quer",
     metin:
-      "O microfone espera só pelo nome, então comece cada pedido com “Phoenix”. Quando a ilha abre, ele ouviu você. Abaixo aparece com qual modelo você está falando. Dá para interromper do mesmo jeito enquanto ele trabalha. Ele entende turco e inglês; sua voz vira texto neste computador e não é guardada.",
+      "O microfone espera só pelo nome, então comece cada pedido com “Phoenix”. Quando a ilha abre, ele ouviu você. Abaixo aparece com qual modelo você está falando. Dá para interromper do mesmo jeito enquanto ele trabalha. Os arquivos de voz são baixados uma vez, nas configurações. Turco e inglês já vêm prontos, e os outros oito idiomas você escolhe nas configurações; a voz em chinês é baixada à parte. Sua voz vira texto neste computador e não é guardada.",
     dugme: "Ativar a fala",
     ornekler: [
       { soz: "Phoenix, open the calculator", ne: "Abre programas e os usa" },

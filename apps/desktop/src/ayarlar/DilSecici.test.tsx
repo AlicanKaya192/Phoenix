@@ -79,6 +79,18 @@ describe("baslangicDili", () => {
     expect(baslangicDili(["fr-CA"], depo("ja"))).toBe("ja");
   });
 
+  it("begins in the language picked in the installer, until another one is picked", () => {
+    window.__PHOENIX_DIL__ = "de";
+    try {
+      expect(baslangicDili(["fr-CA"], depo(null))).toBe("de");
+      expect(baslangicDili(["fr-CA"], depo("ja"))).toBe("ja");
+      window.__PHOENIX_DIL__ = "xx";
+      expect(baslangicDili(["fr-CA"], depo(null))).toBe("fr");
+    } finally {
+      window.__PHOENIX_DIL__ = undefined;
+    }
+  });
+
   it("passes over a value it does not know and a storage it cannot read", () => {
     const kapali = {
       getItem: () => {

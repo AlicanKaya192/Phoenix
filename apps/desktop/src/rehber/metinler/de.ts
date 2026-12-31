@@ -47,7 +47,7 @@ export const de: RehberMetinleri = {
     ad: "Sprechen",
     baslik: "Sag zuerst „Phoenix“, dann deinen Wunsch",
     metin:
-      "Das Mikrofon wartet nur auf den Namen, beginne deshalb jeden Wunsch mit „Phoenix“. Öffnet sich die Insel, hat es dich gehört. Darunter steht, mit welchem Modell du sprichst. Genauso kannst du es bei der Arbeit unterbrechen. Es versteht Türkisch und Englisch; deine Stimme wird auf diesem Computer in Text umgewandelt und nicht gespeichert.",
+      "Das Mikrofon wartet nur auf den Namen, beginne deshalb jeden Wunsch mit „Phoenix“. Öffnet sich die Insel, hat es dich gehört. Darunter steht, mit welchem Modell du sprichst. Genauso kannst du es bei der Arbeit unterbrechen. Die Stimmdateien lädst du einmal in den Einstellungen. Türkisch und Englisch sind bereit, die anderen acht Sprachen wählst du in den Einstellungen; die chinesische Stimme wird eigens geladen. Deine Stimme wird auf diesem Computer in Text umgewandelt und nicht gespeichert.",
     dugme: "Sprechen einschalten",
     ornekler: [
       { soz: "Phoenix, open the calculator", ne: "Öffnet Programme und bedient sie" },

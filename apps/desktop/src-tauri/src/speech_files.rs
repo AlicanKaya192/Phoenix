@@ -20,6 +20,8 @@ const HEARING_ON_CARD: &str = "https://huggingface.co/onnx-community/whisper-lar
 const SPEAKING: &str = "https://huggingface.co/Supertone/supertonic-3/resolve/3cadd1ee6394adea1bd021217a0e650ede09a323/";
 /// The woman's voice where she speaks Turkish.
 const SPEAKING_TURKISH: &str = "https://huggingface.co/ozcancelik/ema-lightning-onnx/resolve/13c431db0356b2f7fafb1247cd823ec0d777c820/";
+/// Chinese has a voice of its own, which is fetched only where it is spoken.
+const SPEAKING_CHINESE: &str = "https://huggingface.co/csukuangfj/vits-melo-tts-zh_en/resolve/a0d5c6a264c0ef92d70d8661d8cc502d79627cd6/";
 const FOLDER: &str = "speech";
 const LOOK_EVERY: Duration = Duration::from_millis(250);
 /// Given up when less than this comes in a second, for so many seconds.
@@ -32,6 +34,7 @@ pub enum Part {
     /// Hearing on the graphics card. It works without.
     OnCard,
     Speaking,
+    Chinese,
 }
 
 struct Model {
@@ -165,6 +168,27 @@ const SPOKEN_IN_TURKISH: &[Model] = &[
     ),
 ];
 
+const SPOKEN_IN_CHINESE: &[Model] = &[
+    model(
+        SPEAKING_CHINESE,
+        "tokens.txt",
+        655,
+        "d18664a7e12bd7ea1022ddaf951e534e136815016c5a809d6b64156bffb4369d",
+    ),
+    model(
+        SPEAKING_CHINESE,
+        "lexicon.txt",
+        6_837_671,
+        "7236884b02435ac5d10cf69b4be40a61b45aa676b5300f0e412f185748fee528",
+    ),
+    model(
+        SPEAKING_CHINESE,
+        "model.onnx",
+        170_429_550,
+        "bf30582eb1b012250a35b1a4a80e7dfbcf8485e7bb9de0d95efbbeef0e4ad86d",
+    ),
+];
+
 /// Whether there is a graphics card worth fetching models for.
 pub fn has_card() -> bool {
     #[cfg(windows)]
@@ -181,6 +205,8 @@ impl Part {
         match self {
             Self::Hearing | Self::OnCard => "hearing",
             Self::Speaking => "speaking",
+            // `Voices` looks for it beside the folder of the other models.
+            Self::Chinese => "speaking/chinese",
         }
     }
 
@@ -190,6 +216,7 @@ impl Part {
             Self::Hearing => (HEARD, [].as_slice()),
             Self::OnCard => (ON_CARD, [].as_slice()),
             Self::Speaking => (SPOKEN, SPOKEN_IN_TURKISH),
+            Self::Chinese => (SPOKEN_IN_CHINESE, [].as_slice()),
         };
         models.iter().chain(more)
     }
@@ -261,6 +288,7 @@ pub struct PartState {
 pub struct States {
     hearing: PartState,
     speaking: PartState,
+    chinese: PartState,
     /// `None` without a card worth it.
     on_card: Option<PartState>,
 }
@@ -275,6 +303,7 @@ pub async fn speech_files(app: AppHandle) -> Result<States, String> {
     Ok(States {
         hearing: state(Part::Hearing),
         speaking: state(Part::Speaking),
+        chinese: state(Part::Chinese),
         on_card: has_card().then(|| state(Part::OnCard)),
     })
 }

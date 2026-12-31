@@ -78,12 +78,10 @@ export function voiceHooks(hooks, models, folder) {
       `  File "/oname=${name}" "${from}"`,
     ];
   });
-  return [
-    hooks,
-    "!macro NSIS_HOOK_POSTINSTALL",
-    ...files,
-    '  SetOutPath "$INSTDIR"',
-    "!macroend",
-    "",
-  ].join("\r\n");
+  const after = "!macro NSIS_HOOK_POSTINSTALL";
+  const [before, own, more] = hooks.split(after);
+  if (own === undefined || more !== undefined) {
+    throw new Error("installer.nsh has to have one macro for what comes after the files");
+  }
+  return [before + after, ...files, `  SetOutPath "$INSTDIR"${own}`].join("\r\n");
 }

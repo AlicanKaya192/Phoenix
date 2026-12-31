@@ -42,7 +42,7 @@ describe("what is kept of the choices", () => {
       mikrofonTusu: "kapali",
     });
     expect(kayitliSesli("de", depo("{bozuk")).acik).toBe(false);
-    const bozuk = '{"acik":"evet","dil":"fr","cevap":1,"ses":"../F1"}';
+    const bozuk = '{"acik":"evet","dil":"nl","cevap":1,"ses":"../F1"}';
     expect(kayitliSesli("de", depo(bozuk))).toEqual({
       acik: false,
       dil: "en",
@@ -275,6 +275,17 @@ describe("speaking with Phoenix", () => {
     vi.clearAllMocks();
     kabuk.soyle.mockResolvedValue(true);
     an = 1_000;
+  });
+
+  it("hears and answers in the language that was chosen for it", async () => {
+    kur({ ...SESLI, dil: "de" });
+    await act(async () => duy({ told: "wants", text: "Wie spät ist es?" }));
+    expect(soylenenler().at(-1)).toMatch(/^Es ist .+ Uhr\.$/);
+    expect(kabuk.soyle.mock.lastCall?.[2]).toBe("de");
+    expect(SOR.sor).not.toHaveBeenCalled();
+
+    await act(async () => duy({ told: "wants", text: "Schreibe ein Gedicht über den Regen." }));
+    expect(SOR.sor.mock.lastCall?.[0]).toBe("Schreibe ein Gedicht über den Regen.");
   });
 
   describe("what stood in the way on 25 December", () => {

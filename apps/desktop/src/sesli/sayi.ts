@@ -1,6 +1,6 @@
-import type { SesliDil } from "./sesliAyari";
+import type { AnaDil, SesliDil } from "./sesliAyari";
 
-const SAYILAR: Record<SesliDil, { birler: string[]; onlar: string[]; ara: string }> = {
+const SAYILAR: Record<AnaDil, { birler: string[]; onlar: string[]; ara: string }> = {
   tr: {
     birler: ["sıfır", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz"],
     onlar: [
@@ -33,7 +33,7 @@ const SAYILAR: Record<SesliDil, { birler: string[]; onlar: string[]; ara: string
 };
 
 /** A number up to a hundred in words: the voice swallows some that are written in digits. */
-export function sayi(kac: number, dil: SesliDil): string {
+export function sayi(kac: number, dil: AnaDil): string {
   const { birler, onlar, ara } = SAYILAR[dil];
   const biri = birler[kac];
   if (biri !== undefined) {
@@ -45,6 +45,9 @@ export function sayi(kac: number, dil: SesliDil): string {
 
 /** A model's name as it is said: "Opus 5.6" is swallowed where it is written in digits. */
 export function adiSesli(ad: string, dil: SesliDil): string {
+  if (dil !== "tr" && dil !== "en") {
+    return ad.replace(/-/g, " ");
+  }
   return ad
     .replace(/-/g, " ")
     .replace(/(?<=\d)\.(?=\d)/g, dil === "tr" ? " nokta " : " point ")

@@ -366,9 +366,16 @@ const HANGI: readonly RegExp[] = [
 const SINIR = /[,;:!?]|\.(?!\d)|\s(?=(?:ve|and|then|sonra)\s)|(?<=\sge[çc](?:elim|sene)?)\s/giu;
 const BAGLAC = /^[\s,.:;!?]+|^(?:(?:ve|and|then|sonra)\s+)+/iu;
 
+/** The names as the ear writes them in other letters. */
+const BASKA_HARFLERLE =
+  /опус|сонн?ет|хайку|джемин|кодекс|клод|オーパス|オパス|ソネット|ハイク|ジェミニ|コーデックス|クロード|오푸스|소넷|소네트|하이쿠|제미나이|코덱스|클로드|克劳德|双子座/u;
+
 /** Whether a model or an agent is named in it at all. */
 export function modelAnilirMi(metin: string, modeller: AjanModelleri): boolean {
   const hazine = adHazinesi(adaylar(modeller));
+  if (BASKA_HARFLERLE.test(metin.toLowerCase())) {
+    return true;
+  }
   return kelimeler(metin).some((ham) => {
     const soz = sade(ham);
     return MODEL.test(soz) || (!YANINDA.has(soz) && soylenenAd(soz, hazine) !== null);

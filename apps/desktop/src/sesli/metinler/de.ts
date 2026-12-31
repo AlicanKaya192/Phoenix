@@ -69,7 +69,11 @@ export const de: SesliMetinleri = {
       gone: "Das Zuhören hat aufgehört. Schalte es aus und wieder ein.",
     },
     dil: "Deine Sprache",
-    diller: { tr: "Türkisch", en: "Englisch" },
+    dilAciklama:
+      "Die Sprachdateien sind gemeinsam, du musst nichts weiter laden. Außer auf Türkisch und Englisch erledigt der Agent und nicht Phoenix Dinge wie Erinnerungen und das Wetter; das dauert etwas länger.",
+    cinceSes: "Chinesische Stimme",
+    cinceDosyasi: (boyut: string) =>
+      `Um Antworten auf Chinesisch zu hören, muss eine eigene Stimmdatei geladen werden: ${boyut}, einmal, von huggingface.co. Bis dahin stehen Antworten auf dem Bildschirm. In dieser Sprache gibt es nur eine Frauenstimme.`,
     cevap: "Antworten",
     cevapAciklama:
       "So kommt die Antwort, wenn du sprichst. Ein so begonnener Chat wird ohne Nachfrage im Vault gespeichert, außer „Nie speichern“ ist gewählt.",

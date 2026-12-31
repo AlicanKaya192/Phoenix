@@ -41,7 +41,9 @@ fn sentences(line: &str) -> Vec<&str> {
                 .split_whitespace()
                 .last()
                 .is_some_and(is_short_for);
-        if letter.is_whitespace() && ends {
+        // In Japanese and Chinese no space follows.
+        let ends = ends || matches!(before, '。' | '！' | '？') && !"」』”’）".contains(letter);
+        if ends && (letter.is_whitespace() || !matches!(before, '.' | '!' | '?' | '…')) {
             found.push(line[from..at].trim());
             from = at;
         }
@@ -200,6 +202,11 @@ const ENGLISH: &[&str] = &[
 
 /// Whether an answer is Turkish or English; `meant` where it does not show.
 pub fn language_of<'a>(text: &str, meant: &'a str) -> &'a str {
+    // The words of other languages are not known here, and some are English
+    // ones too: "was" and "in" are German.
+    if !matches!(meant, "tr" | "en") {
+        return meant;
+    }
     let words: Vec<String> = text
         .split(|it: char| !it.is_alphanumeric())
         .map(str::to_lowercase)
@@ -314,5 +321,6 @@ mod tests {
         assert_eq!(language_of("Turn it on.", "tr"), "en");
         assert_eq!(language_of("Paint", "tr"), "tr");
         assert_eq!(language_of("Paint", "en"), "en");
+        assert_eq!(language_of("Was ist in der Datei?", "de"), "de");
     }
 }

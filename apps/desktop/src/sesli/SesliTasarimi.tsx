@@ -89,6 +89,7 @@ export const ORNEK_SESLI: SesliSecimi = {
     hearing: { is_there: true, bytes: 633_748_820 },
     speaking: { is_there: false, bytes: 433_895_517 },
     on_card: { is_there: false, bytes: 1_937_154_101 },
+    chinese: { is_there: false, bytes: 177_000_000 },
   },
   inen: null,
   indirmeSorunu: null,
@@ -106,6 +107,7 @@ export const ORNEK_YAZILI: SesliSecimi = {
     hearing: { is_there: false, bytes: 633_748_820 },
     speaking: { is_there: false, bytes: 433_895_517 },
     on_card: { is_there: false, bytes: 1_937_154_101 },
+    chinese: { is_there: false, bytes: 177_000_000 },
   },
   inen: { parca: "hearing", bayt: 240_000_000 },
 };

@@ -1,5 +1,5 @@
 import { sayi } from "./sayi";
-import type { SesliDil } from "./sesliAyari";
+import type { AnaDil } from "./sesliAyari";
 import { sade } from "./sohbetEmri";
 
 /** A day as it is said: so many from today, the next one of that name, or a date. */
@@ -233,7 +233,7 @@ export function gunun(an: Date, sonra: number): string | null {
 }
 
 /** By the numbers of the World Meteorological Organization, up to and with each. */
-const DURUMLAR: readonly [number, Record<SesliDil, string>][] = [
+const DURUMLAR: readonly [number, Record<AnaDil, string>][] = [
   [0, { tr: "açık", en: "clear" }],
   [1, { tr: "az bulutlu", en: "mostly clear" }],
   [2, { tr: "parçalı bulutlu", en: "partly cloudy" }],
@@ -246,7 +246,7 @@ const DURUMLAR: readonly [number, Record<SesliDil, string>][] = [
   [86, { tr: "yoğun kar yağışlı", en: "snow showers" }],
   [99, { tr: "gök gürültülü fırtınalı", en: "thunderstorms" }],
 ];
-const durum = (kod: number, dil: SesliDil) =>
+const durum = (kod: number, dil: AnaDil) =>
   DURUMLAR.find(([enCok]) => kod <= enCok)?.[1][dil] ?? "";
 
 /** From here on it rains or snows. */
@@ -265,7 +265,7 @@ export function yerinde(ad: string): string {
 export function havaSozu(
   { place, now, low, high, code, rain }: Hava,
   { yagis, sonra, an }: { yagis: boolean; sonra: number; an: Date },
-  dil: SesliDil,
+  dil: AnaDil,
   yaziyla: boolean,
 ): string {
   const kac = (n: number) => {

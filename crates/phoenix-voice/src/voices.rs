@@ -1,6 +1,7 @@
-//! Who says what: Turkish may have a voice of its own, and the other one
-//! says the rest.
+//! Who says what: Turkish may have a voice of its own, Chinese has to have
+//! one, and the other one says the rest.
 
+use crate::chinese::Chinese;
 use crate::said::Said;
 use crate::text::LONGEST;
 use crate::turkish::Turkish;
@@ -16,6 +17,8 @@ const LONGEST_IN_TURKISH: usize = 180;
 
 pub struct Voices {
     turkish: Option<Turkish>,
+    /// Not there until it is asked for either.
+    chinese: Option<Chinese>,
     /// Half a gigabyte, so it is there only once something is to be said
     /// that the Turkish one cannot.
     other: Option<Voice>,
@@ -30,6 +33,7 @@ impl Voices {
     pub fn open(folder: &Path, style: &Path, turkish: Option<&Path>) -> io::Result<Self> {
         let mut voices = Self {
             turkish: turkish.map(Turkish::open).transpose()?,
+            chinese: None,
             other: None,
             folder: folder.to_owned(),
             style: style.to_owned(),
@@ -51,7 +55,10 @@ impl Voices {
 
     /// Whether that language can be said. It may take a moment to find out.
     pub fn knows(&mut self, language: &str) -> bool {
-        self.is_turkish(language) || self.other().is_ok()
+        match language {
+            "zh" => self.chinese().is_ok(),
+            _ => self.is_turkish(language) || self.other().is_ok(),
+        }
     }
 
     /// So long a piece may be.
@@ -70,6 +77,9 @@ impl Voices {
         {
             return turkish.say(text);
         }
+        if language == "zh" {
+            return self.chinese()?.say(text);
+        }
         Ok(Said {
             samples: self.other()?.say(text, language, STEPS, SPEED)?,
             rate: RATE,
@@ -78,6 +88,15 @@ impl Voices {
 
     fn is_turkish(&self, language: &str) -> bool {
         language == "tr" && self.turkish.is_some()
+    }
+
+    /// Beside the folder of the others; the user has it fetched for itself.
+    fn chinese(&mut self) -> io::Result<&mut Chinese> {
+        let voice = match self.chinese.take() {
+            Some(voice) => voice,
+            None => Chinese::open(&self.folder.with_file_name("chinese"))?,
+        };
+        Ok(self.chinese.insert(voice))
     }
 
     fn other(&mut self) -> io::Result<&mut Voice> {

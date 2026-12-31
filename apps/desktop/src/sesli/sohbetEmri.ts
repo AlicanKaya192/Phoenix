@@ -1,3 +1,5 @@
+import { ekDil, sadeEk } from "./diller";
+
 /** Which chat the user wants to speak in from now on, and what else they said with it. */
 export type SohbetEmri =
   | { tur: "yeni"; kalan: string }
@@ -52,6 +54,12 @@ const ADIYLA: readonly RegExp[] = [
 
 /** `null` for whatever says nothing of chats. */
 export function sohbetEmri(metin: string): SohbetEmri | null {
+  const ek = ekDil();
+  if (ek) {
+    const soz = sadeEk(metin);
+    const yeniMi = ek.emirler.some(([emir, kalip]) => emir === "yeniSohbet" && kalip.test(soz));
+    return yeniMi ? { tur: "yeni", kalan: "" } : null;
+  }
   const soz = sade(metin);
   const kalani = (bulunan: RegExpExecArray) =>
     metin.slice(bulunan[0].length).replace(/^[\s,.:;!?]+(?:(?:ve|and)\s+)?/i, "");

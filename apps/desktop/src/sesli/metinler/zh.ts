@@ -66,7 +66,11 @@ export const zh: SesliMetinleri = {
       gone: "聆听已停止。请关闭后重新打开。",
     },
     dil: "你说的语言",
-    diller: { tr: "土耳其语", en: "英语" },
+    dilAciklama:
+      "各语言共用同一份文件，无需再下载。除土耳其语和英语外，提醒、天气等由智能体而不是 Phoenix 完成，会稍慢一些。",
+    cinceSes: "中文语音",
+    cinceDosyasi: (boyut: string) =>
+      `要听中文回答，需要单独下载语音文件：${boyut}，只需一次，来自 huggingface.co。下载完成前，回答会显示在屏幕上。中文只有女声。`,
     cevap: "回答",
     cevapAciklama:
       "你用语音提问时，回答以这种方式给出。这样开始的对话会直接保存到 vault，不再询问；如果选了“从不保存”，则不会保存。",

@@ -1,17 +1,26 @@
-import { yalin } from "./karsiliklar";
-import type { SesliDil } from "./sesliAyari";
+import { EK_DILLER } from "./diller";
+import { beklemeTuru, yalin } from "./karsiliklar";
+import type { AnaDil, SesliDil } from "./sesliAyari";
 
 /** What fits any wish. */
 const HEP: Record<SesliDil, readonly [string, string, string, string]> = {
   tr: ["Tamam.", "Tabii.", "Hemen yapıyorum.", "Olur."],
   en: ["Right away.", "Sure.", "On it.", "Of course."],
+  de: EK_DILLER.de.hep,
+  fr: EK_DILLER.fr.hep,
+  id: EK_DILLER.id.hep,
+  ja: EK_DILLER.ja.hep,
+  ko: EK_DILLER.ko.hep,
+  "pt-BR": EK_DILLER["pt-BR"].hep,
+  ru: EK_DILLER.ru.hep,
+  zh: EK_DILLER.zh.hep,
 };
 
 /** What is said again and again, to be had at once. */
 export const hazirTepkiler = (dil: SesliDil): readonly string[] => HEP[dil];
 
 /** What is wished, by its verb, and what Phoenix says as it begins with that. */
-const FIILLER: Record<SesliDil, readonly (readonly [RegExp, string])[]> = {
+const FIILLER: Record<AnaDil, readonly (readonly [RegExp, string])[]> = {
   tr: [
     [/^aç$/, "Açıyorum."],
     [/^kapat$/, "Kapatıyorum."],
@@ -93,6 +102,9 @@ const FIILLER: Record<SesliDil, readonly (readonly [RegExp, string])[]> = {
  * in the middle is of another sentence.
  */
 export function tepkiler(metin: string, dil: SesliDil): readonly string[] | null {
+  if (dil !== "tr" && dil !== "en") {
+    return beklemeTuru(metin) === "yap" ? HEP[dil] : null;
+  }
   // "Do you know …?" is a question, and "yazar mısın?" is none.
   if (dil === "en" && metin.trim().endsWith("?")) {
     return null;

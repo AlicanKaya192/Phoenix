@@ -69,7 +69,11 @@ export const fr: SesliMetinleri = {
       gone: "L’écoute s’est arrêtée. Désactivez-la puis réactivez-la.",
     },
     dil: "La langue que vous parlez",
-    diller: { tr: "Turc", en: "Anglais" },
+    dilAciklama:
+      "Les fichiers de langue sont communs : rien d’autre à télécharger. Hors du turc et de l’anglais, c’est l’agent et non Phoenix qui s’occupe des rappels ou de la météo, ce qui prend un peu plus de temps.",
+    cinceSes: "Voix chinoise",
+    cinceDosyasi: (boyut: string) =>
+      `Pour entendre les réponses en chinois, il faut télécharger un fichier de voix à part : ${boyut}, une seule fois, depuis huggingface.co. D’ici là, les réponses s’affichent à l’écran. Cette langue n’a qu’une voix de femme.`,
     cevap: "Réponses",
     cevapAciklama:
       "La façon dont la réponse arrive quand vous parlez. Une discussion commencée ainsi est enregistrée dans le vault sans demander, sauf si « Ne jamais enregistrer » est choisi.",

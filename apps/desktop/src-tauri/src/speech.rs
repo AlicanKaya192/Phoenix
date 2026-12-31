@@ -25,26 +25,11 @@ const LONGEST_TEXT: usize = 20_000;
 /// All that is had ready together; these are words, not answers.
 const LONGEST_LEARNED: usize = 1_000;
 
+/// What the user may speak and dictate in, and is answered in: every language
+/// of the interface.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Language {
-    Tr,
-    En,
-}
-
-impl Language {
-    fn code(self) -> &'static str {
-        match self {
-            Self::Tr => "tr",
-            Self::En => "en",
-        }
-    }
-}
-
-/// What the user may dictate in: every language of the interface.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Dictated {
     Tr,
     En,
     De,
@@ -58,8 +43,8 @@ pub enum Dictated {
     Zh,
 }
 
-impl Dictated {
-    /// As the ear knows it.
+impl Language {
+    /// As the ear and the voice know it.
     fn code(self) -> &'static str {
         match self {
             Self::Tr => "tr",
@@ -361,7 +346,7 @@ fn start_ear(
 #[tauri::command]
 pub async fn start_dictation(
     app: AppHandle,
-    language: Dictated,
+    language: Language,
     tell: Channel<Value>,
 ) -> Result<EarState, String> {
     let speech = app.state::<Speech>();
@@ -491,6 +476,7 @@ fn order_voice(app: &AppHandle, style: String, order: &Value) -> Result<bool, St
                     && let Ok(data_dir) = crate::data_dir(&handle)
                 {
                     throw_out_broken(Part::Speaking, &data_dir);
+                    throw_out_broken(Part::Chinese, &data_dir);
                 }
                 let is_speaking = line["told"] == "speaking";
                 let _ = speech.order_ear(if is_speaking { "pause" } else { "resume" });
@@ -610,7 +596,7 @@ mod tests {
             "tr", "en", "zh", "ko", "ja", "de", "pt-BR", "id", "ru", "fr",
         ];
         let codes = page.map(|it| {
-            serde_json::from_value::<Dictated>(json!(it))
+            serde_json::from_value::<Language>(json!(it))
                 .expect("it is known")
                 .code()
         });

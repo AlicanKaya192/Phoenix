@@ -3,18 +3,27 @@ import { DILLER, type Dil, DilBaglami, dilSec } from "./dil";
 
 const KAYIT_ANAHTARI = "phoenix.dil";
 
-/** The language the user picked; the system's own when they picked none. */
+declare global {
+  interface Window {
+    /** The language picked in the installer; the shell sets it before the page runs. */
+    __PHOENIX_DIL__?: string;
+  }
+}
+
+const bilinen = (ad: string | null | undefined) => DILLER.find((dil) => dil === ad);
+
+/** The language the user picked, here or else in the installer; the system's own without that. */
 export function baslangicDili(
   sistemDilleri: readonly string[],
   depo: Pick<Storage, "getItem"> = localStorage,
 ): Dil {
+  let kayitli: string | null = null;
   try {
-    const kayitli = depo.getItem(KAYIT_ANAHTARI);
-    return DILLER.find((dil) => dil === kayitli) ?? dilSec(sistemDilleri);
+    kayitli = depo.getItem(KAYIT_ANAHTARI);
   } catch {
-    // Storage can be turned off; the system's language still works.
-    return dilSec(sistemDilleri);
+    // Storage can be turned off; the other two still work.
   }
+  return bilinen(kayitli) ?? bilinen(window.__PHOENIX_DIL__) ?? dilSec(sistemDilleri);
 }
 
 export function dilAyarla(dil: Dil): void {

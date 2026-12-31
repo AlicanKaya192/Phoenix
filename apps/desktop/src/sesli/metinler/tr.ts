@@ -67,7 +67,11 @@ export const tr = {
       gone: "Dinleme durdu. Kapatıp yeniden aç.",
     },
     dil: "Konuştuğun dil",
-    diller: { tr: "Türkçe", en: "İngilizce" },
+    dilAciklama:
+      "Dil dosyaları ortaktır, yenisini indirmen gerekmez. Türkçe ve İngilizce dışında hatırlatıcı ve hava durumu gibi işleri Phoenix değil ajan yapar; biraz daha uzun sürer.",
+    cinceSes: "Çince sesi",
+    cinceDosyasi: (boyut: string) =>
+      `Çince cevapları duymak için ayrı bir ses dosyası inmeli: ${boyut}, bir kez, huggingface.co adresinden. İnene kadar cevaplar ekranda yazar. Bu dilde yalnızca kadın sesi var.`,
     cevap: "Cevaplar",
     cevapAciklama:
       "Sesli söylersen cevap böyle gelir. Böyle başlayan sohbet sorulmadan vault'a kaydedilir; “Hiç kaydetme” seçiliyse kaydedilmez.",

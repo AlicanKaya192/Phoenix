@@ -23,6 +23,8 @@
         "installerHooks": "installer.nsh",
         "installerIcon": "icons/icon.ico",
         "uninstallerIcon": "icons/icon.ico",
+        "displayLanguageSelector": true,
+        "customLanguageFiles": { "Indonesian": "Indonesian.nsh" },
         "languages": [
           "English",
           "Turkish",

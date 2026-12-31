@@ -73,7 +73,7 @@ A fala e o uso do computador vêm desligados. Você ativa a fala em Configuraç�
 - A imagem da janela em uso vai para o modelo do agente. Claude, Codex e Gemini podem usar o computador; os modelos locais não.
 - `Ctrl+Alt+Esc` impede na hora que os agentes continuem usando o computador, em qualquer programa que você esteja.
 - O botão de microfone na ilha desliga a escuta por completo. O trabalho em andamento continua.
-- O Phoenix entende turco e inglês. Você pode ouvir as respostas em voz de mulher ou de homem, ou vê-las como texto na tela. A voz é gerada por IA no seu computador.
+- O Phoenix entende e fala os dez idiomas da interface. Ele começa em turco quando a interface está em turco e em inglês nos outros casos; você escolhe outro idioma nas configurações. A voz em chinês é baixada à parte. Você pode ouvir as respostas em voz de mulher ou de homem, ou vê-las como texto na tela. A voz é gerada por IA no seu computador.
 
 ### O que mais há na ilha
 
@@ -280,7 +280,7 @@ Para os testes, execute `cargo test --workspace --locked` na pasta principal, e 
 - **O Phoenix é pago?** Não. Para Claude, Codex e Gemini você precisa de uma conta própria, e valem os preços e limites desses serviços. Modelos locais não precisam de conta.
 - **Ele vê a senha da minha conta?** Não. Você faz login na tela do próprio agente. O Phoenix não vê nem guarda os seus dados de acesso.
 - **O microfone fica sempre ligado?** A fala vem desligada. Se você ativar, o microfone fica ligado e espera a palavra “Phoenix”. O som é processado no seu computador e nenhuma gravação é guardada. O botão na ilha desliga o microfone a qualquer momento.
-- **Em que idiomas posso falar?** Você pode falar com o Phoenix em turco e inglês. O microfone na caixa de mensagem funciona nos dez idiomas da interface.
+- **Em que idiomas posso falar?** Você pode falar com o Phoenix, e no microfone da caixa de mensagem, nos dez idiomas da interface. A maior parte do que é feito na hora, como lembretes, clima e rolagem, existe em turco e inglês; nos outros idiomas, o agente faz isso.
 - **Funciona sem internet?** Conversar com um modelo local funciona sem internet. Os modelos de voz também dispensam internet depois de baixados. Claude, Codex e Gemini precisam dela.
 - **Posso me conectar pelo celular quando estou fora de casa?** Não. O celular e o computador precisam estar na mesma rede.
 - **E se um agente estragar alguma coisa?** Em uma pasta com repositório git, você pode voltar a um ponto de controle. Arquivos secretos como `.env` não entram nos pontos de controle. Em uma pasta sem repositório git, nenhum ponto de controle é criado.
@@ -292,7 +292,7 @@ O Phoenix é gratuito e tem código aberto, sob a [Apache License 2.0](../../LIC
 O Phoenix é um projeto independente. Ele funciona com Claude Code, Codex e Gemini e não tem vínculo com a Anthropic, a OpenAI ou o Google. Nomes e logotipos pertencem aos seus donos.
 
 - A fala é transformada em texto pelo [Whisper](https://github.com/openai/whisper), que roda com o [whisper.cpp](https://github.com/ggml-org/whisper.cpp).
-- A voz do Phoenix é gerada pelo [Supertonic](https://github.com/supertone-inc/supertonic) e, na voz feminina em turco, pelo [EMA Lightning](https://huggingface.co/canberkkkkkk/ema-lightning). Essas vozes são geradas por IA e não podem ser apresentadas como a voz de uma pessoa real.
+- A voz do Phoenix é gerada pelo [Supertonic](https://github.com/supertone-inc/supertonic) e, na voz feminina em turco, pelo [EMA Lightning](https://huggingface.co/canberkkkkkk/ema-lightning). Essas vozes são geradas por IA e não podem ser apresentadas como a voz de uma pessoa real. A voz em chinês é gerada pelo [MeloTTS](https://github.com/myshell-ai/MeloTTS).
 - Os dados meteorológicos são fornecidos por [Open-Meteo.com](https://open-meteo.com/).
 
 O código vindo de outros projetos e as licenças dele estão listados em [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md). As licenças dos modelos de voz estão na pasta [licenses](../../licenses).

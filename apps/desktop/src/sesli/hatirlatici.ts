@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { saatSozu } from "./anlikEmir";
 import { yalin, yanindaMi } from "./karsiliklar";
 import { rakamla, sayiMi } from "./sayi";
-import type { SesliDil } from "./sesliAyari";
+import type { AnaDil } from "./sesliAyari";
 
 /** What the user is to be reminded of; `null`: only that the time has come. */
 export interface Hatirlatma {
@@ -271,12 +271,12 @@ function saatleri(saat: number, parca: GununParcasi | null): number[] {
   }
 }
 
-const buyuk = (soz: string, dil: SesliDil) => soz.charAt(0).toLocaleUpperCase(dil) + soz.slice(1);
+const buyuk = (soz: string, dil: AnaDil) => soz.charAt(0).toLocaleUpperCase(dil) + soz.slice(1);
 /** Nearer than this, the hour says nothing. */
 const HEMEN_MS = 2 * DK;
 
 /** `Yarın saat dokuz.`, or with the digits one reads. */
-function anSozu(anMs: number, simdi: Date, dil: SesliDil, yaziyla: boolean): string {
+function anSozu(anMs: number, simdi: Date, dil: AnaDil, yaziyla: boolean): string {
   const an = new Date(anMs);
   const saat = yaziyla
     ? saatSozu(an, dil).replace(/^(Saat|It's) |\.$/g, "")
@@ -292,7 +292,7 @@ function anSozu(anMs: number, simdi: Date, dil: SesliDil, yaziyla: boolean): str
 export function kurulduSozu(
   { ne, anMs }: Hatirlatma,
   simdi: Date,
-  dil: SesliDil,
+  dil: AnaDil,
   yaziyla: boolean,
 ): string {
   const tamam =
@@ -307,7 +307,7 @@ export function kurulduSozu(
 const SENIN: Record<string, string> = { my: "your", me: "you", i: "you", myself: "yourself" };
 
 /** Said when the time has come. */
-export function geldiSozu(ne: string | null, dil: SesliDil): string {
+export function geldiSozu(ne: string | null, dil: AnaDil): string {
   if (dil === "tr") {
     return ne === null
       ? "Süre doldu."
@@ -321,7 +321,7 @@ export function geldiSozu(ne: string | null, dil: SesliDil): string {
 export function hangileriSozu(
   kurulular: readonly Hatirlatma[],
   simdi: Date,
-  dil: SesliDil,
+  dil: AnaDil,
   yaziyla: boolean,
 ): string {
   const [ilk] = kurulular;

@@ -67,7 +67,11 @@ export const ko: SesliMetinleri = {
       gone: "듣기가 멈췄습니다. 껐다가 다시 켜세요.",
     },
     dil: "말하는 언어",
-    diller: { tr: "터키어", en: "영어" },
+    dilAciklama:
+      "언어 파일은 공통이라 더 받을 것이 없습니다. 튀르키예어와 영어 외에는 알림이나 날씨 같은 일을 Phoenix가 아니라 에이전트가 하므로 조금 더 걸립니다.",
+    cinceSes: "중국어 목소리",
+    cinceDosyasi: (boyut: string) =>
+      `중국어 답을 들으려면 별도의 음성 파일을 받아야 합니다: ${boyut}, 한 번만, huggingface.co에서. 그때까지 답은 화면에 표시됩니다. 이 언어는 여성 목소리만 있습니다.`,
     cevap: "답변",
     cevapAciklama:
       "음성으로 물으면 답이 이렇게 옵니다. 이렇게 시작한 대화는 묻지 않고 vault에 저장됩니다. “저장하지 않음”을 골랐다면 저장하지 않습니다.",

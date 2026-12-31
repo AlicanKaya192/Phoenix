@@ -113,6 +113,7 @@ The larger of Phoenix's installers for Windows brings these, unchanged. Without 
 - Whisper `base` and `large-v3-turbo` of OpenAI, as `ggerganov/whisper.cpp` offers them, and for a graphics card as `onnx-community/whisper-large-v3-turbo` does: MIT, copyright (c) 2022 OpenAI, with the permission notice above.
 - Supertonic 3 of Supertone Inc.: code under MIT, the models under the BigScience Open RAIL-M license, which stands in `licenses/supertonic-3.txt`. It allows use and passing on, also commercially, but not for what its Attachment A names, such as passing somebody else's voice off as real. Who hears the voice has to be able to know that a machine made it; Phoenix says so where the voice is chosen.
 - EMA Lightning of canberkkkkkk, as `ozcancelik/ema-lightning-onnx` offers it in ONNX: Apache License, Version 2.0, in `licenses/apache-2.0.txt`, with its notice in `licenses/ema-lightning-NOTICE.txt`. It says Turkish. Its voice was designed by a machine and is nobody's.
+- MeloTTS of MyShell.ai for Chinese, as `csukuangfj/vits-melo-tts-zh_en` offers it in ONNX: MIT, copyright (c) 2024 MyShell.ai, in `licenses/melotts-zh.txt`. No installer brings it; Phoenix fetches it once the user picks Chinese for the voice and asks for it.
 
 # Music
 

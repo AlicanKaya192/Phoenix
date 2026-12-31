@@ -1,5 +1,8 @@
 ; What Phoenix's installer does beside Tauri's own steps.
 
+; Offers every language, also those whose letters this Windows is not set to.
+!define MUI_LANGDLL_ALLLANGUAGES
+
 ; Takes a program of an earlier installation away, and goes on trying for half
 ; a minute. The core lets its agents end before it goes, so its program may be
 ; in use for a while after the window has closed; and Windows opens a program
@@ -40,8 +43,19 @@
   !insertmacro PHOENIX_TAKE_ALL_AWAY
 !macroend
 
+; Phoenix begins in the language that was picked here (language.rs reads it).
+; tools/voices.mjs adds the models to this one.
+!macro NSIS_HOOK_POSTINSTALL
+  Push $0
+  FileOpen $0 "$INSTDIR\language" w
+  FileWrite $0 $LANGUAGE
+  FileClose $0
+  Pop $0
+!macroend
+
 ; The uninstaller deletes each file once and says nothing when it cannot: a
 ; program that was still ending stayed behind, and its folder with it.
 !macro NSIS_HOOK_PREUNINSTALL
+  Delete "$INSTDIR\language"
   !insertmacro PHOENIX_TAKE_ALL_AWAY
 !macroend

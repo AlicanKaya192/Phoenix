@@ -73,7 +73,7 @@
 - 正在使用的窗口画面会发送给智能体的模型。Claude、Codex 和 Gemini 可以操作电脑，本地模型不行。
 - 不管你在哪个程序里，按 `Ctrl+Alt+Esc` 都能立即阻止智能体操作电脑。
 - 岛上的麦克风按钮会完全关闭聆听。正在进行的工作继续。
-- Phoenix 听得懂土耳其语和英语。回答可以用女声或男声播放，也可以作为文字显示在屏幕上。声音由 AI 在你的电脑上生成。
+- Phoenix 能听懂并说界面的十种语言。界面为土耳其语时从土耳其语开始，其他情况从英语开始；其他语言在设置中选择。中文语音需要单独下载。回答可以用女声或男声播放，也可以作为文字显示在屏幕上。声音由 AI 在你的电脑上生成。
 
 ### 岛上还有什么
 
@@ -280,7 +280,7 @@ node tools/installer.mjs
 - **Phoenix 收费吗？** 不收费。使用 Claude、Codex 和 Gemini 需要你自己的账户，适用这些服务的价格和限额。本地模型不需要账户。
 - **它能看到我账户的密码吗？** 看不到。登录在智能体自己的界面上进行。Phoenix 既看不到也不保存你的登录信息。
 - **麦克风一直开着吗？** 语音对话默认关闭。开启后，麦克风保持打开，等待“Phoenix”这个词。声音在你的电脑上处理，不保留录音。随时可以用岛上的按钮关掉。
-- **可以用哪些语言说话？** 和 Phoenix 对话可以用土耳其语和英语。消息框里的麦克风支持界面的十种语言。
+- **可以用哪些语言说话？** 和 Phoenix 对话、使用消息框里的麦克风，都支持界面的十种语言。提醒、天气、滚动页面等即时完成的事，大多支持土耳其语和英语；其他语言由智能体来做。
 - **没有网络能用吗？** 和本地模型聊天不需要网络。语音模型下载完成后也不需要网络。Claude、Codex 和 Gemini 需要联网。
 - **出门在外能用手机连接吗？** 不能。手机和电脑必须在同一网络。
 - **智能体弄坏了东西怎么办？** 在带 git 仓库的文件夹里，可以回到检查点。`.env` 这类机密文件不包含在检查点中。没有 git 仓库的文件夹不会创建检查点。
@@ -292,7 +292,7 @@ Phoenix 免费，源代码以 [Apache License 2.0](../../LICENSE) 开放。你�
 Phoenix 是独立项目。它可以配合 Claude Code、Codex 和 Gemini 使用，与 Anthropic、OpenAI 或 Google 没有隶属关系。名称和标志归各自所有者所有。
 
 - 语音转文字由 [Whisper](https://github.com/openai/whisper) 完成，通过 [whisper.cpp](https://github.com/ggml-org/whisper.cpp) 运行。
-- Phoenix 的声音由 [Supertonic](https://github.com/supertone-inc/supertonic) 生成，土耳其语女声由 [EMA Lightning](https://huggingface.co/canberkkkkkk/ema-lightning) 生成。这些声音由 AI 制作，不得冒充真人声音。
+- Phoenix 的声音由 [Supertonic](https://github.com/supertone-inc/supertonic) 生成，土耳其语女声由 [EMA Lightning](https://huggingface.co/canberkkkkkk/ema-lightning) 生成。这些声音由 AI 制作，不得冒充真人声音。中文语音由 [MeloTTS](https://github.com/myshell-ai/MeloTTS) 生成。
 - 天气数据由 [Open-Meteo.com](https://open-meteo.com/) 提供。
 
 来自其他项目的代码及其许可证列在 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) 中。语音模型的许可证在 [licenses](../../licenses) 文件夹里。

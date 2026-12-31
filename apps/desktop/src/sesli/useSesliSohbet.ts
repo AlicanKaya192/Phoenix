@@ -19,6 +19,7 @@ import {
   tarihSozu,
 } from "./anlikEmir";
 import { anlikSesi, anlikYazisi } from "./anlikSonuc";
+import { dildeKonus } from "./diller";
 import {
   aniBul,
   geldiSozu,
@@ -73,7 +74,7 @@ import {
   yapacakOlan,
 } from "./modelEmri";
 import { adiSesli } from "./sayi";
-import type { SesliAyari } from "./sesliAyari";
+import { anaDil, type SesliAyari } from "./sesliAyari";
 import { programiDaVarMi } from "./siteler";
 import { projeIstegi, type SohbetEmri, sohbetEmri } from "./sohbetEmri";
 import { soylenenCevap } from "./sorulan";
@@ -317,6 +318,7 @@ export function useSesliSohbet({
    */
   basiliyken: (basili: boolean) => Promise<boolean>;
 } {
+  dildeKonus(ayar.dil);
   const [dinliyor, setDinliyor] = useState(false);
   const [konusuyor, setKonusuyor] = useState(false);
   /** What Phoenix did itself, for as long as it takes to read. */
@@ -435,7 +437,7 @@ export function useSesliSohbet({
   const guncel = useRef({ sor, yan, ayar, izin, onIzin, sormaz });
   const onMikrofon = useRef(onMikrofonKapat);
   const hatirlaticilar = useHatirlatici(simdi, ({ ne, anMs }: Hatirlatma) => {
-    const metin = geldiSozu(ne, ayar.dil);
+    const metin = geldiSozu(ne, anaDil(ayar.dil));
     // Whoever is not at the computer now finds it there later.
     const cevap = { question: "Phoenix", text: metin, is_whole: true, asks: true };
     kabuk?.cevabiGoster(cevap, paylasimdaGizle).catch(bildir);
@@ -535,7 +537,12 @@ export function useSesliSohbet({
       }
       bekletme.current(metin);
       const sonuc = await kabuk
-        ?.hemenYap({ do: "weather", place: yer, language: ayar.dil, date: gunun(an, sonra) })
+        ?.hemenYap({
+          do: "weather",
+          place: yer,
+          language: anaDil(ayar.dil),
+          date: gunun(an, sonra),
+        })
         .catch((hata: unknown) => bildir(hata));
       if (sonuc?.told !== "weather") {
         ajanaSor.current(metin);
@@ -545,14 +552,14 @@ export function useSesliSohbet({
       sehriKaydet(yer);
       sonHava.current = { soru: { ...soru, yer }, anMs: simdi(), soruldu: false };
       const soz = (yaziyla: boolean) =>
-        havaSozu(sonuc, { yagis: soru.yagis, sonra, an }, ayar.dil, yaziyla);
+        havaSozu(sonuc, { yagis: soru.yagis, sonra, an }, anaDil(ayar.dil), yaziyla);
       yaptim.current(soz(false), soz(true));
     };
     hatirlaticiKur.current = (ne, zaman) => {
       const an = new Date(simdi());
       const biri = { ne, anMs: aniBul(zaman, an) };
       hatirlaticilar.kur(biri);
-      const soz = (yaziyla: boolean) => kurulduSozu(biri, an, ayar.dil, yaziyla);
+      const soz = (yaziyla: boolean) => kurulduSozu(biri, an, anaDil(ayar.dil), yaziyla);
       yaptim.current(soz(false), soz(true));
     };
     hatirlat.current = (emir) => {
@@ -568,7 +575,7 @@ export function useSesliSohbet({
       } else {
         const an = new Date(simdi());
         const soz = (yaziyla: boolean) =>
-          hangileriSozu(hatirlaticilar.kurulular(), an, ayar.dil, yaziyla);
+          hangileriSozu(hatirlaticilar.kurulular(), an, anaDil(ayar.dil), yaziyla);
         yaptim.current(soz(false), soz(true));
       }
     };

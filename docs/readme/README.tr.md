@@ -73,7 +73,7 @@ Sesle konuşma ve bilgisayarı kullanma kapalı gelir. Sesle konuşmayı Ayarlar
 - Kullanılan pencerenin görüntüsü ajanın modeline gider. Bilgisayarı Claude, Codex ve Gemini kullanabilir; yerel modeller kullanamaz.
 - `Ctrl+Alt+Esc`, hangi programda olursan ol, ajanların bilgisayarı kullanmasını hemen durdurur.
 - Adadaki mikrofon düğmesi dinlemeyi tamamen kapatır. Süren iş devam eder.
-- Phoenix Türkçe ve İngilizce anlar. Cevapları kadın ya da erkek sesiyle dinleyebilir veya ekranda yazı olarak görebilirsin. Sesi bilgisayarında yapay zekâyla üretilir.
+- Phoenix arayüzün on dilinde anlar ve konuşur. Türkçe arayüzde Türkçe, ötekilerde İngilizce başlar; dili Ayarlar'dan seçersin. Çincenin sesi ayrıca iner. Cevapları kadın ya da erkek sesiyle dinleyebilir veya ekranda yazı olarak görebilirsin. Sesi bilgisayarında yapay zekâyla üretilir.
 
 ### Adada başka neler var
 
@@ -280,7 +280,7 @@ Testler için ana klasörde `cargo test --workspace --locked`, `apps/desktop` kl
 - **Phoenix ücretli mi?** Hayır. Claude, Codex ve Gemini için kendi hesabın gerekir; o hizmetlerin ücretleri ve sınırları geçerlidir. Yerel modeller için hesap gerekmez.
 - **Hesabımın parolasını görür mü?** Hayır. Girişi ajanın kendi ekranında yaparsın. Phoenix giriş bilgini görmez ve saklamaz.
 - **Mikrofon sürekli açık mı?** Sesle konuşma kapalı gelir. Açarsan mikrofon açık kalır ve “Phoenix” sözünü bekler. Ses bilgisayarında işlenir, kaydı tutulmaz. Adadaki düğmeyle istediğin an kapatırsın.
-- **Hangi dillerde konuşabilirim?** Phoenix'e Türkçe ve İngilizce seslenebilirsin. Yazı kutusundaki mikrofon arayüzün on dilinde çalışır.
+- **Hangi dillerde konuşabilirim?** Phoenix'e ve yazı kutusundaki mikrofona arayüzün on dilinde konuşabilirsin. Hatırlatıcı, hava durumu ve sayfa kaydırma gibi anında yapılan işlerin çoğu Türkçe ve İngilizcededir; öteki dillerde bunları ajan yapar.
 - **İnternetsiz çalışır mı?** Yerel bir modelle sohbet internetsiz çalışır. Ses modelleri de bir kez indikten sonra internet istemez. Claude, Codex ve Gemini için internet gerekir.
 - **Telefondan ev dışında bağlanabilir miyim?** Hayır. Telefon ve bilgisayar aynı ağda olmalıdır.
 - **Ajan bir şeyi bozarsa ne olur?** Git deposu olan bir klasörde kontrol noktasına dönebilirsin. `.env` gibi gizli dosyalar noktalara girmez. Git deposu olmayan klasörde kontrol noktası alınmaz.
@@ -292,7 +292,7 @@ Phoenix ücretsizdir ve kaynak kodu açıktır; [Apache License 2.0](../../LICEN
 Phoenix bağımsız bir projedir. Claude Code, Codex ve Gemini ile çalışır; Anthropic, OpenAI ve Google ile bağlantısı yoktur. Adlar ve logolar sahiplerine aittir.
 
 - Konuşmayı yazıya [Whisper](https://github.com/openai/whisper) çevirir ve [whisper.cpp](https://github.com/ggml-org/whisper.cpp) ile çalışır.
-- Phoenix'in sesini [Supertonic](https://github.com/supertone-inc/supertonic) ve Türkçe kadın sesinde [EMA Lightning](https://huggingface.co/canberkkkkkk/ema-lightning) üretir. Bu sesler yapay zekâ ürünüdür ve gerçek bir kişinin sesi gibi sunulamaz.
+- Phoenix'in sesini [Supertonic](https://github.com/supertone-inc/supertonic) ve Türkçe kadın sesinde [EMA Lightning](https://huggingface.co/canberkkkkkk/ema-lightning) üretir. Bu sesler yapay zekâ ürünüdür ve gerçek bir kişinin sesi gibi sunulamaz. Çince sesi [MeloTTS](https://github.com/myshell-ai/MeloTTS) üretir.
 - Hava durumu verisi [Open-Meteo.com](https://open-meteo.com/) tarafından sağlanır.
 
 Başka projelerden alınan kodlar ve lisansları [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) dosyasındadır. Ses modellerinin lisansları [licenses](../../licenses) klasöründedir.

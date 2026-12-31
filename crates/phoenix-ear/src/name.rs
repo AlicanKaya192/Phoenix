@@ -4,9 +4,84 @@
 
 /// What may stand before the name.
 const BEFORE: &[&str] = &[
-    "hey", "hei", "ey", "ok", "okay", "tamam", "merhaba", "selam", "hi", "hello", "evet", "hayır",
-    "ya", "yaa", "şey", "bak", "peki", "hadi", "haydi", "alo", "şimdi", "eee", "yes", "no", "so",
-    "well", "now",
+    "hey",
+    "hei",
+    "ey",
+    "ok",
+    "okay",
+    "tamam",
+    "merhaba",
+    "selam",
+    "hi",
+    "hello",
+    "evet",
+    "hayır",
+    "ya",
+    "yaa",
+    "şey",
+    "bak",
+    "peki",
+    "hadi",
+    "haydi",
+    "alo",
+    "şimdi",
+    "eee",
+    "yes",
+    "no",
+    "so",
+    "well",
+    "now",
+    "hallo",
+    "ja",
+    "nein",
+    "also",
+    "salut",
+    "bonjour",
+    "allô",
+    "oui",
+    "non",
+    "euh",
+    "halo",
+    "hai",
+    "tidak",
+    "oi",
+    "olá",
+    "sim",
+    "não",
+    "привет",
+    "эй",
+    "да",
+    "нет",
+    "ну",
+    "окей",
+    "ねえ",
+    "はい",
+    "やあ",
+    "네",
+    "야",
+    "저기",
+    "안녕",
+    "你好",
+    "嘿",
+    "喂",
+    "好",
+];
+/// The name as a model writes it that thinks in other letters.
+const IN_OTHER_LETTERS: &[&str] = &[
+    "феникс",
+    "финикс",
+    "фоеникс",
+    "フェニックス",
+    "フィニックス",
+    "フェニクス",
+    "피닉스",
+    "페닉스",
+    "피니스",
+    "凤凰",
+    "鳳凰",
+    "菲尼克斯",
+    "费尼克斯",
+    "菲尼斯",
 ];
 /// Whoever says no more than this before the name, and then stops for a
 /// breath, turns to Phoenix: "Dur bir dakika, Phoenix".
@@ -23,6 +98,9 @@ const ALMOST_NAME: &str = "nks";
 /// What was said after the name; `None` when nobody was called. Only at the
 /// start is it a call: later it is a word in what people talk about.
 pub fn after_name(said: &str) -> Option<&str> {
+    if let Some(rest) = after_other_letters(said) {
+        return Some(rest);
+    }
     let words = words(said);
     let first = words.iter().take_while(|(_, word)| is_before(word)).count();
     // The name in one word, or taken apart into two.
@@ -39,13 +117,39 @@ pub fn after_name(said: &str) -> Option<&str> {
     })
 }
 
+/// Where no space stands between the words, what is wanted follows at once:
+/// `フェニックス電卓を開いて`.
+fn after_other_letters(said: &str) -> Option<&str> {
+    let mut from = said.trim_start_matches(|it: char| !it.is_alphanumeric());
+    while let Some((_, word)) = words(from).first().filter(|(_, word)| is_before(word)) {
+        from = from[word.len()..].trim_start_matches(|it: char| !it.is_alphanumeric());
+    }
+    let lower = from.to_lowercase();
+    // "Phoenix電卓を開いて": its own letters end where those of the others begin.
+    let is_latin = |it: char| it.is_ascii_alphabetic();
+    let latin = &lower[..lower.find(|it| !is_latin(it)).unwrap_or(0)];
+    let name = if is_name(latin) && lower[latin.len()..].starts_with(char::is_alphabetic) {
+        latin
+    } else {
+        IN_OTHER_LETTERS.iter().find(|it| lower.starts_with(**it))?
+    };
+    let after = from.get(name.len()..)?;
+    // "Фениксу" is what is talked about.
+    let is_call = !name.starts_with(is_cyrillic) || !after.starts_with(is_cyrillic);
+    is_call.then(|| rest(after))
+}
+
+fn is_cyrillic(letter: char) -> bool {
+    ('\u{400}'..='\u{4ff}').contains(&letter)
+}
+
 /// The same where something else was said before the call, by the user or by
 /// somebody in the room: it is one where it begins a sentence of its own, and
 /// bears no ending. "Saat kaç? Phoenix, ışığı aç" is, "dün Phoenix'i açtım" is
 /// not.
 pub fn after_call(said: &str) -> Option<&str> {
     let begins = said.char_indices().filter_map(|(at, char)| match char {
-        '.' | '?' | '!' | '…' => Some(at + char.len_utf8()),
+        '.' | '?' | '!' | '…' | '。' | '？' | '！' => Some(at + char.len_utf8()),
         ',' if words(&said[..at]).len() <= WORDS_BEFORE_A_COMMA => Some(at + 1),
         _ => None,
     });
@@ -165,6 +269,26 @@ mod tests {
         ] {
             assert_eq!(after_name(said), Some(wanted), "{said}");
         }
+    }
+
+    #[test]
+    fn name_is_known_in_the_letters_of_other_languages() {
+        for (said, wanted) in [
+            ("Феникс, открой калькулятор", Some("открой калькулятор")),
+            ("Эй, Феникс, который час?", Some("который час?")),
+            ("Фениксу два года", None),
+            ("フェニックス、電卓を開いて", Some("電卓を開いて")),
+            ("フェニックス電卓を開いて", Some("電卓を開いて")),
+            ("피닉스, 계산기를 열어 줘", Some("계산기를 열어 줘")),
+            ("Phoenix電卓を開いて", Some("電卓を開いて")),
+            ("凤凰，打开计算器", Some("打开计算器")),
+            ("Phoenix，打开计算器", Some("打开计算器")),
+            ("今日は天気がいい", None),
+            ("Hallo Phoenix, wie spät ist es?", Some("wie spät ist es?")),
+        ] {
+            assert_eq!(after_name(said), wanted, "{said}");
+        }
+        assert_eq!(after_call("今何時。フェニックス、止めて"), Some("止めて"));
     }
 
     #[test]

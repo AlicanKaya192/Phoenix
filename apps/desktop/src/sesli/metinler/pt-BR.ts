@@ -67,7 +67,11 @@ export const ptBR: SesliMetinleri = {
       gone: "A escuta parou. Desligue e ligue de novo.",
     },
     dil: "O idioma que você fala",
-    diller: { tr: "Turco", en: "Inglês" },
+    dilAciklama:
+      "Os arquivos de idioma são comuns, não há mais nada para baixar. Fora do turco e do inglês, coisas como lembretes e o clima ficam com o agente, e não com o Phoenix; demora um pouco mais.",
+    cinceSes: "Voz em chinês",
+    cinceDosyasi: (boyut: string) =>
+      `Para ouvir as respostas em chinês, é preciso baixar um arquivo de voz à parte: ${boyut}, uma única vez, de huggingface.co. Até lá, as respostas aparecem na tela. Este idioma só tem voz de mulher.`,
     cevap: "Respostas",
     cevapAciklama:
       "Como a resposta chega quando você fala. Uma conversa iniciada assim é salva no vault sem perguntar, a não ser que “Nunca salvar” esteja escolhido.",

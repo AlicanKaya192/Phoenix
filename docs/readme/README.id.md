@@ -73,7 +73,7 @@ Fitur bicara dan pemakaian komputer awalnya mati. Fitur bicara kamu nyalakan di 
 - Gambar jendela yang sedang dipakai dikirim ke model agen. Claude, Codex, dan Gemini bisa memakai komputer; model lokal tidak bisa.
 - `Ctrl+Alt+Esc` langsung menghentikan agen memakai komputer, di program apa pun kamu berada.
 - Tombol mikrofon di pulau mematikan pendengaran sepenuhnya. Pekerjaan yang berjalan tetap lanjut.
-- Phoenix memahami bahasa Turki dan Inggris. Jawabannya bisa kamu dengar dengan suara perempuan atau laki-laki, atau kamu baca sebagai teks di layar. Suaranya dibuat oleh AI di komputermu.
+- Phoenix memahami dan berbicara dalam sepuluh bahasa antarmuka. Ia mulai dalam bahasa Turki bila antarmukanya Turki dan dalam bahasa Inggris bila tidak; bahasa lain kamu pilih di pengaturan. Suara Tionghoa diunduh tersendiri. Jawabannya bisa kamu dengar dengan suara perempuan atau laki-laki, atau kamu baca sebagai teks di layar. Suaranya dibuat oleh AI di komputermu.
 
 ### Yang lain di pulau
 
@@ -280,7 +280,7 @@ Untuk pengujian, jalankan `cargo test --workspace --locked` di folder utama, ser
 - **Apakah Phoenix berbayar?** Tidak. Untuk Claude, Codex, dan Gemini kamu perlu akun sendiri, dan harga serta batas layanan tersebut berlaku. Model lokal tidak memerlukan akun.
 - **Apakah ia melihat kata sandi akunku?** Tidak. Kamu masuk di layar milik agen. Phoenix tidak melihat maupun menyimpan data loginmu.
 - **Apakah mikrofonnya selalu menyala?** Fitur bicara awalnya mati. Kalau kamu menyalakannya, mikrofon tetap aktif dan menunggu kata “Phoenix”. Suaranya diproses di komputermu dan rekamannya tidak disimpan. Tombol di pulau bisa mematikannya kapan saja.
-- **Bahasa apa yang bisa aku ucapkan?** Kamu bisa bicara dengan Phoenix dalam bahasa Turki dan Inggris. Mikrofon di kotak pesan berfungsi dalam sepuluh bahasa antarmuka.
+- **Bahasa apa yang bisa aku ucapkan?** Kamu bisa bicara dengan Phoenix dan lewat mikrofon di kotak pesan dalam sepuluh bahasa antarmuka. Kebanyakan hal yang langsung dikerjakan, seperti pengingat, cuaca, dan menggulir halaman, ada dalam bahasa Turki dan Inggris; dalam bahasa lain agen yang mengerjakannya.
 - **Apakah bisa dipakai tanpa internet?** Mengobrol dengan model lokal bisa tanpa internet. Model suara juga tidak memerlukan internet setelah diunduh. Claude, Codex, dan Gemini memerlukannya.
 - **Bisakah aku terhubung dari ponsel saat di luar rumah?** Tidak. Ponsel dan komputer harus berada di jaringan yang sama.
 - **Bagaimana kalau agen merusak sesuatu?** Di folder dengan repositori git, kamu bisa kembali ke titik pemeriksaan. Berkas rahasia seperti `.env` tidak masuk ke titik pemeriksaan. Di folder tanpa repositori git, titik pemeriksaan tidak dibuat.
@@ -292,7 +292,7 @@ Phoenix gratis dan kode sumbernya terbuka, di bawah [Apache License 2.0](../../L
 Phoenix adalah proyek independen. Ia bekerja dengan Claude Code, Codex, dan Gemini, dan tidak berafiliasi dengan Anthropic, OpenAI, atau Google. Nama dan logo adalah milik pemiliknya masing-masing.
 
 - Ucapan diubah menjadi teks oleh [Whisper](https://github.com/openai/whisper), yang berjalan dengan [whisper.cpp](https://github.com/ggml-org/whisper.cpp).
-- Suara Phoenix dibuat oleh [Supertonic](https://github.com/supertone-inc/supertonic) dan, untuk suara perempuan bahasa Turki, oleh [EMA Lightning](https://huggingface.co/canberkkkkkk/ema-lightning). Suara-suara ini dibuat oleh AI dan tidak boleh disajikan sebagai suara orang sungguhan.
+- Suara Phoenix dibuat oleh [Supertonic](https://github.com/supertone-inc/supertonic) dan, untuk suara perempuan bahasa Turki, oleh [EMA Lightning](https://huggingface.co/canberkkkkkk/ema-lightning). Suara-suara ini dibuat oleh AI dan tidak boleh disajikan sebagai suara orang sungguhan. Suara Tionghoa dibuat oleh [MeloTTS](https://github.com/myshell-ai/MeloTTS).
 - Data cuaca disediakan oleh [Open-Meteo.com](https://open-meteo.com/).
 
 Kode yang diambil dari proyek lain beserta lisensinya tercantum di [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md). Lisensi model suara ada di folder [licenses](../../licenses).

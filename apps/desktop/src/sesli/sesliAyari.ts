@@ -1,6 +1,11 @@
-/** The languages the ear understands. */
-export const SESLI_DILLER = ["tr", "en"] as const;
-export type SesliDil = (typeof SESLI_DILLER)[number];
+import { DILLER, type Dil } from "../dil/dil";
+
+/** The languages Phoenix is spoken to in: those of its windows. */
+export const SESLI_DILLER = DILLER;
+export type SesliDil = Dil;
+/** Those in which it knows the weather and the reminders by itself. */
+export type AnaDil = "tr" | "en";
+export const anaDil = (dil: SesliDil): AnaDil => (dil === "tr" ? "tr" : "en");
 
 /** What is pressed with F9 to switch the microphone off and on, in whatever program one is. */
 export const MIKROFON_TUSLARI = ["kapali", "ctrl_shift", "alt", "ctrl_alt"] as const;

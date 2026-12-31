@@ -68,7 +68,11 @@ export const id: SesliMetinleri = {
       gone: "Pendengaran berhenti. Matikan lalu nyalakan lagi.",
     },
     dil: "Bahasa yang kamu ucapkan",
-    diller: { tr: "Turki", en: "Inggris" },
+    dilAciklama:
+      "Berkas bahasanya dipakai bersama, jadi tidak ada lagi yang perlu diunduh. Selain bahasa Turki dan Inggris, hal seperti pengingat dan cuaca dikerjakan agen, bukan Phoenix; sedikit lebih lama.",
+    cinceSes: "Suara Tionghoa",
+    cinceDosyasi: (boyut: string) =>
+      `Untuk mendengar jawaban dalam bahasa Tionghoa, berkas suara tersendiri harus diunduh: ${boyut}, sekali saja, dari huggingface.co. Sampai itu selesai, jawaban tampil di layar. Bahasa ini hanya punya suara perempuan.`,
     cevap: "Jawaban",
     cevapAciklama:
       "Begini jawaban datang saat kamu berbicara. Obrolan yang dimulai dengan suara disimpan di vault tanpa bertanya, kecuali “Jangan pernah simpan” dipilih.",

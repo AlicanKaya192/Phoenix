@@ -48,7 +48,8 @@ export type SesHaberi = { told: "speaking" | "quiet" | "mute" };
 export type KulakDurumu = "off" | "started" | "no_files" | "unsupported";
 
 /** What is fetched at once. `on_card` listens on the graphics card, and is not needed. */
-export type SesParcasi = "hearing" | "speaking" | "on_card";
+/** `chinese` is said by a voice of its own; the other languages share one. */
+export type SesParcasi = "hearing" | "speaking" | "chinese" | "on_card";
 export interface SesDosyasi {
   is_there: boolean;
   bytes: number;
@@ -56,6 +57,7 @@ export interface SesDosyasi {
 export interface SesDosyalari {
   hearing: SesDosyasi;
   speaking: SesDosyasi;
+  chinese: SesDosyasi;
   /** `null` without a card worth it. */
   on_card: SesDosyasi | null;
 }

@@ -73,7 +73,7 @@ La voix et l’utilisation de l’ordinateur sont désactivées au départ. Vous
 - L’image de la fenêtre utilisée est envoyée au modèle de l’agent. Claude, Codex et Gemini peuvent se servir de l’ordinateur ; les modèles locaux non.
 - `Ctrl+Alt+Esc` empêche immédiatement les agents de se servir de l’ordinateur, quel que soit le programme où vous êtes.
 - Le bouton du micro sur l’île coupe complètement l’écoute. Le travail en cours continue.
-- Phoenix comprend le turc et l’anglais. Vous pouvez écouter les réponses avec une voix de femme ou d’homme, ou les lire à l’écran. La voix est créée par une IA sur votre ordinateur.
+- Phoenix comprend et parle les dix langues de l’interface. Il commence en turc si l’interface est en turc, sinon en anglais ; vous choisissez une autre langue dans les réglages. La voix chinoise se télécharge à part. Vous pouvez écouter les réponses avec une voix de femme ou d’homme, ou les lire à l’écran. La voix est créée par une IA sur votre ordinateur.
 
 ### Ce que l’île fait aussi
 
@@ -280,7 +280,7 @@ Pour les tests, lancez `cargo test --workspace --locked` dans le dossier princip
 - **Phoenix est-il payant ?** Non. Pour Claude, Codex et Gemini, il vous faut votre propre compte, et les prix et limites de ces services s’appliquent. Les modèles locaux ne demandent aucun compte.
 - **Voit-il le mot de passe de mon compte ?** Non. Vous vous identifiez sur l’écran de l’agent lui-même. Phoenix ne voit ni ne conserve vos identifiants.
 - **Le micro est-il toujours ouvert ?** La voix est désactivée au départ. Si vous l’activez, le micro reste ouvert et attend le mot « Phoenix ». Le son est traité sur votre ordinateur et aucun enregistrement n’est gardé. Le bouton sur l’île le coupe à tout moment.
-- **Dans quelles langues puis-je parler ?** Vous pouvez parler à Phoenix en turc et en anglais. Le micro du champ de message fonctionne dans les dix langues de l’interface.
+- **Dans quelles langues puis-je parler ?** Vous pouvez parler à Phoenix, et dans le micro du champ de message, dans les dix langues de l’interface. La plupart des actions immédiates, comme les rappels, la météo et le défilement, existent en turc et en anglais ; dans les autres langues, l’agent s’en charge.
 - **Fonctionne-t-il sans Internet ?** La discussion avec un modèle local fonctionne sans Internet. Les modèles vocaux n’en ont pas besoin non plus, une fois téléchargés. Claude, Codex et Gemini en ont besoin.
 - **Puis-je me connecter avec mon téléphone quand je ne suis pas chez moi ?** Non. Le téléphone et l’ordinateur doivent être sur le même réseau.
 - **Et si un agent casse quelque chose ?** Dans un dossier avec un dépôt git, vous pouvez revenir à un point de contrôle. Les fichiers secrets comme `.env` ne font pas partie des points de contrôle. Dans un dossier sans dépôt git, aucun point de contrôle n’est créé.
@@ -292,7 +292,7 @@ Phoenix est gratuit et son code source est ouvert, sous [Apache License 2.0](../
 Phoenix est un projet indépendant. Il fonctionne avec Claude Code, Codex et Gemini et n’est pas affilié à Anthropic, OpenAI ni Google. Les noms et les logos appartiennent à leurs propriétaires.
 
 - La parole est transformée en texte par [Whisper](https://github.com/openai/whisper), qui tourne avec [whisper.cpp](https://github.com/ggml-org/whisper.cpp).
-- La voix de Phoenix est produite par [Supertonic](https://github.com/supertone-inc/supertonic) et, pour la voix de femme en turc, par [EMA Lightning](https://huggingface.co/canberkkkkkk/ema-lightning). Ces voix sont créées par une IA et ne doivent pas être présentées comme la voix d’une personne réelle.
+- La voix de Phoenix est produite par [Supertonic](https://github.com/supertone-inc/supertonic) et, pour la voix de femme en turc, par [EMA Lightning](https://huggingface.co/canberkkkkkk/ema-lightning). Ces voix sont créées par une IA et ne doivent pas être présentées comme la voix d’une personne réelle. La voix chinoise est produite par [MeloTTS](https://github.com/myshell-ai/MeloTTS).
 - Les données météo sont fournies par [Open-Meteo.com](https://open-meteo.com/).
 
 Le code repris d’autres projets et ses licences sont listés dans [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md). Les licences des modèles vocaux sont dans le dossier [licenses](../../licenses).

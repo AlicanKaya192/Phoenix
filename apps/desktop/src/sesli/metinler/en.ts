@@ -68,7 +68,11 @@ export const en: SesliMetinleri = {
       gone: "Listening stopped. Turn it off and on again.",
     },
     dil: "The language you speak",
-    diller: { tr: "Turkish", en: "English" },
+    dilAciklama:
+      "The language files are shared, so there is nothing more to download. Outside Turkish and English, the agent and not Phoenix does things such as reminders and the weather, which takes a little longer.",
+    cinceSes: "Chinese voice",
+    cinceDosyasi: (boyut: string) =>
+      `To hear answers in Chinese, a voice file of its own has to be downloaded: ${boyut}, once, from huggingface.co. Until then answers are shown on the screen. This language has only a woman's voice.`,
     cevap: "Answers",
     cevapAciklama:
       "How the answer comes when you speak. A chat begun this way is recorded in the vault without asking, unless “Never save” is chosen.",

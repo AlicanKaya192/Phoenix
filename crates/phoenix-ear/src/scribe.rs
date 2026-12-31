@@ -39,6 +39,13 @@ const BEFORE_ENGLISH: &[i64] = &[
     18383, 11, 437, 565, 307, 309, 30, 7238, 34865, 293, 2642, 257, 1782, 13, 1037, 281, 3088, 294,
     15327, 13, 5506, 1318, 322, 29036, 13,
 ];
+/// "Phoenix，播放音乐。打开计算器。现在几点？切换到 Opus。"
+const BEFORE_CHINESE: &[i64] = &[
+    18383, 171, 120, 234, 49993, 12744, 18034, 44365, 1543, 12467, 18937, 7422, 94, 19497, 34386,
+    1543, 25040, 6336, 254, 12579, 171, 120, 253, 23632, 26075, 95, 4511, 12011, 301, 1543,
+];
+/// "Phoenix,": the name in its own letters, and no more of a language that is not spoken.
+const BEFORE_OTHERS: &[i64] = &[18383, 11];
 /// It learned from films, and writes these where nobody speaks.
 const NOBODY_SAID: &[&str] = &[
     "altyazı m k",
@@ -107,8 +114,10 @@ impl Scribe {
         stop: &AtomicBool,
     ) -> io::Result<String> {
         let before = match language {
+            "tr" => BEFORE_TURKISH,
             "en" => BEFORE_ENGLISH,
-            _ => BEFORE_TURKISH,
+            "zh" => BEFORE_CHINESE,
+            _ => BEFORE_OTHERS,
         };
         Ok(self.hear(sound, language, before, most, stop)?.0)
     }

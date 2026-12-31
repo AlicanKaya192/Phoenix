@@ -1,7 +1,8 @@
+import { EK_DILLER, ekDil, kisaMi, sadeEk } from "./diller";
 import { sayi, sayiMi } from "./sayi";
 import type { SesliDil } from "./sesliAyari";
 
-interface Karsiliklar {
+export interface Karsiliklar {
   /** Said when the user said only the name; one after the other, so that it is not always the same. */
   buyur: readonly string[];
   /** Said when it is sent away. */
@@ -160,6 +161,14 @@ export const KARSILIKLAR: Record<SesliDil, Karsiliklar> = {
     mikrofonKapandi: "The microphone is off. The button on the island switches it on.",
     hatirlatmaz: (varMiydi) => (varMiydi ? "The reminder is cancelled." : "No reminder is set."),
   },
+  de: EK_DILLER.de.karsiliklar,
+  fr: EK_DILLER.fr.karsiliklar,
+  id: EK_DILLER.id.karsiliklar,
+  ja: EK_DILLER.ja.karsiliklar,
+  ko: EK_DILLER.ko.karsiliklar,
+  "pt-BR": EK_DILLER["pt-BR"].karsiliklar,
+  ru: EK_DILLER.ru.karsiliklar,
+  zh: EK_DILLER.zh.karsiliklar,
 };
 
 const SON_SOZLER = new Set(
@@ -176,7 +185,7 @@ const SON_SOZLER = new Set(
  * so nobody is to ask this then.
  */
 export function sonSozMu(metin: string): boolean {
-  return SON_SOZLER.has(kelimeler(metin).join(" "));
+  return ekDil()?.sonSoz.test(sadeEk(metin)) ?? SON_SOZLER.has(kelimeler(metin).join(" "));
 }
 
 /** Said along with it, and changes nothing about it. */
@@ -213,6 +222,10 @@ const CEKIL: readonly RegExp[] = [
 
 /** Whether the microphone itself is to go off, so that nothing at all is heard any more. */
 export function mikrofonKapatMi(metin: string): boolean {
+  const ek = ekDil();
+  if (ek) {
+    return ek.mikrofonKapat.test(sadeEk(metin));
+  }
   return /(^| )mikrofonu?(nu)?( kısmını)? (kapat|kapa)$|^(mute|turn off|switch off) (the |your )?mic(rophone)?$/.test(
     yalin(metin),
   );
@@ -220,6 +233,10 @@ export function mikrofonKapatMi(metin: string): boolean {
 
 /** Whether what was asked for is not wanted any more, in whatever way. */
 export function vazgecMi(metin: string): boolean {
+  const ek = ekDil();
+  if (ek) {
+    return ek.vazgec.test(sadeEk(metin));
+  }
   return /^(vazgeç|vazgeçtim|iptal|iptal et|boş ?ver|bırak|cancel|cancel it|forget it|never ?mind)$/.test(
     oz(metin),
   );
@@ -230,6 +247,10 @@ export function vazgecMi(metin: string): boolean {
  * says which.
  */
 export function cekilMi(metin: string): boolean {
+  const ek = ekDil();
+  if (ek) {
+    return ek.cekil.test(sadeEk(metin));
+  }
   const soz = oz(metin);
   return CEKIL.some((kalip) => kalip.test(soz));
 }
@@ -273,11 +294,15 @@ const DUR = new Set(
  * of a window as well.
  */
 export function durMu(metin: string): boolean {
-  return DUR.has(oz(metin));
+  return ekDil()?.dur.test(sadeEk(metin)) ?? DUR.has(oz(metin));
 }
 
 /** Whether it is said of the work also where a card waits for a yes or a no. */
 export function isiDurdurMu(metin: string): boolean {
+  const ek = ekDil();
+  if (ek) {
+    return ek.dur.test(sadeEk(metin)) && izinYaniti(metin) === null;
+  }
   return /^(hemen )?(dur|durun|durdur|durdurun|stop)( (dur|stop|it|that))*$|^işi durdur$/.test(
     oz(metin),
   );
@@ -285,6 +310,10 @@ export function isiDurdurMu(metin: string): boolean {
 
 /** Said while Phoenix speaks, that is enough of its words and not of the work. */
 export function yeterMi(metin: string): boolean {
+  const ek = ekDil();
+  if (ek) {
+    return ek.sus.test(sadeEk(metin));
+  }
   return /^(yeter|kes|gerek yok|enough)$/.test(oz(metin));
 }
 
@@ -292,6 +321,9 @@ const DUR_VE = /^(?:hayır |yok )?(?:dur|durdur|stop|wait)(?:[.,!]+| )\s*(\S.*)$
 
 /** What is wished instead of the work that goes on: "stop, make it blue". */
 export function durVeSonra(metin: string): string | null {
+  if (ekDil()) {
+    return null;
+  }
   const sonra = DUR_VE.exec(metin.trim())?.[1] ?? null;
   return sonra !== null && !durMu(metin) && beklemeTuru(sonra) !== null ? sonra : null;
 }
@@ -307,6 +339,10 @@ const SUS: readonly RegExp[] = [
 
 /** Whether whoever says that over Phoenix's words only wants to hear no more of them. */
 export function susMu(metin: string): boolean {
+  const ek = ekDil();
+  if (ek) {
+    return durMu(metin) || ek.sus.test(sadeEk(metin));
+  }
   const soz = oz(metin);
   return soz === "" || durMu(metin) || SUS.some((kalip) => kalip.test(soz));
 }
@@ -381,6 +417,16 @@ const YAP =
  * something is not told that it is being looked up.
  */
 export function beklemeTuru(metin: string): BeklemeTuru | null {
+  const ek = ekDil();
+  if (ek) {
+    const soz = sadeEk(metin);
+    // "Write down what time it is" is something to do: its verb comes first, or last.
+    return ek.istek.test(soz) && !/[?？]\s*$/.test(metin)
+      ? "yap"
+      : /[?？]\s*$/.test(metin) || ek.soru.test(soz)
+        ? "bak"
+        : null;
+  }
   const soz = yalin(metin);
   if (metin.trim().endsWith("?") || SORU.test(soz) || BAK.test(soz)) {
     return "bak";
@@ -403,6 +449,9 @@ const EK_KELIME = 2;
  * another agent looks at it, and hands it over if it is after all.
  */
 export function iseEkMi(metin: string): boolean {
+  if (ekDil()) {
+    return beklemeTuru(metin) === null && kisaMi(sadeEk(metin));
+  }
   const soz = oz(metin);
   // Whoever is at work may have no moment to answer that for minutes.
   if (IS_NE_DURUMDA.test(soz)) {
@@ -471,6 +520,11 @@ const EN_UZUN_HAYIR = 6;
  * `adsiz`: it was said without the name, so what only begins with a no may be for somebody else.
  */
 export function izinYaniti(metin: string, adsiz = false): "allow_once" | "deny" | null {
+  const ek = ekDil();
+  if (ek) {
+    const yanit = sadeEk(metin);
+    return ek.hayir.test(yanit) ? "deny" : ek.evet.test(yanit) ? "allow_once" : null;
+  }
   const soz = kelimeler(kelimeler(metin).join(" ").replace(HAYIRLI_EVET, " evet"));
   const hayirMi = soz.some((kelime) => HAYIR.test(kelime));
   const yaninda = [EVET, EVETIN_YANINDA, ...(hayirMi ? [HAYIR, HAYIRIN_YANINDA] : [])];
@@ -507,6 +561,10 @@ const EN_UZUN_RIZA = 16;
  * counts.
  */
 export function topluOnay(metin: string, adsiz = false): "hepsi" | "ve_is" | null {
+  const ek = ekDil();
+  if (ek) {
+    return ek.hepsineEvet.test(sadeEk(metin)) ? "hepsi" : null;
+  }
   const soz = kelimeler(metin).join(" ");
   if (SORU.test(soz.replace(SORMA, "")) || soz.split(" ").length > EN_UZUN_RIZA) {
     return null;
@@ -535,6 +593,10 @@ export function topluOnay(metin: string, adsiz = false): "hepsi" | "ve_is" | nul
 
 /** Whether the user wants to be asked again. */
 export function yineSorMu(metin: string): boolean {
+  const ek = ekDil();
+  if (ek) {
+    return ek.yineSor.test(sadeEk(metin));
+  }
   return /(^| )(sormadan (yapma|etme|çalıştırma|bir şey yapma|hiçbir şey yapma)|((yine|yeniden|tekrar|önce|artık|bundan sonra|hep) )+(bana )?sor|(bana )(sor|sorarak yap)|ask me( again| first| before)?)$/.test(
     kelimeler(metin)
       .filter((kelime) => !["phoenix", "lütfen", "please"].includes(kelime))

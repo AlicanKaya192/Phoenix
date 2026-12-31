@@ -73,7 +73,7 @@ Sprechen und die Bedienung des Computers sind anfangs ausgeschaltet. Das Spreche
 - Das Bild des gerade benutzten Fensters geht an das Modell des Agenten. Claude, Codex und Gemini können den Computer bedienen, lokale Modelle nicht.
 - `Ctrl+Alt+Esc` hindert Agenten sofort daran, den Computer weiter zu bedienen, egal in welchem Programm du bist.
 - Die Mikrofontaste auf der Insel schaltet das Zuhören ganz aus. Die laufende Arbeit geht weiter.
-- Phoenix versteht Türkisch und Englisch. Die Antworten kannst du mit einer Frauen- oder Männerstimme hören oder als Text auf dem Bildschirm lesen. Die Stimme wird von einer KI auf deinem Computer erzeugt.
+- Phoenix versteht und spricht die zehn Sprachen der Oberfläche. Mit türkischer Oberfläche beginnt es auf Türkisch, sonst auf Englisch; eine andere Sprache wählst du in den Einstellungen. Die chinesische Stimme wird eigens geladen. Die Antworten kannst du mit einer Frauen- oder Männerstimme hören oder als Text auf dem Bildschirm lesen. Die Stimme wird von einer KI auf deinem Computer erzeugt.
 
 ### Was die Insel noch kann
 
@@ -280,7 +280,7 @@ Für die Tests führst du `cargo test --workspace --locked` im Hauptordner aus u
 - **Kostet Phoenix etwas?** Nein. Für Claude, Codex und Gemini brauchst du ein eigenes Konto, und es gelten die Preise und Grenzen dieser Dienste. Lokale Modelle brauchen kein Konto.
 - **Sieht es das Passwort meines Kontos?** Nein. Du meldest dich im Fenster des Agenten selbst an. Phoenix sieht und speichert deine Anmeldedaten nicht.
 - **Ist das Mikrofon immer an?** Das Sprechen ist anfangs ausgeschaltet. Schaltest du es ein, bleibt das Mikrofon an und wartet auf das Wort „Phoenix“. Der Ton wird auf deinem Computer verarbeitet, eine Aufnahme wird nicht behalten. Mit der Taste auf der Insel schaltest du es jederzeit aus.
-- **In welchen Sprachen kann ich sprechen?** Mit Phoenix kannst du auf Türkisch und Englisch sprechen. Das Mikrofon im Eingabefeld funktioniert in den zehn Sprachen der Oberfläche.
+- **In welchen Sprachen kann ich sprechen?** Mit Phoenix und ins Mikrofon im Eingabefeld kannst du in den zehn Sprachen der Oberfläche sprechen. Das meiste, was sofort geschieht, etwa Erinnerungen, das Wetter und das Scrollen, gibt es auf Türkisch und Englisch; in den anderen Sprachen erledigt es der Agent.
 - **Funktioniert es ohne Internet?** Der Chat mit einem lokalen Modell funktioniert ohne Internet. Auch die Modelle für die Sprachsteuerung brauchen keins, sobald sie heruntergeladen sind. Claude, Codex und Gemini brauchen es.
 - **Kann ich mich von unterwegs mit dem Telefon verbinden?** Nein. Telefon und Computer müssen im selben Netzwerk sein.
 - **Was, wenn ein Agent etwas kaputt macht?** In einem Ordner mit Git-Repository kannst du zu einem Kontrollpunkt zurückkehren. Geheime Dateien wie `.env` gehören nicht zu den Kontrollpunkten. In einem Ordner ohne Git-Repository werden keine Kontrollpunkte angelegt.
@@ -292,7 +292,7 @@ Phoenix ist kostenlos, und der Quellcode ist offen, unter der [Apache License 2.
 Phoenix ist ein unabhängiges Projekt. Es arbeitet mit Claude Code, Codex und Gemini und steht in keiner Verbindung zu Anthropic, OpenAI oder Google. Namen und Logos gehören ihren Inhabern.
 
 - Aus Sprache macht [Whisper](https://github.com/openai/whisper) Text; es läuft mit [whisper.cpp](https://github.com/ggml-org/whisper.cpp).
-- Die Stimme von Phoenix erzeugt [Supertonic](https://github.com/supertone-inc/supertonic), die türkische Frauenstimme [EMA Lightning](https://huggingface.co/canberkkkkkk/ema-lightning). Diese Stimmen sind von einer KI erzeugt und dürfen nicht als Stimme eines echten Menschen ausgegeben werden.
+- Die Stimme von Phoenix erzeugt [Supertonic](https://github.com/supertone-inc/supertonic), die türkische Frauenstimme [EMA Lightning](https://huggingface.co/canberkkkkkk/ema-lightning). Diese Stimmen sind von einer KI erzeugt und dürfen nicht als Stimme eines echten Menschen ausgegeben werden. Die chinesische Stimme erzeugt [MeloTTS](https://github.com/myshell-ai/MeloTTS).
 - Die Wetterdaten stammen von [Open-Meteo.com](https://open-meteo.com/).
 
 Aus anderen Projekten übernommener Code und dessen Lizenzen stehen in [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md). Die Lizenzen der Modelle für die Sprachsteuerung liegen im Ordner [licenses](../../licenses).

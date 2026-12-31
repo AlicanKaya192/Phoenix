@@ -1,7 +1,10 @@
 //! Says Phoenix's answers aloud, on this computer only. The models are those
-//! of Supertonic 3 and, for Turkish, of EMA Lightning; what runs them is a
-//! part of Windows.
+//! of Supertonic 3, for Turkish of EMA Lightning and for Chinese of MeloTTS;
+//! what runs them is a part of Windows.
 
+#[cfg(windows)]
+mod chinese;
+mod counted;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod english;
 #[cfg_attr(not(windows), allow(dead_code))]
